@@ -42,6 +42,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -75,6 +76,7 @@ import fr.paris.lutece.plugins.forms.business.form.FormItemSortConfig;
 import fr.paris.lutece.plugins.forms.business.form.column.FormColumnFactory;
 import fr.paris.lutece.plugins.forms.business.form.column.IFormColumn;
 import fr.paris.lutece.plugins.forms.business.form.column.impl.FormColumnFormResponseDateUpdate;
+import fr.paris.lutece.plugins.forms.business.form.FormParameters;
 import fr.paris.lutece.plugins.forms.business.form.filter.FormFilter;
 import fr.paris.lutece.plugins.forms.business.form.filter.FormFilterForms;
 import fr.paris.lutece.plugins.forms.business.form.panel.FormPanel;
@@ -88,6 +90,7 @@ import fr.paris.lutece.plugins.forms.service.MultiviewFormService;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.forms.web.form.FormDisplayFactory;
 import fr.paris.lutece.plugins.forms.web.form.column.display.IFormColumnDisplay;
+import fr.paris.lutece.plugins.forms.util.FormMultiviewFormsNameConstants;
 import fr.paris.lutece.plugins.forms.web.form.filter.display.IFormFilterDisplay;
 import fr.paris.lutece.plugins.forms.web.form.filter.display.impl.FormFilterDisplayEntry;
 import fr.paris.lutece.plugins.forms.web.form.filter.display.impl.FormFilterDisplayForms;
@@ -384,7 +387,9 @@ public class MultiviewFormsJspBean extends AbstractJspBean
             // The form id comes from the request : check that the user is allowed to view its responses
             checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( form.getId( ) ), FormsResourceIdService.PERMISSION_VIEW_FORM_RESPONSE, request, null );
             checkWorkgroupPermission( form, request );
-            List<FormFilter> listFormFilter = _listFormFilterDisplay.stream( ).map( IFormFilterDisplay::getFormFilter ).collect( Collectors.toList( ) );
+            // The export runs later, in another thread: it gets a copy of the filters taken now, restricted to the checked form, so that a later
+            // change of the filters of the session can not change what it exports
+            List<FormFilter> listFormFilter = freezeFilters( _listFormFilterDisplay, form.getId( ) );
 
             _temporaryFileGeneratorService.generateFile( formatExport.createFileGenerator( form.getTitle( ),
                     _formPanelDisplayActive.getFormPanel( ), _listFormColumn, listFormFilter, _formItemSortConfig ), user );
@@ -393,6 +398,48 @@ public class MultiviewFormsJspBean extends AbstractJspBean
 
         return getMultiviewFormsView( request );
 
+    }
+
+    /**
+     * Copies the filters of the session for an export: the copy does not change when the session changes its filters afterwards, and its form
+     * filter is set to the form whose rights were checked
+     *
+     * @param listFormFilterDisplay
+     *            the filters of the session
+     * @param nIdForm
+     *            the checked form
+     * @return the copies of the filters
+     */
+    static List<FormFilter> freezeFilters( List<IFormFilterDisplay> listFormFilterDisplay, int nIdForm )
+    {
+        List<FormFilter> listFormFilter = new ArrayList<>( );
+
+        for ( IFormFilterDisplay formFilterDisplay : listFormFilterDisplay )
+        {
+            FormFilter formFilter = formFilterDisplay.getFormFilter( );
+            FormFilter copy = ( formFilter instanceof FormFilterForms ) ? new FormFilterForms( ) : new FormFilter( );
+            copy.setFormFilterConfiguration( formFilter.getFormFilterConfiguration( ) );
+
+            FormParameters formParameters = new FormParameters( );
+            Map<String, Object> mapParameters = new LinkedHashMap<>( );
+
+            if ( formFilterDisplay instanceof FormFilterDisplayForms || formFilter instanceof FormFilterForms )
+            {
+                mapParameters.put( FormMultiviewFormsNameConstants.FILTER_ID_FORM, String.valueOf( nIdForm ) );
+            }
+            else
+                if ( formFilter.getFormParameters( ) != null )
+                {
+                    mapParameters.putAll( formFilter.getFormParameters( ).getFormParametersMap( ) );
+                    formParameters.setListUsedParametersValue( new ArrayList<>( formFilter.getFormParameters( ).getListUsedParametersValue( ) ) );
+                }
+
+            formParameters.setFormParametersMap( mapParameters );
+            copy.setFormParameters( formParameters );
+            listFormFilter.add( copy );
+        }
+
+        return listFormFilter;
     }
 
     /**
