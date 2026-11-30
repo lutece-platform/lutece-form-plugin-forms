@@ -74,8 +74,15 @@ public final class FormsEntryUtils
             return null;
         }
 
-        Entry entry = new Entry( );
         EntryType entryType = EntryTypeHome.findByPrimaryKey( nIdType );
+
+        // an unknown or inactive type is not offered by the screen and can not be created by a forged request either
+        if ( ( entryType == null ) || entryType.isInactive( ) )
+        {
+            return null;
+        }
+
+        Entry entry = new Entry( );
         entry.setEntryType( entryType );
         return entry;
     }

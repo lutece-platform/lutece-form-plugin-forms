@@ -137,4 +137,27 @@ public class FormsEntryUtilsTest extends LuteceTestCase {
 
         return question;
     }
+
+    /**
+     * Only an active type gives a new question: an unknown or inactive type (not offered by the screen) is refused
+     */
+    @org.junit.jupiter.api.Test
+    public void testCreateEntryByTypeRefusesInactiveTypes( )
+    {
+        assertNull( FormsEntryUtils.createEntryByType( -1 ) );
+        assertNull( FormsEntryUtils.createEntryByType( 999999 ), "unknown type" );
+
+        for ( fr.paris.lutece.plugins.genericattributes.business.EntryType entryType : fr.paris.lutece.plugins.genericattributes.business.EntryTypeHome
+                .getList( fr.paris.lutece.plugins.forms.service.FormsPlugin.PLUGIN_NAME ) )
+        {
+            if ( entryType.isInactive( ) )
+            {
+                assertNull( FormsEntryUtils.createEntryByType( entryType.getIdType( ) ), "inactive type " + entryType.getTitle( ) );
+            }
+            else
+            {
+                assertNotNull( FormsEntryUtils.createEntryByType( entryType.getIdType( ) ), "active type " + entryType.getTitle( ) );
+            }
+        }
+    }
 }

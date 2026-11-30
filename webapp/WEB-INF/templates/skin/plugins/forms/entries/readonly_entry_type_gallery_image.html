@@ -7,7 +7,7 @@
 <#if list_responses?has_content>
 <#list list_responses as response>
 <#if response.file?exists>
-${response.file.title} (${response.file.size} O)
+${(response.file.title)!''}<#if response.file.size??> (${response.file.size} O)</#if>
 <#else>
 <@cInline type='em'>#i18n{portal.theme.labelNoDataProvided}</@cInline>
 </#if>
