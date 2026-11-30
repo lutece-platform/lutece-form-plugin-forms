@@ -444,6 +444,15 @@ public class FormResponseManager implements Serializable
                         return false;
                     }
 
+                    // values refused by the entry type when they were posted (size, format, confirmation, file type...), even if the refusal
+                    // was not displayed then: the step is shown again with it
+                    if ( formQuestionResponse.getEntryTypeError( ) != null )
+                    {
+                        formQuestionResponse.setError( formQuestionResponse.getEntryTypeError( ) );
+                        goTo( _listValidatedStep.indexOf( step ) );
+                        return false;
+                    }
+
                     List<Control> listControl = ControlHome.getControlByQuestionAndType( formQuestionResponse.getQuestion( ).getId( ),
                             ControlType.VALIDATION.getLabel( ) );
 

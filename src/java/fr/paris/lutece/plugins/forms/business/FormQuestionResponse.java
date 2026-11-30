@@ -59,6 +59,9 @@ public class FormQuestionResponse implements Serializable
 
     private List<Response> _entryResponses;
 
+    // the error the entry type found in the posted values (size, format, confirmation, file type...), kept even when it is not displayed
+    private GenericAttributeError _entryTypeError;
+
     /**
      * @return the _nId
      */
@@ -180,6 +183,28 @@ public class FormQuestionResponse implements Serializable
         }
 
         return error;
+    }
+
+    /**
+     * Gives the error the entry type found in the posted values, kept even when the response was taken without displaying it (step navigation,
+     * iteration, upload, backup): the response can not be saved with it
+     *
+     * @return the error, or null if the values were accepted by the entry type
+     */
+    public GenericAttributeError getEntryTypeError( )
+    {
+        return _entryTypeError;
+    }
+
+    /**
+     * Sets the error the entry type found in the posted values
+     *
+     * @param error
+     *            the error, or null
+     */
+    public void setEntryTypeError( GenericAttributeError error )
+    {
+        _entryTypeError = error;
     }
 
     /**

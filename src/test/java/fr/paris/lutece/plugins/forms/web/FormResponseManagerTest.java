@@ -49,6 +49,7 @@ import fr.paris.lutece.plugins.forms.business.Question;
 import fr.paris.lutece.plugins.forms.business.Step;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.EntryType;
+import fr.paris.lutece.plugins.genericattributes.business.GenericAttributeError;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.test.LuteceTestCase;
 
@@ -148,6 +149,49 @@ public class FormResponseManagerTest extends LuteceTestCase
         }
         manager.addResponses( listResponse );
         assertTrue( manager.hasResponsesForMandatoryQuestions( step, listQuestion ) );
+    }
+
+    /**
+     * Values refused by the entry type when they were posted (here without displaying the refusal, as a step navigation does) are refused when
+     * the response is saved
+     */
+    @Test
+    public void testSaveRefusesValuesRefusedByTheEntryType( )
+    {
+        Form form = new Form( );
+        form.setId( DEFAULT_INT );
+        FormResponseManager manager = new FormResponseManager( form );
+
+        Step step = new Step( );
+        step.setId( 1 );
+        step.setFinal( true );
+        step.setInitial( true );
+        manager.add( step );
+
+        Entry entry = new Entry( );
+        Question question = new Question( );
+        question.setId( DEFAULT_INT );
+        question.setIdStep( 1 );
+        question.setEntry( entry );
+        question.setIsVisible( true );
+
+        Response response = new Response( );
+        response.setEntry( entry );
+        response.setResponseValue( "a value longer than the maximum size" );
+        FormQuestionResponse formQuestionResponse = new FormQuestionResponse( );
+        formQuestionResponse.setQuestion( question );
+        formQuestionResponse.setIdStep( 1 );
+        formQuestionResponse.setEntryResponse( new ArrayList<>( List.of( response ) ) );
+        manager.addResponses( new ArrayList<>( List.of( formQuestionResponse ) ) );
+
+        assertTrue( manager.validateFormResponses( ) );
+
+        GenericAttributeError error = new GenericAttributeError( );
+        error.setErrorMessage( "too long" );
+        formQuestionResponse.setEntryTypeError( error );
+
+        assertFalse( manager.validateFormResponses( ) );
+        assertEquals( "too long", formQuestionResponse.getError( ).getErrorMessage( ) );
     }
 
     /**

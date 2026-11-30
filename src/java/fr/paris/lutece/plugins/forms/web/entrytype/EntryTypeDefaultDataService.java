@@ -121,6 +121,9 @@ public class EntryTypeDefaultDataService implements IEntryDataService
 
         GenericAttributeError error = EntryTypeServiceManager.getEntryTypeService( question.getEntry( ) ).getResponseData( question.getEntry( ), request,
                 formQuestionResponse.getEntryResponse( ), request.getLocale( ) );
+        // The refusal of the entry type is kept with the response, displayed or not: the save of the response checks it. A missing mandatory
+        // value is not kept here, the save checks it by itself (a step may be left incomplete while navigating)
+        formQuestionResponse.setEntryTypeError( ( error != null && !error.isMandatoryError( ) ) ? error : null );
 
         if ( bValidateQuestion )
         {
