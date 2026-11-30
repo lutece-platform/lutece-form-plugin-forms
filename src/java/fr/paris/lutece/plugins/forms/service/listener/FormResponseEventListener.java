@@ -43,6 +43,7 @@ import fr.paris.lutece.plugins.workflowcore.service.event.ResourceDeletionStarte
 import fr.paris.lutece.portal.service.event.EventAction;
 import fr.paris.lutece.portal.service.event.Type;
 import fr.paris.lutece.portal.business.event.ResourceEvent;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.ObservesAsync;
@@ -96,9 +97,11 @@ public class FormResponseEventListener
      */
     public void deletedResource( @Observes @Type(EventAction.REMOVE) ResourceEvent event )
     {
-        if ( checkResourceType( event.getTypeResource() ) )
+        Integer nIdFormResponse = getFormResponseId( event );
+
+        if ( nIdFormResponse != null )
         {
-            deletedFormResponse( Integer.parseInt( event.getIdResource( ) ) );
+            deletedFormResponse( nIdFormResponse );
         }
     }
     
@@ -151,9 +154,11 @@ public class FormResponseEventListener
      */
     public void updatedResource( @Observes @Type(EventAction.UPDATE) ResourceEvent event )
     {
-        if ( checkResourceType( event.getTypeResource( ) ) )
+        Integer nIdFormResponse = getFormResponseId( event );
+
+        if ( nIdFormResponse != null )
         {
-            updateFormResponse( Integer.parseInt( event.getIdResource( ) ), true );
+            updateFormResponse( nIdFormResponse, true );
         }
     }
 
@@ -182,6 +187,34 @@ public class FormResponseEventListener
         FormResponse response = FormResponseHome.findByPrimaryKey( idResource );
         response.setUpdate( new Timestamp( new java.util.Date( ).getTime( ) ) );
         FormResponseHome.update( response );
+    }
+
+    /**
+     * Gives the id of the form response of a resource event. The listeners are synchronous: an id that is not the one of a form response
+     * (e.g. the wildcard * of a plugin acting on all the resources of a type) is ignored, so that it does not break the request of the
+     * plugin that fired the event.
+     *
+     * @param event
+     *            the resource event
+     * @return the id of the form response, or null if the event does not concern one form response
+     */
+    static Integer getFormResponseId( ResourceEvent event )
+    {
+        if ( !FormResponse.RESOURCE_TYPE.equals( event.getTypeResource( ) ) )
+        {
+            return null;
+        }
+
+        try
+        {
+            return Integer.valueOf( event.getIdResource( ) );
+        }
+        catch( NumberFormatException e )
+        {
+            AppLogService.debug( "Resource event ignored: {} is not the id of a form response", event.getIdResource( ) );
+
+            return null;
+        }
     }
 
     /**
