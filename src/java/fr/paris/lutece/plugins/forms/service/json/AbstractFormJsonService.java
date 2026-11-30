@@ -261,6 +261,8 @@ public abstract class AbstractFormJsonService
         {
             throw new FormJsonImportException( "Forms : the JSON data of the step lacks the keys " + listMissingKeys );
         }
+        // nothing is written if the file refers to an object of another form
+        JsonImportReferences.checkStep( jsonData );
 
         Step step = jsonData.getStep( );
         List<Group> groupList = jsonData.getGroupList( );

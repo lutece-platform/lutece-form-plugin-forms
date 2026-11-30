@@ -191,6 +191,8 @@ public class FormJsonService extends AbstractFormJsonService
         {
             throw new FormJsonImportException( "Forms : the JSON data of the form lacks the keys " + listMissingKeys );
         }
+        // nothing is written if the file refers to an object that is not in it
+        JsonImportReferences.checkForm( jsonData );
 
         int newIdForm = importForm( jsonData.getForm( ), jsonData.getFormMessage( ), locale );
 
