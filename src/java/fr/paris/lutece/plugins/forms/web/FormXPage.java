@@ -188,6 +188,8 @@ public class FormXPage extends MVCApplication
     // The form whose inactive state has been bypassed (link of the back office): the bypass applies to this form only
     private int _nIdFormInactiveStateBypassed = FormsConstants.INCORRECT_ID;
     private boolean IsRequestComingFromAction = false;
+    // the captchas passed by the response being filled in: the save requires all those the form displays
+    private final CaptchaPassage _captchaPassage = new CaptchaPassage( );
 
     /**
      * Return the default XPage with the list of all available Form
@@ -649,6 +651,7 @@ public class FormXPage extends MVCApplication
                 addWarning( MESSAGE_WARNING_CAPTCHA, getLocale( request ) );
                 return getStepView(  request );
             }
+            passCaptchaOfSubmittedStep( form, needValidation );
         }
         catch( FormNotFoundException | QuestionValidationException exception )
         {
@@ -751,6 +754,7 @@ public class FormXPage extends MVCApplication
                 addWarning( MESSAGE_WARNING_CAPTCHA, getLocale( request ) );
                 return getStepView(  request );
             }
+            passCaptchaOfSubmittedStep( form, needValidation );
         }
         catch( FormNotFoundException | QuestionValidationException exception )
         {
@@ -802,6 +806,10 @@ public class FormXPage extends MVCApplication
                 addWarning( MESSAGE_WARNING_CAPTCHA, getLocale( request ) );
                 return getFormResponseSummaryPage( request, form );
             }
+            if ( needValidation )
+            {
+                _captchaPassage.pass( CaptchaPassage.Place.SUMMARY );
+            }
             if ( !_formResponseManager.hasResponsesForMandatoryQuestions( _formResponseManager.getCurrentStep( ), _stepDisplayTree.getQuestions( ) ) )
             {
                 // Posted without going through the summary: the responses of the current step have never been collected nor validated
@@ -851,6 +859,15 @@ public class FormXPage extends MVCApplication
             addError( FormsConstants.MESSAGE_ERROR_STEP_NOT_FINAL, getLocale( request ) );
             return getStepView(  request );
         }
+
+        // The single captcha gate of the save, whatever the action: every captcha the form displays on the way must have been passed by this
+        // response. The passages are consumed by the save
+        if ( !_captchaPassage.isComplete( form, _captchaService.isResolvable( ) ) )
+        {
+            addWarning( MESSAGE_WARNING_CAPTCHA, getLocale( request ) );
+            return getStepView( request );
+        }
+        _captchaPassage.reset( );
 
         saveFormResponse( form, request );
         if ( bypassInactiveState( form, request ) )
@@ -1102,6 +1119,10 @@ public class FormXPage extends MVCApplication
                 addWarning( MESSAGE_WARNING_CAPTCHA, getLocale( request ) );
                 return getStepView(  request );
             }
+            if ( needValidation )
+            {
+                _captchaPassage.pass( CaptchaPassage.Place.INITIAL_STEP );
+            }
         }
         catch( FormNotFoundException | QuestionValidationException exception )
         {
@@ -1137,6 +1158,32 @@ public class FormXPage extends MVCApplication
         Step step = _formResponseManager.getCurrentStep( );
 
         return form.isCaptchaStepFinal( ) || ( ( step != null ) && step.isInitial( ) && form.isCaptchaStepInitial( ) );
+    }
+
+    /**
+     * Records the captcha of the submitted step once it is validated: the final step captcha, and the initial step captcha of a step that is
+     * both initial and final (a single captcha is displayed for both)
+     *
+     * @param form
+     *            the form
+     * @param bValidated
+     *            true if a captcha was checked and is valid
+     */
+    private void passCaptchaOfSubmittedStep( Form form, boolean bValidated )
+    {
+        if ( !bValidated )
+        {
+            return;
+        }
+        Step step = _formResponseManager.getCurrentStep( );
+        if ( form.isCaptchaStepFinal( ) )
+        {
+            _captchaPassage.pass( CaptchaPassage.Place.FINAL_STEP );
+        }
+        if ( ( step != null ) && step.isInitial( ) && form.isCaptchaStepInitial( ) )
+        {
+            _captchaPassage.pass( CaptchaPassage.Place.INITIAL_STEP );
+        }
     }
 
     private boolean isCaptchaKO( HttpServletRequest request, boolean needValidation )
@@ -1518,6 +1565,13 @@ public class FormXPage extends MVCApplication
             {
                 _formResponseManager = new FormResponseManager( form );
             }
+            _captchaPassage.reset( );
+            if ( _formResponseManager.getIsResponseLoadedFromBackup( ) && _currentStep != null && !_currentStep.isInitial( ) )
+            {
+                // a response saved by its signed-in user and taken up after the initial step: its initial step was submitted, with its captcha,
+                // when it was filled in, and is not displayed again
+                _captchaPassage.pass( CaptchaPassage.Place.INITIAL_STEP );
+            }
         }
     }
 
@@ -1579,6 +1633,7 @@ public class FormXPage extends MVCApplication
      */
     private void init( HttpServletRequest request )
     {
+        _captchaPassage.reset( );
         _formResponseManager = null;
         _currentStep = null;
         _stepDisplayTree = null;
@@ -1596,6 +1651,7 @@ public class FormXPage extends MVCApplication
      */
     private void initAfterSave( HttpServletRequest request )
     {
+        _captchaPassage.reset( );
         _formResponseManager = null;
         _currentStep = null;
         _stepDisplayTree = null;
@@ -1612,6 +1668,7 @@ public class FormXPage extends MVCApplication
      */
     private void init( int nIdForm )
     {
+        _captchaPassage.reset( );
         _currentStep = StepHome.getInitialStep( nIdForm );
         _formResponseManager = null;
         _stepDisplayTree = null;
