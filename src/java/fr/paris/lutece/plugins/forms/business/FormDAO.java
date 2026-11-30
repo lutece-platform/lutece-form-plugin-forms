@@ -39,8 +39,8 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
-import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.forms.business.form.FormItemSortConfig;
 import fr.paris.lutece.portal.business.file.File;
@@ -67,6 +67,9 @@ public final class FormDAO implements IFormDAO
     private static final String SQL_CLOSE_PARENTHESIS = " ) ";
     private static final String SQL_ADITIONAL_PARAMETER = ",?";
     private static final String COLUMN_PERIOD_DISPONIBILITY = "period_disponibility";
+    // the columns of forms_form a list of forms can be sorted on in SQL (period_disponibility is sorted in memory)
+    private static final Set<String> SORTABLE_COLUMNS = Set.of( "id_form", "title", "creation_date", "update_date", "availability_start_date",
+            "availability_end_date" );
 
     /**
      * {@inheritDoc }
@@ -244,13 +247,24 @@ public final class FormDAO implements IFormDAO
         return formList;
     }
     
-    private String buildSqlQueryOrderByAscDesc(String strSqlQuery, FormItemSortConfig sortConfig) {
-		if (sortConfig != null && sortConfig.getSortAttributeName() != null && !StringUtils.isBlank(sortConfig.getSortAttributeName())
-				&& !COLUMN_PERIOD_DISPONIBILITY.equals(sortConfig.getSortAttributeName())) {
-			strSqlQuery += (" ORDER BY " + sortConfig.getSortAttributeName()
-					+ (sortConfig.isAscSort() ? " ASC" : " DESC"));
-		}
-    	return strSqlQuery;
+    /**
+     * Adds the ORDER BY clause of a sort on one of the sortable columns of the list; any other attribute name (it comes from the request) is
+     * ignored and never written into the query
+     *
+     * @param strSqlQuery
+     *            the query
+     * @param sortConfig
+     *            the sort, may be null
+     * @return the query, sorted if the attribute is a sortable column
+     */
+    private static String buildSqlQueryOrderByAscDesc( String strSqlQuery, FormItemSortConfig sortConfig )
+    {
+        if ( sortConfig != null && SORTABLE_COLUMNS.contains( sortConfig.getSortAttributeName( ) ) )
+        {
+            return strSqlQuery + " ORDER BY " + sortConfig.getSortAttributeName( ) + ( sortConfig.isAscSort( ) ? " ASC" : " DESC" );
+        }
+
+        return strSqlQuery;
     }
 
     /**
