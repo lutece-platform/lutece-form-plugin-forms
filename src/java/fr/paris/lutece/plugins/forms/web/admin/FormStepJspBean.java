@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import fr.paris.lutece.portal.util.mvc.utils.MVCUtils;
 import jakarta.enterprise.context.SessionScoped;
@@ -191,6 +192,9 @@ public class FormStepJspBean extends AbstractJspBean
     // Session variable to store working values
     private Form _form;
     private Step _step;
+
+    // the fields of a step its creation and modification screens edit: never its identifier nor its form
+    private static final Set<String> STEP_EDITABLE_FIELDS = Set.of( "title", "description", "initial", "final", "titleDisplayed", "layout" );
 
     private final int _nDefaultItemsPerPage = AppPropertiesService.getPropertyInt( PROPERTY_ITEM_PER_PAGE, 50 );
 
@@ -392,7 +396,8 @@ public class FormStepJspBean extends AbstractJspBean
         {
             _step = new Step( );
         }
-        populate( _step, request, request.getLocale( ) );
+        populateEditable( _step, request, STEP_EDITABLE_FIELDS );
+        _step.setIdForm( NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_FORM ), NumberUtils.INTEGER_MINUS_ONE ) );
         _step.setLayout( FormLayout.normalize( _step.getLayout( ) ) );
 
         if ( !validateStep( _step ) )
@@ -700,7 +705,7 @@ public class FormStepJspBean extends AbstractJspBean
         final boolean wasInitial = _step.isInitial( );
         final int stepsCount = StepHome.getStepsListByForm( nIdForm ).size( );
 
-        populate( _step, request, request.getLocale( ) );
+        populateEditable( _step, request, STEP_EDITABLE_FIELDS );
         _step.setLayout( FormLayout.normalize( _step.getLayout( ) ) );
 
         if ( stepsCount == 1 && wasInitial && !_step.isInitial( ) )
