@@ -280,7 +280,8 @@ public class FormResponseManager implements Serializable
      */
     public Step goTo( int nStepIndex )
     {
-        if ( nStepIndex + 1 < _listValidatedStep.size( ) )
+        // only a validated step can be gone back to: another index leaves the steps unchanged
+        if ( nStepIndex >= 0 && nStepIndex + 1 < _listValidatedStep.size( ) )
         {
             _listValidatedStep.subList( nStepIndex + 1, _listValidatedStep.size( ) ).clear( );
         }

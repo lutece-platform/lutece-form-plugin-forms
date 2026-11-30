@@ -151,6 +151,33 @@ public class FormResponseManagerTest extends LuteceTestCase
     }
 
     /**
+     * Going back to a step only accepts the index of a validated step: another index (negative, or beyond the validated steps) leaves the
+     * steps unchanged instead of removing them all
+     */
+    @Test
+    public void testGoToOnlyAcceptsAValidatedStep( )
+    {
+        Form form = new Form( );
+        form.setId( DEFAULT_INT );
+        FormResponseManager manager = new FormResponseManager( form );
+
+        for ( int nId = 1; nId <= 3; nId++ )
+        {
+            Step step = new Step( );
+            step.setId( nId );
+            manager.add( step );
+        }
+
+        assertEquals( 3, manager.goTo( -1 ).getId( ) );
+        assertEquals( 3, manager.goTo( -5 ).getId( ) );
+        assertEquals( 3, manager.goTo( 7 ).getId( ) );
+        assertEquals( 3, manager.getValidatedSteps( ).size( ) );
+
+        assertEquals( 2, manager.goTo( 1 ).getId( ) );
+        assertEquals( 2, manager.getValidatedSteps( ).size( ) );
+    }
+
+    /**
      * Create a form
      * 
      * @param strValueText

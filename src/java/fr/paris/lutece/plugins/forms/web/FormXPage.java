@@ -517,6 +517,10 @@ public class FormXPage extends MVCApplication
     public synchronized XPage doReturnStep( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
         IsRequestComingFromAction = true;
+        if ( !isPostedByThePage( request ) )
+        {
+            return getStepViewOnInvalidToken( request );
+        }
         boolean bSessionLost = isSessionLost( );
         try
         {
@@ -575,6 +579,10 @@ public class FormXPage extends MVCApplication
     public synchronized XPage doGoToStep( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
         IsRequestComingFromAction = true;
+        if ( !isPostedByThePage( request ) )
+        {
+            return getStepViewOnInvalidToken( request );
+        }
 
         boolean bSessionLost = isSessionLost( );
 
@@ -629,6 +637,10 @@ public class FormXPage extends MVCApplication
     public synchronized XPage doFormResponseSummary( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
         IsRequestComingFromAction = true;
+        if ( !isPostedByThePage( request ) )
+        {
+            return getStepViewOnInvalidToken( request );
+        }
         Form form = null;
         try
         {
@@ -822,6 +834,20 @@ public class FormXPage extends MVCApplication
         }
 
         return doSaveResponse( request, form );
+    }
+
+    /**
+     * Tells whether a request that writes the values of the page in the response being filled in (previous step, go to a step, summary, add
+     * or remove an iteration, upload) was posted by the page: a POST carrying the security token of the page. A link or a form of another site
+     * can not change the response of a visitor
+     *
+     * @param request
+     *            the request
+     * @return true if the request is a POST with the token of the page (the token is spent, the page sent back carries a new one)
+     */
+    private boolean isPostedByThePage( HttpServletRequest request )
+    {
+        return "POST".equalsIgnoreCase( request.getMethod( ) ) && _securityTokenService.validate( request, ACTION_SAVE_FORM_RESPONSE );
     }
 
     /**
@@ -1357,6 +1383,10 @@ public class FormXPage extends MVCApplication
     public synchronized XPage doAddIteration( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
         IsRequestComingFromAction = true;
+        if ( !isPostedByThePage( request ) )
+        {
+            return getStepViewOnInvalidToken( request );
+        }
 
         try
         {
@@ -1405,6 +1435,10 @@ public class FormXPage extends MVCApplication
     public synchronized XPage doRemoveIteration( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
         IsRequestComingFromAction = true;
+        if ( !isPostedByThePage( request ) )
+        {
+            return getStepViewOnInvalidToken( request );
+        }
 
         try
         {
@@ -1458,6 +1492,10 @@ public class FormXPage extends MVCApplication
     public synchronized XPage doSynchronousUploadDocument( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
         IsRequestComingFromAction = true;
+        if ( !isPostedByThePage( request ) )
+        {
+            return getStepViewOnInvalidToken( request );
+        }
 
         boolean bSessionLost = isSessionLost( );
         if ( bSessionLost )

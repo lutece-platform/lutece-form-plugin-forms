@@ -49,6 +49,7 @@ import fr.paris.lutece.portal.service.accesscontrol.AccessControlService;
 import fr.paris.lutece.portal.service.message.SiteMessage;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.message.SiteMessageService;
+import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.web.LocalVariables;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
@@ -134,6 +135,10 @@ public class FormXPageAccessControlTest extends LuteceTestCase
     {
         MockHttpServletRequest request = new MockHttpServletRequest( );
         request.addParameter( "id_form", String.valueOf( _form.getId( ) ) );
+        // the summary is posted by the page of the step, with its security token
+        request.setMethod( "POST" );
+        request.addParameter( SecurityTokenService.PARAMETER_TOKEN,
+                CDI.current( ).select( SecurityTokenService.class ).get( ).getToken( request, "doSaveResponse" ) );
         LocalVariables.setLocal( null, request, new MockHttpServletResponse( ) );
         return request;
     }
