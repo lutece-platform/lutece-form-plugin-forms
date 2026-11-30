@@ -38,6 +38,9 @@ import static fr.paris.lutece.plugins.forms.util.FormsConstants.PARAMETER_ID_FOR
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -187,6 +190,10 @@ public class MultiviewFormsJspBean extends AbstractJspBean
     private static final String MARK_LIST_UNIQUE_FILE = "listUniqueFile";
     private static final String MARK_EXPORT_SUCCESS = "export_success";
     private static final String MARK_REORDER_COLUMNS_TOKEN = "reorder_columns_token";
+    private static final String MARK_EXPORT_TOKEN = "export_token";
+    private static final String ERROR_TEMPLATE_PDF = "forms.multiview_config.error.templatePdf";
+    private static final List<String> PDF_TEMPLATE_EXTENSIONS = List.of( ".html", ".htm", ".ftl" );
+    private static final String MARK_TOKEN = "token";
     // Session variables: shared by the concurrent requests of a session (several tabs, parallel loads), the views and
     // actions that read or rebuild them are synchronized
     private String _strSelectedPanelTechnicalCode = StringUtils.EMPTY;
@@ -330,6 +337,8 @@ public class MultiviewFormsJspBean extends AbstractJspBean
         model.put( MARK_LIST_FORMAT_EXPORT, ExportServiceManager.getInstance( ).getRefListFormatExport( ) );
         // CSRF token of the drag and drop reordering of the columns, sent back by the AJAX call
         model.put( MARK_REORDER_COLUMNS_TOKEN, _securityTokenService.getToken( request, ACTION_REORDER_COLUMNS ) );
+        // CSRF token of the export, sent by the export buttons with the search form
+        model.put( MARK_EXPORT_TOKEN, _securityTokenService.getToken( request, ACTION_EXPORT_RESPONSES ) );
 
         if (request.getParameter( FormsConstants.PARAMETER_ACTION_PREFIX + ACTION_EXPORT_RESPONSES )!=null
             && model.get(MVCUtils.MARK_ERRORS)==null)
@@ -347,9 +356,11 @@ public class MultiviewFormsJspBean extends AbstractJspBean
      *            The HTTP request
      * @throws AccessDeniedException
      */
-    @Action( ACTION_EXPORT_RESPONSES )
+    @Action( value = ACTION_EXPORT_RESPONSES, securityTokenDisabled = true )
     public synchronized String doExportResponses( HttpServletRequest request ) throws AccessDeniedException
     {
+        checkPostAndToken( request, ACTION_EXPORT_RESPONSES );
+
         GlobalFormsAction multiviewExportAction = GlobalFormsActionHome.selectGlobalFormActionByCode( FormsConstants.ACTION_FORMS_EXPORT_RESPONSES,
                 FormsPlugin.getPlugin( ), request.getLocale( ) );
         AdminUser user = AdminUserService.getAdminUser( request );
@@ -482,6 +493,7 @@ public class MultiviewFormsJspBean extends AbstractJspBean
         model.put( FormsConstants.MARK_FORM_USERASSIGNMENT_ENABLED, PluginService.isPluginEnable( "forms-userassignment" ) );
         model.put( FormsConstants.MARK_UPLOAD_HANDLER, _uploadHandler );
     	model.put( MARK_LIST_UNIQUE_FILE, listUniquefileItem );
+        model.put( MARK_TOKEN, _securityTokenService.getToken( request, ACTION_SAVE_MULTIVIEW_CONFIG ) );
 
         return getPage( PROPERTY_FORMS_MULTIVIEW_PAGE_TITLE, TEMPLATE_FORMS_MULTIVIEW_CONFIG );
     }
@@ -493,9 +505,11 @@ public class MultiviewFormsJspBean extends AbstractJspBean
      *            The HTTP request
      * @return The multiview config page
      */
-    @Action( value = ACTION_SAVE_MULTIVIEW_CONFIG )
+    @Action( value = ACTION_SAVE_MULTIVIEW_CONFIG, securityTokenDisabled = true )
     public String doSaveMultiviewConfig( HttpServletRequest request ) throws AccessDeniedException
     {
+        checkPostAndToken( request, ACTION_SAVE_MULTIVIEW_CONFIG );
+
         GlobalFormsAction multiviewConfigAction = GlobalFormsActionHome.selectGlobalFormActionByCode( FormsConstants.ACTION_FORMS_MANAGE_MULTIVIEW_CONFIG,
                 FormsPlugin.getPlugin( ), request.getLocale( ) );
         if ( !RBACService.isAuthorized( (RBACResource) multiviewConfigAction, GlobalFormsAction.PERMISSION_PERFORM_ACTION,
@@ -525,13 +539,20 @@ public class MultiviewFormsJspBean extends AbstractJspBean
         String strDisplayFormColumnAssignee = request.getParameter( PARAMETER_DISPLAY_ASSIGNEE_COLUMN );
         config.setDisplayFormsAssigneeColumn( strDisplayFormColumnAssignee != null );
 
+        File fileToUpload = getTemplateFileFromRequest(request);
+        if ( fileToUpload != null && !isPdfTemplate( fileToUpload ) )
+        {
+            // the template is rendered by FreeMarker for every PDF export: only a text template is accepted, the configuration is left unchanged
+            addError( ERROR_TEMPLATE_PDF, getLocale( ) );
+            return redirectView( request, VIEW_MULTIVIEW_CONFIG );
+        }
+
         File fileFromDB = FileHome.findByPrimaryKey(config.getIdFileTemplatePdf());
         int nIdFile = FormsConstants.DEFAULT_ID_VALUE;
         if (fileFromDB != null)
         {
         	FileHome.remove(fileFromDB.getIdFile());
         }
-        File fileToUpload = getTemplateFileFromRequest(request);
         if (fileToUpload != null)
         {
         	nIdFile = FileHome.create( fileToUpload );
@@ -1009,6 +1030,54 @@ public class MultiviewFormsJspBean extends AbstractJspBean
         return bIdFormHasChanged;
     }
     
+    /**
+     * Refuses an action that is not a POST with the security token of the page that sends it: this controller is not handled by the core CSRF
+     * filter (no {@code securityTokenEnabled}), and its actions change the configuration shared by all the agents or generate files
+     *
+     * @param request
+     *            the request
+     * @param strAction
+     *            the action
+     * @throws AccessDeniedException
+     *             if the request is not a POST or its token is not valid
+     */
+    private void checkPostAndToken( HttpServletRequest request, String strAction ) throws AccessDeniedException
+    {
+        if ( !"POST".equalsIgnoreCase( request.getMethod( ) ) || !_securityTokenService.validate( request, strAction ) )
+        {
+            throw new AccessDeniedException( UNAUTHORIZED );
+        }
+    }
+
+    /**
+     * Tells whether an uploaded file can be the PDF template: an HTML or FreeMarker file, in UTF-8 text
+     *
+     * @param file
+     *            the uploaded file
+     * @return true if the file can be the template
+     */
+    static boolean isPdfTemplate( File file )
+    {
+        String strName = StringUtils.lowerCase( file.getTitle( ) );
+
+        if ( strName == null || PDF_TEMPLATE_EXTENSIONS.stream( ).noneMatch( strName::endsWith ) || file.getPhysicalFile( ) == null
+                || file.getPhysicalFile( ).getValue( ) == null )
+        {
+            return false;
+        }
+
+        try
+        {
+            StandardCharsets.UTF_8.newDecoder( ).onMalformedInput( CodingErrorAction.REPORT ).onUnmappableCharacter( CodingErrorAction.REPORT )
+                    .decode( ByteBuffer.wrap( file.getPhysicalFile( ).getValue( ) ) );
+            return true;
+        }
+        catch( CharacterCodingException e )
+        {
+            return false;
+        }
+    }
+
     private File getTemplateFileFromRequest( HttpServletRequest request )
     {
 	    	_uploadHandler.addFilesUploadedSynchronously( request, PARAMETER_UPLOAD_TEMPLATE_PDF );

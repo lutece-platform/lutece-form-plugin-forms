@@ -44,7 +44,7 @@
 			<#list form_panel_list![] as form_panel><#if form_panel.template??>${form_panel.template?no_esc}</#if></#list>
 			</@tabList>
 			<@div id='multi-form-list' class='p-3' params={"data-reorder-token": "${reorder_columns_token!}"}>
-				<@tform action='jsp/admin/plugins/forms/MultiviewForms.jsp' id='searchForm'>
+				<@tform action='jsp/admin/plugins/forms/MultiviewForms.jsp' id='searchForm' params={"data-export-token": "${export_token!}"}>
 					<#include 'includes/include_manage_multiview_forms_header.html'>
 				</@tform>
 			<#if table_template?has_content>
@@ -96,6 +96,12 @@ document.addEventListener('DOMContentLoaded', function () {
 			action.name = 'action_doExportResponses';
 			action.value = btn.dataset.formatExport;
 			form.appendChild(action);
+			// The export needs the security token of the page (one use: the page sent back after the export carries a new one)
+			const token = document.createElement('input');
+			token.type = 'hidden';
+			token.name = 'token';
+			token.value = form.dataset.exportToken;
+			form.appendChild(token);
 			form.submit();
 		});
 	});
