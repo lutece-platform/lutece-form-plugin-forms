@@ -156,16 +156,9 @@ public class FormResponseCsvExport
     {
         Integer questionID = mapQuestionAndIterationColumn.get(questionIterationKey).getId();
         List<String> listResponse = mapQuestionData.get(questionID);
-        int maxIterationNumber = questionIterationKey.get(1) + 1;
-        // check not null && not empty
-        for (int i = 0; i < maxIterationNumber; i++) {
-            // check if the question is in the mapQuestionData and if the size of the list(iteration for this response) is greater than the iteration number of the column
-            if (mapQuestionData.containsKey(questionID) && listResponse.size() > i) {
-                sbResponse.append(CSVUtil.safeString(listResponse.get(i))).append(_csvSeparator);
-            } else {
-                sbResponse.append(CSVUtil.safeString("")).append(_csvSeparator);
-            }
-        }
+        int nIteration = questionIterationKey.get( 1 );
+        String strResponse = listResponse != null && listResponse.size( ) > nIteration ? listResponse.get( nIteration ) : "";
+        sbResponse.append( CSVUtil.safeString( strResponse ) ).append( _csvSeparator );
     }
     /**
      * Build the CSV string for all data lines
