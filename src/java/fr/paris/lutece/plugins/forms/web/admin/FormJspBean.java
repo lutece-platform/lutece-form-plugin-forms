@@ -44,6 +44,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import fr.paris.lutece.portal.util.mvc.utils.MVCUtils;
@@ -139,6 +140,13 @@ public class FormJspBean extends AbstractJspBean
 
     // Templates
     private static final String TEMPLATE_MANAGE_FORMS = "/admin/plugins/forms/manage_forms.html";
+    // the fields of a form and of its end message the creation and modification screens edit: never an identifier nor the logo (its file is
+    // read from the upload)
+    private static final Set<String> FORM_EDITABLE_FIELDS = Set.of( "title", "description", "availabilityStartDate", "availabilityEndDate",
+            "workgroup", "idWorkflow", "authentificationNeeded", "breadcrumbName", "returnUrl", "displaySummary", "maxNumberResponse",
+            "oneResponseByUser", "captchaStepInitial", "captchaStepFinal", "captchaRecap", "countResponses", "labelFinalButton", "unavailableMessage",
+            "idCategory", "backupEnabled", "backupStoragePeriod", "accessToResponsesByRole" );
+    private static final Set<String> FORM_MESSAGE_EDITABLE_FIELDS = Set.of( "endMessageDisplay", "endMessage", "labelEndMessageButton" );
     private static final String TEMPLATE_CREATE_FORM = "/admin/plugins/forms/create_form.html";
     private static final String TEMPLATE_MODIFY_FORM = "/admin/plugins/forms/modify_form.html";
     private static final String TEMPLATE_MODIFY_FORM_PUBLICATION = "/admin/plugins/forms/modify_publication.html";
@@ -402,8 +410,8 @@ public class FormJspBean extends AbstractJspBean
     {
         checkUserPermission( Form.RESOURCE_TYPE, RBAC.WILDCARD_RESOURCES_ID, FormsResourceIdService.PERMISSION_CREATE, request, null );
 
-        populate( _form, request, request.getLocale( ) );
-        populate( _formMessage, request, request.getLocale( ) );
+        populateEditable( _form, request, FORM_EDITABLE_FIELDS );
+        populateEditable( _formMessage, request, FORM_MESSAGE_EDITABLE_FIELDS );
 
         if ( !validateForm( _form ) || !validateBean( _formMessage, VALIDATION_ATTRIBUTES_PREFIX ) )
         {
@@ -768,8 +776,8 @@ public class FormJspBean extends AbstractJspBean
 
         _formMessage = FormMessageHome.findByForm( _form.getId( ) );
 
-        populate( _form, request, request.getLocale( ) );
-        populate( _formMessage, request, request.getLocale( ) );
+        populateEditable( _form, request, FORM_EDITABLE_FIELDS );
+        populateEditable( _formMessage, request, FORM_MESSAGE_EDITABLE_FIELDS );
 
         if ( !validateForm( _form ) || !validateBean( _formMessage, VALIDATION_ATTRIBUTES_PREFIX ) )
         {
