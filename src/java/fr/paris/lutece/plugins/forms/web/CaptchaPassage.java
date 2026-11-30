@@ -80,6 +80,24 @@ class CaptchaPassage implements Serializable
     }
 
     /**
+     * Consumes the captchas of a submission of the response (saved, or refused by the validation): the captchas of the final step and of the
+     * summary are solved again at the next submission. The captcha of the initial step is kept when the submission is made from another step,
+     * where it is not displayed again
+     *
+     * @param bFromInitialStep
+     *            true if the submission is made from the initial step
+     */
+    void consume( boolean bFromInitialStep )
+    {
+        _setPassed.remove( Place.FINAL_STEP );
+        _setPassed.remove( Place.SUMMARY );
+        if ( bFromInitialStep )
+        {
+            _setPassed.remove( Place.INITIAL_STEP );
+        }
+    }
+
+    /**
      * Tells whether the response can be saved: every captcha the form displays on the way to the save was passed
      *
      * @param form

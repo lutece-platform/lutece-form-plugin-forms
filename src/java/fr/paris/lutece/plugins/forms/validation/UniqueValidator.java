@@ -33,7 +33,6 @@
  */
 package fr.paris.lutece.plugins.forms.validation;
 
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,12 +42,8 @@ import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.plugins.forms.business.Control;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
-import fr.paris.lutece.plugins.forms.business.FormResponse;
-import fr.paris.lutece.plugins.forms.business.FormResponseHome;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
-import fr.paris.lutece.plugins.genericattributes.business.ResponseFilter;
-import fr.paris.lutece.plugins.genericattributes.business.ResponseHome;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
@@ -87,6 +82,15 @@ public class UniqueValidator extends AbstractValidator
         return htmlTemplateQuestion.getHtml( );
     }
 
+    /**
+     * {@inheritDoc} The control tells whether a value was given by another user: it is checked only when the response is saved
+     */
+    @Override
+    public boolean isCheckedOnSaveOnly( )
+    {
+        return true;
+    }
+
     @Override
     public boolean validate( FormQuestionResponse formQuestionResponse, Control control )
     {
@@ -101,62 +105,17 @@ public class UniqueValidator extends AbstractValidator
                 return true;
             }
 
+            // Multi-form: the questions of the forms whose entry has the same code (the entries of other plugins are not searched); otherwise
+            // the question itself. Saved responses only, compared ignoring case, in one query
             boolean multiForm = Boolean.parseBoolean( control.getValue( ) );
-            ResponseFilter filter = new ResponseFilter( );
+            String strCode = response.getEntry( ).getCode( );
+            String strCodeSearched = ( multiForm && StringUtils.isNotBlank( strCode ) ) ? strCode : null;
 
-            if ( multiForm )
-            {
-                filter.setCodeEntry( response.getEntry( ).getCode( ) );
-            }
-            else
-            {
-                filter.setIdEntry( response.getEntry( ).getIdEntry( ) );
-            }
-            Collection<Response> listSubmittedResponses = ResponseHome.getResponseList( filter );
-
-            for ( Response submittedResponse : listSubmittedResponses )
-            {
-                String strSubmittedResponse = submittedResponse.getToStringValueResponse( );
-                if ( StringUtils.isNotEmpty( strSubmittedResponse ) && strValueEntry.equalsIgnoreCase( strSubmittedResponse )
-                        && isSubmittedByAnotherResponse( submittedResponse, formQuestionResponse.getIdFormResponse( ) ) )
-                {
-                    return false;
-                }
-            }
-            return true;
+            return !FormQuestionResponseHome.existsSavedResponseValue( response.getEntry( ).getIdEntry( ), strCodeSearched, strValueEntry,
+                    Math.max( formQuestionResponse.getIdFormResponse( ), 0 ) );
         }
         // No response: nothing to control
         return true;
     }
 
-    /**
-     * Tells whether a stored response holding the same value belongs to another submitted form response. The value of a draft (a form
-     * response saved to be completed later, its own draft included) or of the form response being validated is not taken.
-     *
-     * @param storedResponse
-     *            the stored response holding the same value
-     * @param nIdCurrentFormResponse
-     *            the id of the form response being validated, 0 for a new one
-     * @return true if the value is already submitted by another form response
-     */
-    private static boolean isSubmittedByAnotherResponse( Response storedResponse, int nIdCurrentFormResponse )
-    {
-        FormQuestionResponse storedQuestionResponse = FormQuestionResponseHome.selectFormQuestionResponseByEntryResponse( storedResponse );
-
-        if ( storedQuestionResponse == null )
-        {
-            return true;
-        }
-
-        int nIdFormResponse = storedQuestionResponse.getIdFormResponse( );
-
-        if ( ( nIdCurrentFormResponse > 0 ) && ( nIdFormResponse == nIdCurrentFormResponse ) )
-        {
-            return false;
-        }
-
-        FormResponse formResponse = FormResponseHome.findByPrimaryKey( nIdFormResponse );
-
-        return ( formResponse == null ) || !formResponse.isFromSave( );
-    }
 }

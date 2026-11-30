@@ -57,6 +57,16 @@ public final class FormQuestionResponseDAO implements IFormQuestionResponseDAO
 {
     // Constants
     private static final String SQL_QUERY_SELECTALL = "SELECT id_question_response, id_form_response, id_question, id_step, iteration_number FROM forms_question_response";
+    // one query for the "unique value" control: the value is compared in the database, on the responses of the entry (indexed) or of the
+    // entries of forms that have the code, saved responses only
+    private static final String SQL_QUERY_EXISTS_VALUE_FROM = "SELECT r.id_response FROM genatt_response r"
+            + " JOIN forms_question_entry_response qer ON qer.id_entry_response = r.id_response"
+            + " JOIN forms_question_response qr ON qr.id_question_response = qer.id_question_response"
+            + " JOIN forms_response fr ON fr.id_response = qr.id_form_response";
+    private static final String SQL_QUERY_EXISTS_VALUE_WHERE = " AND LOWER( r.response_value ) = LOWER( ? ) AND COALESCE( fr.from_save, 0 ) = 0 AND fr.id_response <> ?";
+    private static final String SQL_QUERY_EXISTS_VALUE_BY_ENTRY = SQL_QUERY_EXISTS_VALUE_FROM + " WHERE r.id_entry = ?" + SQL_QUERY_EXISTS_VALUE_WHERE;
+    private static final String SQL_QUERY_EXISTS_VALUE_BY_CODE = SQL_QUERY_EXISTS_VALUE_FROM + " JOIN genatt_entry e ON e.id_entry = r.id_entry"
+            + " WHERE e.code = ? AND e.resource_type = ?" + SQL_QUERY_EXISTS_VALUE_WHERE;
     private static final String SQL_QUERY_SELECT = SQL_QUERY_SELECTALL + " WHERE id_question_response = ?";
     private static final String SQL_QUERY_SELECT_BY_FORM_RESPONSE = SQL_QUERY_SELECTALL + " WHERE id_form_response = ?";
     private static final String SQL_QUERY_INSERT = "INSERT INTO forms_question_response ( id_form_response, id_question, id_step, iteration_number ) VALUES ( ?, ?, ?, ? ) ";
@@ -722,5 +732,33 @@ public final class FormQuestionResponseDAO implements IFormQuestionResponseDAO
             }
         }
         return nMaxIterationNumber;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean existsSavedResponseValue( int nIdEntry, String strCode, String strValue, int nIdFormResponse, Plugin plugin )
+    {
+        boolean bByCode = strCode != null;
+
+        try ( DAOUtil daoUtil = new DAOUtil( bByCode ? SQL_QUERY_EXISTS_VALUE_BY_CODE : SQL_QUERY_EXISTS_VALUE_BY_ENTRY, plugin ) )
+        {
+            int nIndex = 1;
+            if ( bByCode )
+            {
+                daoUtil.setString( nIndex++, strCode );
+                daoUtil.setString( nIndex++, Form.RESOURCE_TYPE );
+            }
+            else
+            {
+                daoUtil.setInt( nIndex++, nIdEntry );
+            }
+            daoUtil.setString( nIndex++, strValue );
+            daoUtil.setInt( nIndex, nIdFormResponse );
+            daoUtil.executeQuery( );
+
+            return daoUtil.next( );
+        }
     }
 }

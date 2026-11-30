@@ -194,4 +194,22 @@ public interface IFormQuestionResponseDAO
      * @return the maximum iteration number
      */
     int findMaxIterationNumberByQuestion(int nIdQuestion, fr.paris.lutece.portal.service.plugin.Plugin plugin);
+
+    /**
+     * Tells whether a value was already given, ignoring case, by a saved response of a form (drafts and the given form response excluded) to a
+     * question whose entry is the given one, or, when a code is given, to a question of a form whose entry has this code
+     *
+     * @param nIdEntry
+     *            the entry, used when the code is null
+     * @param strCode
+     *            the code of the entries of forms to search, or null for the given entry only
+     * @param strValue
+     *            the value
+     * @param nIdFormResponse
+     *            the form response to leave out (the one being saved), 0 for none
+     * @param plugin
+     *            the plugin
+     * @return true if a saved response has this value
+     */
+    boolean existsSavedResponseValue( int nIdEntry, String strCode, String strValue, int nIdFormResponse, Plugin plugin );
 }

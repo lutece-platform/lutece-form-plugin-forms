@@ -404,6 +404,11 @@ public class FormsResponseUtils
 	        	for ( Control control : listControl )
 	            {
 	                IValidator validator = CDI.current( ).select( EntryServiceManager.class ).get( ).getValidator( control.getValidatorName( ) );
+	                // In the front office, a control checked only on save (e.g. "unique value") is not answered at each step
+	                if ( !displayInBO && validator.isCheckedOnSaveOnly( ) )
+	                {
+	                    continue;
+	                }
 	                if ( !validator.validate( filterListResponse(listResponsesTemp,formQuestionResponse) , control ) )
 	                {
 	                	GenericAttributeError error = new GenericAttributeError( );

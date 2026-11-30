@@ -873,6 +873,17 @@ public class FormXPage extends MVCApplication
     private XPage doSaveResponse( HttpServletRequest request, Form form ) throws SiteMessageException, UserNotSignedException
     {
         _currentStep = _formResponseManager.getCurrentStep( );
+        // The single captcha gate of the save, whatever the action: every captcha the form displays on the way must have been passed by this
+        // response. It comes before the validation of the responses: the controls checked only on save (e.g. "unique value") answer only a
+        // submission that passed the captchas
+        if ( !_captchaPassage.isComplete( form, _captchaService.isResolvable( ) ) )
+        {
+            addWarning( MESSAGE_WARNING_CAPTCHA, getLocale( request ) );
+            return getStepView( request );
+        }
+        // The captchas passed are consumed by this submission, saved or refused by the validation: a value refused by a control checked on
+        // save is submitted again with the captchas solved again
+        _captchaPassage.consume( _currentStep.isInitial( ) );
         if ( !_formResponseManager.validateFormResponses( ) )
         {
             _stepDisplayTree = new StepDisplayTree( _currentStep.getId( ), _formResponseManager.getFormResponse( ) );
@@ -885,15 +896,6 @@ public class FormXPage extends MVCApplication
             addError( FormsConstants.MESSAGE_ERROR_STEP_NOT_FINAL, getLocale( request ) );
             return getStepView(  request );
         }
-
-        // The single captcha gate of the save, whatever the action: every captcha the form displays on the way must have been passed by this
-        // response. The passages are consumed by the save
-        if ( !_captchaPassage.isComplete( form, _captchaService.isResolvable( ) ) )
-        {
-            addWarning( MESSAGE_WARNING_CAPTCHA, getLocale( request ) );
-            return getStepView( request );
-        }
-        _captchaPassage.reset( );
 
         saveFormResponse( form, request );
         if ( bypassInactiveState( form, request ) )

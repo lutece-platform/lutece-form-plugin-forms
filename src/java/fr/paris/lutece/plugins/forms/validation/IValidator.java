@@ -120,4 +120,16 @@ public interface IValidator
         return oldControl.getValue( );
     }
 
+
+    /**
+     * Tells whether the control is checked only when the response is saved, and not each time a step is submitted. A control that tells
+     * something about the responses of other users (for example the "unique value" control) is checked only there, behind the security token
+     * and the captchas of the form, so that each answer costs a full submission
+     *
+     * @return true if the control is checked only when the response is saved
+     */
+    default boolean isCheckedOnSaveOnly( )
+    {
+        return false;
+    }
 }

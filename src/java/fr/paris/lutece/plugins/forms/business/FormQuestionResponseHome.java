@@ -297,4 +297,23 @@ public final class FormQuestionResponseHome
     {
         return _dao.findMaxIterationNumberByQuestion( nIdQuestion, _plugin );
     }
+
+    /**
+     * Tells whether a value was already given, ignoring case, by a saved response of a form (drafts and the given form response excluded) to the
+     * given entry, or, when a code is given, to an entry of a form that has this code
+     *
+     * @param nIdEntry
+     *            the entry, used when the code is null
+     * @param strCode
+     *            the code of the entries of forms to search, or null for the given entry only
+     * @param strValue
+     *            the value
+     * @param nIdFormResponse
+     *            the form response to leave out (the one being saved), 0 for none
+     * @return true if a saved response has this value
+     */
+    public static boolean existsSavedResponseValue( int nIdEntry, String strCode, String strValue, int nIdFormResponse )
+    {
+        return _dao.existsSavedResponseValue( nIdEntry, strCode, strValue, nIdFormResponse, _plugin );
+    }
 }

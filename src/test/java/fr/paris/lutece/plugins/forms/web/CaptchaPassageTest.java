@@ -98,6 +98,29 @@ public class CaptchaPassageTest extends LuteceTestCase
     }
 
     @Test
+    public void testSubmissionConsumesFinalAndSummaryCaptchas( )
+    {
+        Form form = form( true, true, true, true );
+        CaptchaPassage passage = new CaptchaPassage( );
+        passage.pass( Place.INITIAL_STEP );
+        passage.pass( Place.FINAL_STEP );
+        passage.pass( Place.SUMMARY );
+
+        // a submission refused by a control checked on save, made from a later step: the initial step captcha is kept
+        passage.consume( false );
+        assertFalse( passage.isComplete( form, true ) );
+        passage.pass( Place.FINAL_STEP );
+        passage.pass( Place.SUMMARY );
+        assertTrue( passage.isComplete( form, true ) );
+
+        // made from the initial step (one step form): every captcha is solved again
+        passage.consume( true );
+        passage.pass( Place.FINAL_STEP );
+        passage.pass( Place.SUMMARY );
+        assertFalse( passage.isComplete( form, true ) );
+    }
+
+    @Test
     public void testNoCaptchaService( )
     {
         assertTrue( new CaptchaPassage( ).isComplete( form( true, true, true, true ), false ) );
