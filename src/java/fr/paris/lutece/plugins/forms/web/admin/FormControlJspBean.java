@@ -271,8 +271,8 @@ public class FormControlJspBean extends AbstractJspBean
                 {
                     FormDisplay formDisplay = FormDisplayHome.findByPrimaryKey( _nIdTarget );
                     listQuestion.add( formDisplay.getCompositeId( ) );
-                    int nIdControlGroup = NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_CONTROL_GROUP ), 0 );
-                    _control.setIdControlGroup(nIdControlGroup);
+                    // the group of the conditions of the target, never a group named by the request (it could be the one of another form)
+                    _control.setIdControlGroup( findControlGroupOfTarget( _nIdTarget ) );
                 }
                 else
                 {
@@ -413,6 +413,19 @@ public class FormControlJspBean extends AbstractJspBean
         mapParameters.put( FormsConstants.PARAMETER_CONTROL_TYPE, _controlType.name( ) );
 
         return redirect( request, VIEW_MANAGE_CONDITION_CONTROL, mapParameters );
+    }
+
+    /**
+     * Gives the group of the conditions of a display: the one of its existing conditions
+     *
+     * @param nIdTarget
+     *            the id of the display
+     * @return the id of the group, or 0 if the display has no condition with a group yet
+     */
+    static int findControlGroupOfTarget( int nIdTarget )
+    {
+        return ControlHome.getControlByControlTargetAndType( nIdTarget, ControlType.CONDITIONAL ).stream( ).mapToInt( Control::getIdControlGroup )
+                .filter( nId -> nId > 0 ).findFirst( ).orElse( 0 );
     }
 
     private void updateControlGroup(List<ConditionControl> listConditionControl, ControlGroup controlGroup, LogicalOperator logicalOperator)
