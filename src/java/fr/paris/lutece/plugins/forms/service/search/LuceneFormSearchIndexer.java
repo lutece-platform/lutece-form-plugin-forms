@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.forms.service.search;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -907,7 +908,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         doc.add( new TextField( SearchItem.FIELD_CONTENTS, manageNullValue( getContentToIndex( formResponse ) ), Field.Store.NO ) );
 
         // --- form title
-        String strFormTitle = manageNullValue( form.getTitle( ) );
+        String strFormTitle = indexableTerm( manageNullValue( form.getTitle( ) ) );
         doc.add( new StringField( FormResponseSearchItem.FIELD_FORM_TITLE, strFormTitle, Field.Store.YES ) );
         doc.add( new SortedDocValuesField( FormResponseSearchItem.FIELD_FORM_TITLE, new BytesRef( strFormTitle ) ) );
 
@@ -937,7 +938,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             doc.add( new StoredField( FormResponseSearchItem.FIELD_ID_WORKFLOW_STATE, nIdFormResponseWorkflowState ) );
 
             // --- form response workflow state title
-            String strFormResponseWorkflowStateTitle = manageNullValue( formResponseState.getName( ) );
+            String strFormResponseWorkflowStateTitle = indexableTerm( manageNullValue( formResponseState.getName( ) ) );
             doc.add( new StringField( FormResponseSearchItem.FIELD_TITLE_WORKFLOW_STATE, strFormResponseWorkflowStateTitle, Field.Store.YES ) );
             doc.add( new SortedDocValuesField( FormResponseSearchItem.FIELD_TITLE_WORKFLOW_STATE, new BytesRef( strFormResponseWorkflowStateTitle ) ) );
         }
@@ -1003,7 +1004,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                                 else
                                     if ( entryTypeService instanceof EntryTypeSelect || entryTypeService instanceof EntryTypeRadioButton || entryTypeService instanceof EntryTypeCheckBox )
                                     {
-                                        doc.add( new StringField( fieldNameBuilder.toString( ) + FormResponseSearchItem.FIELD_SELECT_SUFFIX, response.getResponseValue( ), Field.Store.YES ) );
+                                        doc.add( new StringField( fieldNameBuilder.toString( ) + FormResponseSearchItem.FIELD_SELECT_SUFFIX, indexableTerm( response.getResponseValue( ) ), Field.Store.YES ) );
 
                                         String sortIndexList = LuceneUtils.createLuceneEntryKey( strQuestionCode, response.getIterationNumber( ) );
 
@@ -1011,12 +1012,13 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                                                 new BytesRef( SORT_KEY_BUILDER.get( ).build( response.getResponseValue( ) ) ) ) );
                                         if ( responseField != null && StringUtils.isNotEmpty( responseField.getTitle( ) ) )
                                         {
-                                            doc.add( new StringField( fieldNameBuilder.toString( ) + FormResponseSearchItem.FIELD_SELECT_TITLE , responseField.getTitle( ), Field.Store.YES ) );
+                                            doc.add( new StringField( fieldNameBuilder.toString( ) + FormResponseSearchItem.FIELD_SELECT_TITLE , indexableTerm( responseField.getTitle( ) ), Field.Store.YES ) );
                                         }
                                     }
                                 else
                                 {
-                                    doc.add( new StringField( fieldNameBuilder.toString( ), response.getResponseValue( ), Field.Store.YES ) );
+                                    // a value is not bounded by every entry type: a term longer than Lucene accepts would make the whole batch fail
+                                    doc.add( new StringField( fieldNameBuilder.toString( ), indexableTerm( response.getResponseValue( ) ), Field.Store.YES ) );
 
                                     doc.add( new SortedSetDocValuesField( fieldNameBuilder.toString( ),
                                             new BytesRef( SORT_KEY_BUILDER.get( ).build( response.getResponseValue( ) ) ) ) );
@@ -1115,4 +1117,38 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         return strValue;
     }
 
+
+    /**
+     * Gives a value Lucene accepts as one term (at most IndexWriter.MAX_TERM_LENGTH bytes in UTF-8): a longer value is cut, on a character
+     * boundary. A single immense term makes Lucene refuse the document, and with it the whole batch of responses being indexed.
+     *
+     * @param strValue
+     *            the value
+     * @return the value, cut if needed
+     */
+    static String indexableTerm( String strValue )
+    {
+        if ( strValue == null || strValue.length( ) * 3 <= IndexWriter.MAX_TERM_LENGTH )
+        {
+            return strValue;
+        }
+
+        int nBytes = 0;
+        int nIndex = 0;
+
+        while ( nIndex < strValue.length( ) )
+        {
+            int nCodePoint = strValue.codePointAt( nIndex );
+            int nLength = new String( Character.toChars( nCodePoint ) ).getBytes( StandardCharsets.UTF_8 ).length;
+
+            if ( nBytes + nLength > IndexWriter.MAX_TERM_LENGTH )
+            {
+                return strValue.substring( 0, nIndex );
+            }
+            nBytes += nLength;
+            nIndex += Character.charCount( nCodePoint );
+        }
+
+        return strValue;
+    }
 }
