@@ -303,6 +303,27 @@ public abstract class AbstractJspBean extends MVCAdminJspBean
     }
     
     /**
+     * Checks that the user has a permission on a form and belongs to its workgroup (a form of another workgroup is hidden from the list of the forms,
+     * and its identifier typed in a URL must not open it)
+     *
+     * @param nIdForm
+     *            the id of the form
+     * @param strPermissionName
+     *            the RBAC permission
+     * @param request
+     *            the request
+     * @param actionCsrf
+     *            the action whose security token is checked, or null
+     * @throws AccessDeniedException
+     *             if the token is invalid, the user lacks the permission, or the form is missing or out of his workgroups
+     */
+    protected void checkFormPermission( int nIdForm, String strPermissionName, HttpServletRequest request, String actionCsrf ) throws AccessDeniedException
+    {
+        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nIdForm ), strPermissionName, request, actionCsrf );
+        checkWorkgroupPermission( nIdForm, request );
+    }
+
+    /**
      * Populates a bean with the editable fields of the request only. A bean loaded from the database must be populated this way: its identifier,
      * the identifier of its parent and its nested objects are never in the list, so a parameter can not make the update write on another row or
      * act on another object than the one whose rights were checked.

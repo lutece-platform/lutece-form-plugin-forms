@@ -122,7 +122,7 @@ public class FormMultiviewConfigJspBean extends AbstractJspBean
             return redirect( request, VIEW_MANAGE_FORMS );
         }
 
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, null );
+        checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, null );
 
         Form formToBeModified = FormHome.findByPrimaryKey( nId );
 
@@ -167,7 +167,7 @@ public class FormMultiviewConfigJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, ACTION_MANAGE_MULTIVIEW );
+        checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, ACTION_MANAGE_MULTIVIEW );
 
         Form formToBeModified = FormHome.findByPrimaryKey( nId );
 
@@ -205,7 +205,7 @@ public class FormMultiviewConfigJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, ACTION_MANAGE_MULTIVIEW );
+        checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, ACTION_MANAGE_MULTIVIEW );
 
         Form formToBeModified = FormHome.findByPrimaryKey( nId );
 

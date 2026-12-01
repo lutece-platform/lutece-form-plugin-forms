@@ -123,7 +123,7 @@ public class FormExportJspBean extends AbstractJspBean
             return redirect( request, VIEW_MANAGE_FORMS );
         }
 
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, null );
+        checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, null );
 
         Form formToBeModified = FormHome.findByPrimaryKey( nId );
 
@@ -168,7 +168,7 @@ public class FormExportJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
+        checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
 
         Integer nIdForm = nId;
         Question questionToChangeOrder = findQuestionOfForm( request, nId );
@@ -209,7 +209,7 @@ public class FormExportJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
+        checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
         Integer nIdForm = nId;
 
         if( request.getParameter(FormsConstants.PARAMETER_ID_QUESTION) != null ) {
@@ -274,7 +274,7 @@ public class FormExportJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
+        checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
 
         String field = request.getParameter( PARAMETER_EXPORT_CONFIG );
 
@@ -311,7 +311,7 @@ public class FormExportJspBean extends AbstractJspBean
             return redirect( request, VIEW_MANAGE_FORMS );
         }
 
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( idForm ), FormsResourceIdService.PERMISSION_MODIFY, request, null );
+        checkFormPermission( idForm, FormsResourceIdService.PERMISSION_MODIFY, request, null );
 
         if ( idConfig == FormsConstants.DEFAULT_ID_VALUE )
         {
@@ -342,7 +342,7 @@ public class FormExportJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( idForm ), FormsResourceIdService.PERMISSION_MODIFY, request, null );
+        checkFormPermission( idForm, FormsResourceIdService.PERMISSION_MODIFY, request, null );
 
         if ( idConfig == FormsConstants.DEFAULT_ID_VALUE )
         {
@@ -380,8 +380,7 @@ public class FormExportJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( idForm ), FormsResourceIdService.PERMISSION_MODIFY, request, null );
-        checkWorkgroupPermission( idForm, request );
+        checkFormPermission( idForm, FormsResourceIdService.PERMISSION_MODIFY, request, null );
 
         if ( idConfig == FormsConstants.DEFAULT_ID_VALUE )
         {
@@ -430,8 +429,7 @@ public class FormExportJspBean extends AbstractJspBean
         {
             return redirect( request, VIEW_MANAGE_FORMS );
         }
-        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( idForm ), FormsResourceIdService.PERMISSION_MODIFY, request, null );
-        checkWorkgroupPermission( idForm, request );
+        checkFormPermission( idForm, FormsResourceIdService.PERMISSION_MODIFY, request, null );
 
         if ( idConfig == FormsConstants.DEFAULT_ID_VALUE )
         {
@@ -483,7 +481,7 @@ public class FormExportJspBean extends AbstractJspBean
             return redirect( request, VIEW_MANAGE_FORMS );
         }
         Integer nIdForm = nId;
-       checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
+       checkFormPermission( nId, FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_EXPORT_CONFIG );
 
         List<Question> questionList = QuestionHome.getQuestionListByIdFormInQuestionOrder(nIdForm);
         for (int i = 0; i < questionList.size();i++){
