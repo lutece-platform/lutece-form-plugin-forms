@@ -45,6 +45,9 @@ public final class CSVUtil
 {
     private static final String ITERATION_PREFIX = " (";
     private static final String ITERATION_SUFFIX = ")";
+    private static final String QUOTE = "\"";
+    private static final String FORMULA_FIRST_CHARACTERS = "=+-@\t\r";
+    private static final String FORMULA_ESCAPE = "'";
 
     /**
      * Constructor
@@ -94,7 +97,9 @@ public final class CSVUtil
     }
 
     /**
-     * Make the specified value safe for the CSV export
+     * Make the specified value safe for the CSV export: one quoted cell whatever it holds (its quotes are doubled, so neither a quote, a separator
+     * nor a line break ends the cell), and never read as a formula by a spreadsheet (a value starting with =, +, -, @, a tab or a carriage return is
+     * prefixed with an apostrophe, as OWASP recommends)
      *
      * @param strValue
      *            the value
@@ -102,9 +107,13 @@ public final class CSVUtil
      */
     static String safeString( String strValue )
     {
-    	if (strValue == null) {
-    		strValue = StringUtils.EMPTY;
-    	}
-    	return "\"" + strValue + "\"";
+        String strSafeValue = ( strValue == null ) ? StringUtils.EMPTY : strValue;
+
+        if ( !strSafeValue.isEmpty( ) && FORMULA_FIRST_CHARACTERS.indexOf( strSafeValue.charAt( 0 ) ) >= 0 )
+        {
+            strSafeValue = FORMULA_ESCAPE + strSafeValue;
+        }
+
+        return QUOTE + strSafeValue.replace( QUOTE, QUOTE + QUOTE ) + QUOTE;
     }
 }
