@@ -518,6 +518,16 @@ public class MultiviewFormsJspBean extends AbstractJspBean
             throw new AccessDeniedException( UNAUTHORIZED );
         }
 
+        // The uploaded template is checked before anything is changed: a refused template leaves the whole configuration unchanged, the shared
+        // configuration in memory included
+        File fileToUpload = getTemplateFileFromRequest(request);
+        if ( fileToUpload != null && !isPdfTemplate( fileToUpload ) )
+        {
+            // the template is rendered by FreeMarker for every PDF export: only a text template is accepted
+            addError( ERROR_TEMPLATE_PDF, getLocale( ) );
+            return redirectView( request, VIEW_MULTIVIEW_CONFIG );
+        }
+
         MultiviewConfig config = MultiviewConfig.getInstance( );
 
         config.setCsvSeparator( request.getParameter( PARAMETER_DISPLAY_FORMS_CSV_SEPARATOR ) );
@@ -538,14 +548,6 @@ public class MultiviewFormsJspBean extends AbstractJspBean
 
         String strDisplayFormColumnAssignee = request.getParameter( PARAMETER_DISPLAY_ASSIGNEE_COLUMN );
         config.setDisplayFormsAssigneeColumn( strDisplayFormColumnAssignee != null );
-
-        File fileToUpload = getTemplateFileFromRequest(request);
-        if ( fileToUpload != null && !isPdfTemplate( fileToUpload ) )
-        {
-            // the template is rendered by FreeMarker for every PDF export: only a text template is accepted, the configuration is left unchanged
-            addError( ERROR_TEMPLATE_PDF, getLocale( ) );
-            return redirectView( request, VIEW_MULTIVIEW_CONFIG );
-        }
 
         File fileFromDB = FileHome.findByPrimaryKey(config.getIdFileTemplatePdf());
         int nIdFile = FormsConstants.DEFAULT_ID_VALUE;
