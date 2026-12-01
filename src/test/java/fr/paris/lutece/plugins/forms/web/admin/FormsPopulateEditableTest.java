@@ -46,10 +46,10 @@ import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import fr.paris.lutece.util.bean.BeanUtil;
 
 /**
- * Populating a loaded bean with the editable fields only: an identifier, the identifier of the parent or a nested object posted in the request is
+ * Populating a loaded bean of the forms with the editable fields only (BeanUtil.populate of lutece-core with the editable properties): an identifier, the identifier of the parent or a nested object posted in the request is
  * ignored, whatever its alias
  */
-public class EditableFieldsRequestTest extends LuteceTestCase
+public class FormsPopulateEditableTest extends LuteceTestCase
 {
     private static final Set<String> STEP_FIELDS = Set.of( "title", "description", "initial", "final", "titleDisplayed", "layout" );
 
@@ -70,7 +70,7 @@ public class EditableFieldsRequestTest extends LuteceTestCase
         request.addParameter( "title", "modified" );
         request.addParameter( "initial", "true" );
 
-        BeanUtil.populate( step, new EditableFieldsRequest( request, STEP_FIELDS ), Locale.FRENCH );
+        BeanUtil.populate( step, request, Locale.FRENCH, STEP_FIELDS );
 
         assertEquals( 10, step.getId( ) );
         assertEquals( 1, step.getIdForm( ) );
@@ -94,25 +94,11 @@ public class EditableFieldsRequestTest extends LuteceTestCase
         request.addParameter( "title", "modified" );
         request.addParameter( "id_category", "3" );
 
-        BeanUtil.populate( form, new EditableFieldsRequest( request, Set.of( "title", "idCategory" ) ), Locale.FRENCH );
+        BeanUtil.populate( form, request, Locale.FRENCH, Set.of( "title", "idCategory" ) );
 
         assertEquals( 10, form.getId( ) );
         assertEquals( 100, form.getLogo( ).getIdFile( ) );
         assertEquals( "modified", form.getTitle( ) );
         assertEquals( 3, form.getIdCategory( ) );
-    }
-
-    @Test
-    public void testOnlyEditableParametersAreShown( )
-    {
-        MockHttpServletRequest request = new MockHttpServletRequest( );
-        request.addParameter( "id", "20" );
-        request.addParameter( "title", "t" );
-
-        EditableFieldsRequest editable = new EditableFieldsRequest( request, Set.of( "title" ) );
-
-        assertNull( editable.getParameter( "id" ) );
-        assertEquals( "t", editable.getParameter( "title" ) );
-        assertEquals( Set.of( "title" ), editable.getParameterMap( ).keySet( ) );
     }
 }

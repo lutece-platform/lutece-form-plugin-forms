@@ -37,7 +37,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -321,23 +320,6 @@ public abstract class AbstractJspBean extends MVCAdminJspBean
     {
         checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nIdForm ), strPermissionName, request, actionCsrf );
         checkWorkgroupPermission( nIdForm, request );
-    }
-
-    /**
-     * Populates a bean with the editable fields of the request only. A bean loaded from the database must be populated this way: its identifier,
-     * the identifier of its parent and its nested objects are never in the list, so a parameter can not make the update write on another row or
-     * act on another object than the one whose rights were checked.
-     *
-     * @param bean
-     *            the bean to populate
-     * @param request
-     *            the request
-     * @param setEditable
-     *            the names of the editable properties of the bean (as the bean names them, e.g. idWorkflow)
-     */
-    protected void populateEditable( Object bean, HttpServletRequest request, Set<String> setEditable )
-    {
-        populate( bean, new EditableFieldsRequest( request, setEditable ), request.getLocale( ) );
     }
 
     /**
