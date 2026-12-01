@@ -190,6 +190,8 @@ public class FormXPage extends MVCApplication
     private boolean IsRequestComingFromAction = false;
     // the captchas passed by the response being filled in: the save requires all those the form displays
     private final CaptchaPassage _captchaPassage = new CaptchaPassage( );
+    // the response whose summary was displayed: the summary saves this response only, never one started again since (init, other form, link)
+    private FormResponseManager _summarizedResponseManager;
 
     /**
      * Return the default XPage with the list of all available Form
@@ -670,6 +672,7 @@ public class FormXPage extends MVCApplication
             return  getStepView(  request );
         }
 
+        _summarizedResponseManager = _formResponseManager;
         return getFormResponseSummaryPage( request, form );
     }
 
@@ -821,6 +824,12 @@ public class FormXPage extends MVCApplication
             if ( needValidation )
             {
                 _captchaPassage.pass( CaptchaPassage.Place.SUMMARY );
+            }
+            if ( _summarizedResponseManager == null || _summarizedResponseManager != _formResponseManager )
+            {
+                // The response being filled in is not the one whose summary was displayed (started again since, e.g. by a link): it is shown,
+                // never saved without its summary
+                return getStepView( request );
             }
             if ( !_formResponseManager.hasResponsesForMandatoryQuestions( _formResponseManager.getCurrentStep( ), _stepDisplayTree.getQuestions( ) ) )
             {
