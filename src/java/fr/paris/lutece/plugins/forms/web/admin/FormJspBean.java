@@ -516,14 +516,15 @@ public class FormJspBean extends AbstractJspBean
         checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_DELETE, request, ACTION_REMOVE_FORM );
         checkWorkgroupPermission(nId, request);
 
-        if ( AccessControlService.getInstance( ).isAvailable( ) )
-        {
-            // This will delete the remove the link between resource & access control : the form being removed, not the one kept in session
-            AccessControlService.getInstance( ).linkResourceToAccessControl( nId, Form.RESOURCE_TYPE, -1 );
-        }
-
         FormService formService = SpringContextService.getBean( FormService.BEAN_NAME );
         formService.removeForm( nId, getUser( ) );
+
+        // only once the form is gone : unlinked first, a removal that failed left the form in place without its access control. The link belongs
+        // to the access control plugin, which the transaction of the removal does not cover. The form being removed, not the one kept in session
+        if ( AccessControlService.getInstance( ).isAvailable( ) )
+        {
+            AccessControlService.getInstance( ).linkResourceToAccessControl( nId, Form.RESOURCE_TYPE, -1 );
+        }
 
         addInfo( INFO_FORM_REMOVED, getLocale( ) );
 
