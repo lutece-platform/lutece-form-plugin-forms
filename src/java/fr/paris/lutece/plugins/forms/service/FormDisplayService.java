@@ -46,6 +46,7 @@ import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
 import fr.paris.lutece.plugins.forms.business.GroupHome;
 import fr.paris.lutece.plugins.forms.business.QuestionHome;
+import fr.paris.lutece.plugins.forms.business.export.FormExportConfigHome;
 import fr.paris.lutece.plugins.forms.service.cache.FormsCacheService;
 import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.util.AppException;
@@ -147,6 +148,9 @@ public class FormDisplayService extends AbstractFormDisplayService
                         ControlHome.remove( control.getId( ) );
                     }
                 }
+
+                // the export configuration names the question by its identifier : left behind, the export screen fails on its missing title
+                FormExportConfigHome.removeByQuestion( formDisplayToDelete.getFormId( ), formDisplayCompositeId );
 
                 // Delete the Question and its Entry
                 QuestionHome.remove( formDisplayCompositeId );
