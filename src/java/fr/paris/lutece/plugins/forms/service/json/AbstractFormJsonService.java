@@ -44,6 +44,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import fr.paris.lutece.plugins.forms.util.FormsEntryUtils;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
@@ -362,6 +363,11 @@ public abstract class AbstractFormJsonService
             Entry entry = question.getEntry( );
             // The ids of the derived entry types differ from one instance to the other
             entry.setEntryType( CDI.current( ).select( DerivedEntryTypeService.class ).get( ).resolveImportedEntryType( entry.getEntryType( ) ) );
+            // only an entry type of the forms that exists here: the type of another plugin (or an unknown one) is refused, nothing is imported
+            if ( !FormsEntryUtils.isFormsEntryType( entry.getEntryType( ) ) )
+            {
+                throw new FormJsonImportException( "Forms : the question " + question.getCode( ) + " uses an entry type that is not an entry type of the forms" );
+            }
             entry.setIdResource( newIdForm );
             entry.setResourceType( Form.RESOURCE_TYPE );
             _formDatabaseService.createEntry( entry );

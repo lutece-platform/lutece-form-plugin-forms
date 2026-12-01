@@ -76,8 +76,8 @@ public final class FormsEntryUtils
 
         EntryType entryType = EntryTypeHome.findByPrimaryKey( nIdType );
 
-        // an unknown or inactive type is not offered by the screen and can not be created by a forged request either
-        if ( ( entryType == null ) || entryType.isInactive( ) )
+        // an unknown or inactive type, or a type of another plugin, is not offered by the screen and can not be created by a forged request either
+        if ( ( entryType == null ) || entryType.isInactive( ) || !isFormsEntryType( entryType ) )
         {
             return null;
         }
@@ -85,6 +85,26 @@ public final class FormsEntryUtils
         Entry entry = new Entry( );
         entry.setEntryType( entryType );
         return entry;
+    }
+
+    /**
+     * Tells whether an entry type is an entry type of the forms that exists on this instance (the entry types of the other plugins, e.g. the "SQL
+     * list" of appointment, are not usable in a form)
+     *
+     * @param entryType
+     *            the entry type
+     * @return true if it is an existing entry type of the forms
+     */
+    public static boolean isFormsEntryType( EntryType entryType )
+    {
+        if ( entryType == null )
+        {
+            return false;
+        }
+
+        EntryType local = EntryTypeHome.findByPrimaryKey( entryType.getIdType( ) );
+
+        return local != null && FormsPlugin.PLUGIN_NAME.equals( local.getPlugin( ) );
     }
 
     /**
