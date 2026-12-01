@@ -54,7 +54,7 @@ import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
 
 /**
- * Settings screens of a form (publication of the questions, export, multiview): the RBAC permission of the screen and the workgroup of the
+ * Settings screens of a form (publication of the questions, export, multiview, workflow): the RBAC permission of the screen and the workgroup of the
  * form are both required
  */
 public class FormSettingsPermissionTest extends LuteceTestCase
@@ -68,6 +68,8 @@ public class FormSettingsPermissionTest extends LuteceTestCase
     private FormExportJspBean _exportBean;
     @Inject
     private FormMultiviewConfigJspBean _multiviewBean;
+    @Inject
+    private FormWorkflowConfigJspBean _workflowConfigBean;
 
     private Form _formOfAll;
     private Form _formOfOtherWorkgroup;
@@ -105,6 +107,16 @@ public class FormSettingsPermissionTest extends LuteceTestCase
     {
         assertThrows( AccessDeniedException.class, ( ) -> _exportBean.getManageExport( newRequest( managerUser( ), _formOfOtherWorkgroup ) ) );
         assertThrows( AccessDeniedException.class, ( ) -> _multiviewBean.getManageMultiview( newRequest( managerUser( ), _formOfOtherWorkgroup ) ) );
+    }
+
+    /**
+     * The workflow settings of a form of another workgroup are refused, even with the permission
+     */
+    @Test
+    public void testWorkflowSettingsNeedTheWorkgroup( )
+    {
+        assertThrows( AccessDeniedException.class,
+                ( ) -> _workflowConfigBean.getManageMultiview( newRequest( managerUser( ), _formOfOtherWorkgroup ) ) );
     }
 
     /**
