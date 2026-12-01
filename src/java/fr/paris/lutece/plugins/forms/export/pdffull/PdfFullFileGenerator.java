@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.forms.business.FormResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponseHome;
@@ -66,6 +67,7 @@ import fr.paris.lutece.util.html.HtmlTemplate;
 
 public class PdfFullFileGenerator extends AbstractPdfFileGenerator
 {
+    private static final String DEFAULT_ATTACHMENT_NAME = "attachment";
     private boolean _hasMultipleFiles = false;
     
     protected PdfFullFileGenerator( String formName, FormPanel formPanel, List<IFormColumn> listFormColumn, List<FormFilter> listFormFilter,
@@ -197,9 +199,10 @@ public class PdfFullFileGenerator extends AbstractPdfFileGenerator
                 	continue;
                 }
 
-                String baseFilename = FilenameUtils.removeExtension( coreFile.getTitle( ) );
-                String extension = FilenameUtils.getExtension( coreFile.getTitle( ) );
-                String filename = coreFile.getTitle( );
+                // the title of a file may come from the front office (camera question): only a plain name inside the export directory
+                String filename = safeAttachmentName( coreFile.getTitle( ) );
+                String baseFilename = FilenameUtils.removeExtension( filename );
+                String extension = FilenameUtils.getExtension( filename );
 
                 int index = 1;
                 while (fileNames.contains(filename))
@@ -210,7 +213,11 @@ public class PdfFullFileGenerator extends AbstractPdfFileGenerator
 
                 fileNames.add(filename);
 
-                Path attachment = directoryFile.resolve( filename );
+                Path attachment = directoryFile.resolve( filename ).normalize( );
+                if ( !directoryFile.normalize( ).equals( attachment.getParent( ) ) )
+                {
+                    continue;
+                }
 
                 PhysicalFile physicalFile = PhysicalFileHome.findByPrimaryKey( coreFile.getPhysicalFile( ).getIdPhysicalFile( ) );
                 if (physicalFile != null)
@@ -224,5 +231,21 @@ public class PdfFullFileGenerator extends AbstractPdfFileGenerator
             }
         }
     	return listAttachments;
+    }
+
+    /**
+     * Gives the name under which an attachment is written in the export directory: the last segment of its title, with only letters, digits, dot,
+     * dash and underscore, never starting with a dot
+     *
+     * @param strTitle
+     *            the title of the file
+     * @return a plain file name, never empty
+     */
+    static String safeAttachmentName( String strTitle )
+    {
+        String strName = FilenameUtils.getName( StringUtils.defaultString( strTitle ) ).replaceAll( "[^\\p{L}\\p{N}._-]", "_" );
+        strName = StringUtils.stripStart( strName, "." );
+
+        return StringUtils.isBlank( strName ) ? DEFAULT_ATTACHMENT_NAME : strName;
     }
 }
