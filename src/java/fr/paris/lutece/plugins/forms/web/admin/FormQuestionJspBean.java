@@ -588,7 +588,11 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         if ( oldFile != null )
         {
             try {
-				_fileStoreProvider.delete( oldFile.getValue( ) );
+				// a copy of the question shares the file: it is removed with its last question only
+				if ( FieldHome.countByCodeAndValue( IEntryTypeService.FIELD_DOWNLOADABLE_FILE, oldFile.getValue( ) ) <= 1 )
+				{
+					_fileStoreProvider.delete( oldFile.getValue( ) );
+				}
 				FieldHome.remove( oldFile.getIdField( ) );
 			} catch (FileServiceException e) {
 				AppLogService.error(e);

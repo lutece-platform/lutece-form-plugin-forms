@@ -44,6 +44,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import fr.paris.lutece.plugins.forms.util.FormsConstants;
+import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
+import fr.paris.lutece.plugins.genericattributes.business.FieldHome;
 import fr.paris.lutece.plugins.forms.business.ControlGroup;
 import fr.paris.lutece.plugins.forms.business.ControlGroupHome;
 import fr.paris.lutece.plugins.forms.service.EntryServiceManager;
@@ -287,7 +291,8 @@ public abstract class AbstractFormJsonService
         }
 
         importSteps( idForm, Collections.singletonList( step ), groupList, null, questionList, formDisplayList );
-        importQuestions( idForm, questionList, controlList, controlMappingList, formDisplayList, null );
+        // a step is copied or imported in its own form: the files of the questions of this form may be kept
+        importQuestions( idForm, questionList, controlList, controlMappingList, formDisplayList, null, idForm );
         importGroups( groupList, formDisplayList );
         importFormDisplay( idForm, formDisplayList, controlList );
         importControls( controlList, controlMappingList, controlGroupList );
@@ -320,6 +325,30 @@ public abstract class AbstractFormJsonService
     protected void importQuestions( int newIdForm, List<Question> questionList, List<Control> controlList, List<ControlMapping> controlMappingList,
             List<FormDisplay> formDisplayList, List<FormExportConfig> formExportConfigList )
     {
+        importQuestions( newIdForm, questionList, controlList, controlMappingList, formDisplayList, formExportConfigList, FormsConstants.DEFAULT_ID_VALUE );
+    }
+
+    /**
+     * Imports the questions
+     *
+     * @param newIdForm
+     *            the id of the form the questions are imported in
+     * @param questionList
+     *            the questions
+     * @param controlList
+     *            the controls
+     * @param controlMappingList
+     *            the control mappings
+     * @param formDisplayList
+     *            the displays
+     * @param formExportConfigList
+     *            the export configurations, or null
+     * @param nIdSourceForm
+     *            the form whose files the imported questions may keep (the form copied), or DEFAULT_ID_VALUE for none
+     */
+    protected void importQuestions( int newIdForm, List<Question> questionList, List<Control> controlList, List<ControlMapping> controlMappingList,
+            List<FormDisplay> formDisplayList, List<FormExportConfig> formExportConfigList, int nIdSourceForm )
+    {
 
         Map<Integer, Integer> mapIdFields = new HashMap<>( );
 
@@ -343,6 +372,12 @@ public abstract class AbstractFormJsonService
             for ( Field field : fieldList )
             {
                 int oldIdField = field.getIdField();
+
+                if ( !isImportableFileKey( field, nIdSourceForm ) )
+                {
+                    AppLogService.info( "Forms JSON import: the file of the question {} is not imported (not a file of the form copied)", question.getCode( ) );
+                    continue;
+                }
 
                 field.setParentEntry( entry );
                 _formDatabaseService.createField( field );
@@ -370,6 +405,27 @@ public abstract class AbstractFormJsonService
      * @param entry the imported question entry
      * @param setQuestionCodes the codes already used in the target form
      */
+    /**
+     * Tells whether a field of an imported question may be created: the downloadable file of a question is a key of the file store, kept only if
+     * a question of the form copied already holds it (copy of a step or a form); a key coming from a file would designate any file of the store
+     *
+     * @param field
+     *            the field
+     * @param nIdSourceForm
+     *            the form copied, or DEFAULT_ID_VALUE
+     * @return true if the field may be created
+     */
+    static boolean isImportableFileKey( Field field, int nIdSourceForm )
+    {
+        if ( !IEntryTypeService.FIELD_DOWNLOADABLE_FILE.equals( field.getCode( ) ) )
+        {
+            return true;
+        }
+
+        return nIdSourceForm != FormsConstants.DEFAULT_ID_VALUE && field.getValue( ) != null
+                && FieldHome.existsByCodeAndValueInResource( IEntryTypeService.FIELD_DOWNLOADABLE_FILE, field.getValue( ), nIdSourceForm, Form.RESOURCE_TYPE );
+    }
+
     private void synchronizeQuestionCode( Question question, Entry entry, Set<String> setQuestionCodes )
     {
         String strCode = entry.getCode( );

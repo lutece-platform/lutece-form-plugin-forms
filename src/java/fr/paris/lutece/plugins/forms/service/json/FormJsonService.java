@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.forms.business.ControlGroup;
 import fr.paris.lutece.plugins.forms.business.ControlGroupHome;
 
@@ -184,6 +185,24 @@ public class FormJsonService extends AbstractFormJsonService
     @Transactional
     public void jsonImportForm( String json, Locale locale ) throws JsonProcessingException
     {
+        jsonImportForm( json, locale, FormsConstants.DEFAULT_ID_VALUE );
+    }
+
+    /**
+     * Imports a form, copy of an existing form whose files the questions keep
+     *
+     * @param json
+     *            the JSON data of the form
+     * @param locale
+     *            the locale
+     * @param nIdSourceForm
+     *            the form copied (its questions' files are kept), or DEFAULT_ID_VALUE for a form imported from a file
+     * @throws JsonProcessingException
+     *             if the JSON data is invalid
+     */
+    @Transactional
+    public void jsonImportForm( String json, Locale locale, int nIdSourceForm ) throws JsonProcessingException
+    {
         FormJsonData jsonData = _objectMapper.readValue( json, FormJsonData.class );
 
         List<String> listMissingKeys = jsonData.findMissingKeys( );
@@ -207,7 +226,7 @@ public class FormJsonService extends AbstractFormJsonService
         List<ControlGroup> controlGroupList = jsonData.getControlGroupList();
 
         importSteps( newIdForm, stepList, groupList, transitionList, questionList, formDisplayList );
-        importQuestions( newIdForm, questionList, controlList, controlMappingList, formDisplayList, formExportConfigList );
+        importQuestions( newIdForm, questionList, controlList, controlMappingList, formDisplayList, formExportConfigList, nIdSourceForm );
         importGroups( groupList, formDisplayList );
         importFormDisplay( newIdForm, formDisplayList, controlList );
         importTransitions( transitionList, controlList );

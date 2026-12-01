@@ -510,7 +510,7 @@ public class FormJspBean extends AbstractJspBean
             try
             {
                 String json = _formJsonService.jsonExportForm( nId );
-                _formJsonService.jsonImportForm( json, getLocale( ) );
+                _formJsonService.jsonImportForm( json, getLocale( ), nId );
                 addInfo( INFO_FORM_COPIED, getLocale( ) );
             }
             catch( JsonProcessingException | FormJsonImportException e )
