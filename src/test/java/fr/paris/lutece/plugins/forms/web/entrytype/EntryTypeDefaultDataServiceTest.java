@@ -36,11 +36,15 @@ package fr.paris.lutece.plugins.forms.web.entrytype;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.plugins.forms.business.Control;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.Question;
+import fr.paris.lutece.plugins.forms.validation.IValidator;
+import fr.paris.lutece.plugins.forms.validation.UniqueValidator;
 import fr.paris.lutece.plugins.genericattributes.business.GenericAttributeError;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.portal.business.file.File;
@@ -128,6 +132,55 @@ public class EntryTypeDefaultDataServiceTest extends LuteceTestCase
         GenericAttributeError existingError = new GenericAttributeError( );
 
         assertSame( existingError, _dataService.buildFileWithoutContentError( question, existingError, Locale.FRANCE ) );
+    }
+
+    /**
+     * The "unique value" control is checked only when the response is saved: reading the posted values of a step never asks it, so a visitor
+     * can not learn at each step whether a value was given by another user. The other controls are still checked
+     */
+    @Test
+    public void testControlCheckedOnSaveOnlyIsNotAskedWhenTheStepIsRead( )
+    {
+        Control unique = control( "forms.uniqueValidator", "already given" );
+        Control other = control( "forms.otherValidator", "refused" );
+        List<String> listAsked = new ArrayList<>( );
+        IValidator uniqueValidator = validator( true, false, listAsked, "unique" );
+        IValidator refusingValidator = validator( false, false, listAsked, "other" );
+        Function<String, IValidator> validators = name -> "forms.uniqueValidator".equals( name ) ? uniqueValidator : refusingValidator;
+
+        assertNull( EntryTypeDefaultDataService.findControlError( new FormQuestionResponse( ), List.of( unique ), validators ) );
+        GenericAttributeError error = EntryTypeDefaultDataService.findControlError( new FormQuestionResponse( ), List.of( unique, other ), validators );
+
+        assertEquals( "refused", error.getErrorMessage( ) );
+        assertEquals( List.of( "other" ), listAsked );
+    }
+
+    private static Control control( String strValidatorName, String strErrorMessage )
+    {
+        Control control = new Control( );
+        control.setValidatorName( strValidatorName );
+        control.setErrorMessage( strErrorMessage );
+
+        return control;
+    }
+
+    private static IValidator validator( boolean bCheckedOnSaveOnly, boolean bValid, List<String> listAsked, String strName )
+    {
+        return new UniqueValidator( strName, strName, new ArrayList<>( ) )
+        {
+            @Override
+            public boolean isCheckedOnSaveOnly( )
+            {
+                return bCheckedOnSaveOnly;
+            }
+
+            @Override
+            public boolean validate( FormQuestionResponse formQuestionResponse, Control control )
+            {
+                listAsked.add( strName );
+                return bValid;
+            }
+        };
     }
 
     private static FormQuestionResponse responseWithFile( File file )

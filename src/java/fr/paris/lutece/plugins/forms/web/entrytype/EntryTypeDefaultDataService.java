@@ -37,6 +37,7 @@ import jakarta.enterprise.inject.spi.CDI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
@@ -131,18 +132,11 @@ public class EntryTypeDefaultDataService implements IEntryDataService
             if (error == null)
             {
 	            List<Control> listControl = ControlHome.getControlByQuestionAndType( question.getId( ), ControlType.VALIDATION.getLabel( ) );
-	
-	            for ( Control control : listControl )
+	            GenericAttributeError errorControl = findControlError( formQuestionResponse, listControl,
+	                    strValidatorName -> CDI.current( ).select( EntryServiceManager.class ).get( ).getValidator( strValidatorName ) );
+	            if ( errorControl != null )
 	            {
-	                IValidator validator = CDI.current( ).select( EntryServiceManager.class ).get( ).getValidator( control.getValidatorName( ) );
-	                if ( !validator.validate( formQuestionResponse, control ) )
-	                {
-	                    error = new GenericAttributeError( );
-	                    error.setIsDisplayableError( true );
-	                    error.setErrorMessage( control.getErrorMessage( ) );
-	                    formQuestionResponse.setError( error );
-	                    break;
-	                }
+	                formQuestionResponse.setError( errorControl );
 	            }
             }
         }
@@ -159,6 +153,42 @@ public class EntryTypeDefaultDataService implements IEntryDataService
         return formQuestionResponse;
     }
 
+
+    /**
+     * Gives the error of the first validation control a response does not pass. A control checked only on save (e.g. "unique value") is not
+     * answered here: the caller plays it in the back office only, the front office plays it when the response is saved, behind the token and
+     * the captchas
+     *
+     * @param formQuestionResponse
+     *            the response
+     * @param listControl
+     *            the validation controls of the question
+     * @param validators
+     *            gives the validator of a control by its name
+     * @return the error, or null if the response passes the controls
+     */
+    // package visibility for testing
+    static GenericAttributeError findControlError( FormQuestionResponse formQuestionResponse, List<Control> listControl,
+            Function<String, IValidator> validators )
+    {
+        for ( Control control : listControl )
+        {
+            IValidator validator = validators.apply( control.getValidatorName( ) );
+            if ( validator == null || validator.isCheckedOnSaveOnly( ) )
+            {
+                continue;
+            }
+            if ( !validator.validate( formQuestionResponse, control ) )
+            {
+                GenericAttributeError error = new GenericAttributeError( );
+                error.setIsDisplayableError( true );
+                error.setErrorMessage( control.getErrorMessage( ) );
+                return error;
+            }
+        }
+
+        return null;
+    }
 
     /**
      * Tells whether a response carries a file whose content is missing.
