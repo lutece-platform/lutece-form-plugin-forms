@@ -918,6 +918,8 @@ public class FormJspBean extends AbstractJspBean
         {
             return redirectView( request, VIEW_MANAGE_FORMS );
         }
+        // the published flag of a question opens the files of the published responses to anonymous users: the permission of the view is required
+        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_MODIFY_PARAMS, request, null );
         checkWorkgroupPermission( formToBeModified, request );
 
         List<Question> questionList = QuestionHome.getListQuestionByIdForm( formToBeModified.getId( ) );

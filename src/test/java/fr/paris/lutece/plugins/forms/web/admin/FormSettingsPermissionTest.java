@@ -54,7 +54,7 @@ import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
 
 /**
- * Settings screens of a form (export, multiview): the RBAC permission of the screen and the workgroup of the
+ * Settings screens of a form (publication of the questions, export, multiview): the RBAC permission of the screen and the workgroup of the
  * form are both required
  */
 public class FormSettingsPermissionTest extends LuteceTestCase
@@ -62,6 +62,8 @@ public class FormSettingsPermissionTest extends LuteceTestCase
     private static final String ROLE_FORMS_MANAGER = "forms_manager";
     private static final String WORKGROUP_OTHER = "FormSettingsPermissionTest_wg";
 
+    @Inject
+    private FormJspBean _formBean;
     @Inject
     private FormExportJspBean _exportBean;
     @Inject
@@ -82,6 +84,16 @@ public class FormSettingsPermissionTest extends LuteceTestCase
     {
         FormHome.remove( _formOfAll.getId( ) );
         FormHome.remove( _formOfOtherWorkgroup.getId( ) );
+    }
+
+    /**
+     * The publication of the questions needs the permission of its screen, not only the workgroup
+     */
+    @Test
+    public void testPublicationOfTheQuestionsNeedsThePermission( )
+    {
+        MockHttpServletRequest request = newRequest( new AdminUser( ), _formOfAll );
+        assertThrows( AccessDeniedException.class, ( ) -> _formBean.doModifyFormQuestionsPublication( request ) );
     }
 
     /**
