@@ -81,6 +81,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.cdi.mvc.Models;
 import fr.paris.lutece.util.ReferenceList;
+import fr.paris.lutece.util.url.UrlItem;
 
 public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
 {
@@ -223,8 +224,11 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
 
         if ( _entry == null )
         {
+            // the caller redirects to the returned URL: back to the questions of the step
             addError( ERROR_QUESTION_NOT_CREATED, getLocale( ) );
-            return redirect( request, viewManageQuestions, FormsConstants.PARAMETER_ID_STEP, nIdStep );
+            UrlItem url = new UrlItem( getViewFullUrl( viewManageQuestions ) );
+            url.addParameter( FormsConstants.PARAMETER_ID_STEP, nIdStep );
+            return url.getUrl( );
         }
 
         String strError = EntryTypeServiceManager.getEntryTypeService( _entry ).getRequestData( _entry, request, getLocale( ), errorReturnUrl );
