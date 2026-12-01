@@ -922,9 +922,11 @@ public class FormJspBean extends AbstractJspBean
             // what the import could not carry : said here rather than only in the log, so whoever imported the form knows what is left to set
             listReport.forEach( this::addWarning );
         }
-        catch( JsonProcessingException e )
+        catch( JsonProcessingException | RuntimeException e )
         {
-            AppLogService.error( e.getMessage( ) );
+            // the file is whatever the administrator chose : a failure inside the import is rolled back and rethrown as an AppException, and a file
+            // without the expected content fails before it starts, or no file at all. Each of them ended on the error page
+            AppLogService.error( "Forms : the import of a form failed", e );
             addError( ERROR_FORM_NOT_IMPORTED, getLocale( ) );
         }
         return redirectView( request, VIEW_MANAGE_FORMS );

@@ -750,9 +750,11 @@ public class FormStepJspBean extends AbstractJspBean
             addInfo( INFO_STEP_CREATED, getLocale( ) );
             listReport.forEach( this::addWarning );
         }
-        catch( JsonProcessingException e )
+        catch( JsonProcessingException | RuntimeException e )
         {
-            AppLogService.error( e.getMessage( ) );
+            // the file is whatever the administrator chose : a failure inside the import is rolled back and rethrown as an AppException, and a file
+            // without the expected content fails before it starts, or no file at all. Each of them ended on the error page
+            AppLogService.error( "Forms : the import of a step into the form {} failed", nIdForm, e );
             addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
         }
         return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
@@ -769,9 +771,18 @@ public class FormStepJspBean extends AbstractJspBean
         StepJsonData template = _stepService.getStepTemplateData( nIdTemplate );
         if ( template != null )
         {
-            List<String> listReport = FormJsonService.getInstance( ).jsonImportStep( nIdForm, template, getLocale( ) );
-            addInfo( INFO_STEP_CREATED, getLocale( ) );
-            listReport.forEach( this::addWarning );
+            try
+            {
+                List<String> listReport = FormJsonService.getInstance( ).jsonImportStep( nIdForm, template, getLocale( ) );
+                addInfo( INFO_STEP_CREATED, getLocale( ) );
+                listReport.forEach( this::addWarning );
+            }
+            catch( RuntimeException e )
+            {
+                // a template is imported like a file : its failure is rolled back, and told rather than shown as the error page
+                AppLogService.error( "Forms : the import of the step template {} into the form {} failed", nIdTemplate, nIdForm, e );
+                addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
+            }
         }
         return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
     }
