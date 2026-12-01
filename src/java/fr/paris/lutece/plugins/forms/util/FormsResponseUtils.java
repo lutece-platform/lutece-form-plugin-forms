@@ -657,7 +657,12 @@ public class FormsResponseUtils
 	    {
 	      	synchronized( FormsResponseUtils.getLockOnForm( form ) )
 	        {
-	      		return ( _responsePerFormMap.computeIfAbsent( form.getId( ), FormHome::getNumberOfResponseForms ) < form.getMaxNumberResponse( ) );
+	      		// the database also holds what the other instances of a cluster recorded : the count in memory only knows this instance's. The
+	      		// larger of the two is kept, so that a response counted here and not recorded yet is not forgotten
+	      		int nNumberResponse = Math.max( _responsePerFormMap.getOrDefault( form.getId( ), 0 ), FormHome.getNumberOfResponseForms( form.getId( ) ) );
+	      		_responsePerFormMap.put( form.getId( ), nNumberResponse );
+
+	      		return nNumberResponse < form.getMaxNumberResponse( );
 	        }
 	    }
 	    return true;
