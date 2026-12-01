@@ -54,6 +54,7 @@ import fr.paris.lutece.plugins.forms.business.portlet.FormsListPortlet;
 import fr.paris.lutece.plugins.forms.business.portlet.FormsListPortletHome;
 import fr.paris.lutece.portal.business.portlet.Portlet;
 import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.service.portlet.PortletResourceIdService;
 import fr.paris.lutece.portal.business.portlet.PortletHome;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
 import fr.paris.lutece.portal.web.portlet.PortletJspBean;
@@ -135,7 +136,13 @@ public class FormsListPortletJspBean extends PortletJspBean
             _portlet = new FormsListPortlet( );
         }
 
-        String strErrorUrl = setPortletCommonData( request, _portlet );
+        // the permission to create a portlet of this type, on a page in the perimeter of the user
+        String strErrorUrl = checkPortletPermission( request, _portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_CREATE, nPageId );
+
+        if ( strErrorUrl == null )
+        {
+            strErrorUrl = setPortletCommonData( request, _portlet );
+        }
 
         if ( strErrorUrl != null )
         {
@@ -209,7 +216,16 @@ public class FormsListPortletJspBean extends PortletJspBean
             }
             _portlet = (FormsListPortlet) portlet;
         }
-        String strErrorUrl = setPortletCommonData( request, _portlet );
+
+        // the permission to manage a portlet of this type, on its current page and on the page posted, both in the perimeter of the user
+        int nPostedPageId = NumberUtils.toInt( request.getParameter( PARAMETER_PAGE_ID ), _portlet.getPageId( ) );
+        String strErrorUrl = checkPortletPermission( request, _portlet.getPortletTypeId( ), PortletResourceIdService.PERMISSION_MANAGE,
+                _portlet.getPageId( ), nPostedPageId );
+
+        if ( strErrorUrl == null )
+        {
+            strErrorUrl = setPortletCommonData( request, _portlet );
+        }
 
         if ( strErrorUrl != null )
         {
@@ -240,8 +256,13 @@ public class FormsListPortletJspBean extends PortletJspBean
 
         if ( StringUtils.isNoneBlank( strAction ) && strAction.equals( PARAMETER_ACTION_PORTLET_ADD ) )
         {
-            _portlet.addFormId( NumberUtils.toInt( strFormId ) );
-
+            // only a form the screen offers: an existing active form of the workgroups of the user
+            int nIdForm = NumberUtils.toInt( strFormId, NumberUtils.INTEGER_MINUS_ONE );
+            if ( getActiveForms( ).stream( ).noneMatch( form -> form.getId( ) == nIdForm ) )
+            {
+                return JsonUtil.buildJsonResponse( new ErrorJsonResponse( RESPONSE_ERROR ) );
+            }
+            _portlet.addFormId( nIdForm );
         }
         else if ( StringUtils.isNoneBlank( strAction ) && strAction.equals( PARAMETER_ACTION_PORTLET_REMOVE ) )
         {
