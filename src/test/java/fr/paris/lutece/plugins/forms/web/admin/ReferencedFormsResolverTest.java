@@ -111,6 +111,14 @@ public class ReferencedFormsResolverTest extends LuteceTestCase
         request = new MockHttpServletRequest( );
         request.addParameter( "nextStep", String.valueOf( _step2.getId( ) ) );
         assertEquals( Set.of( _form.getId( ) ), ReferencedFormsResolver.getReferencedFormIds( request ) );
+
+        // whatever the spelling of the property populated
+        for ( String strParameter : new String [ ] { "from__step", "next_Step", "fromStep_" } )
+        {
+            request = new MockHttpServletRequest( );
+            request.addParameter( strParameter, String.valueOf( _step2.getId( ) ) );
+            assertEquals( Set.of( _form.getId( ) ), ReferencedFormsResolver.getReferencedFormIds( request ), strParameter );
+        }
     }
 
     /**

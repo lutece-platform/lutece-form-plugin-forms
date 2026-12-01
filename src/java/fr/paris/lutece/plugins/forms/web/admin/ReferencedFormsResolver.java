@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.forms.web.admin;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,6 +58,7 @@ import fr.paris.lutece.plugins.forms.business.TransitionHome;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.EntryHome;
+import fr.paris.lutece.util.bean.BeanUtil;
 
 /**
  * Finds the forms referenced by the parameters of a request of the back office form designer (form, step, question, group, display, entry, transition,
@@ -64,9 +66,8 @@ import fr.paris.lutece.plugins.genericattributes.business.EntryHome;
  */
 public final class ReferencedFormsResolver
 {
-    private static final String [ ] PARAMETERS_TRANSITION_STEP = {
-            "fromStep", "from_step", "nextStep", "next_step"
-    };
+    // the properties of a transition populated from the request: every spelling of their name (from_step, from__step, fromStep...) names them
+    private static final Set<String> PROPERTIES_TRANSITION_STEP = Set.of( "fromStep", "nextStep" );
 
     /**
      * Private constructor
@@ -94,9 +95,15 @@ public final class ReferencedFormsResolver
         }
         addFormOfStep( setIdForm, getId( request, FormsConstants.PARAMETER_ID_STEP ) );
         // Steps of a transition, populated from the request
-        for ( String strParameter : PARAMETERS_TRANSITION_STEP )
+        for ( Map.Entry<String, String [ ]> entry : request.getParameterMap( ).entrySet( ) )
         {
-            addFormOfStep( setIdForm, getId( request, strParameter ) );
+            if ( PROPERTIES_TRANSITION_STEP.contains( BeanUtil.convertUnderscores( entry.getKey( ) ) ) && entry.getValue( ) != null )
+            {
+                for ( String strValue : entry.getValue( ) )
+                {
+                    addFormOfStep( setIdForm, NumberUtils.toInt( strValue, FormsConstants.DEFAULT_ID_VALUE ) );
+                }
+            }
         }
         addFormOfQuestion( setIdForm, getId( request, FormsConstants.PARAMETER_ID_QUESTION ) );
         addFormOfGroup( setIdForm, getId( request, FormsConstants.PARAMETER_ID_GROUP ) );
