@@ -71,4 +71,29 @@ public class CSVUtilSafeStringTest
         assertEquals( "\"'  =1+1\"", CSVUtil.safeString( "  =1+1" ) );
         assertEquals( "\"  a\"", CSVUtil.safeString( "  a" ) );
     }
+
+    /**
+     * A formula after blanks a spreadsheet may trim or not show is neutralized: no-break spaces, invisible format characters
+     */
+    @Test
+    public void testFormulasAfterInvisibleBlanksAreNeutralized( )
+    {
+        assertEquals( "\"'\u00A0=1+1\"", CSVUtil.safeString( "\u00A0=1+1" ) );
+        assertEquals( "\"'\u202F\u2007+1\"", CSVUtil.safeString( "\u202F\u2007+1" ) );
+        assertEquals( "\"'\u200B=1+1\"", CSVUtil.safeString( "\u200B=1+1" ) );
+        assertEquals( "\"'\uFEFF@SUM(A1)\"", CSVUtil.safeString( "\uFEFF@SUM(A1)" ) );
+        assertEquals( "\"'\n \u00A0-2\"", CSVUtil.safeString( "\n \u00A0-2" ) );
+    }
+
+    /**
+     * A value that only starts with a line break or a no-break space, without formula, stays as it is
+     */
+    @Test
+    public void testLeadingBlanksWithoutFormulaStay( )
+    {
+        assertEquals( "\"\nline\"", CSVUtil.safeString( "\nline" ) );
+        assertEquals( "\"\n\nNote: a=1\"", CSVUtil.safeString( "\n\nNote: a=1" ) );
+        assertEquals( "\"\u00A0a\"", CSVUtil.safeString( "\u00A0a" ) );
+        assertEquals( "\"\n\"", CSVUtil.safeString( "\n" ) );
+    }
 }

@@ -46,7 +46,8 @@ public final class CSVUtil
     private static final String ITERATION_PREFIX = " (";
     private static final String ITERATION_SUFFIX = ")";
     private static final String QUOTE = "\"";
-    private static final String FORMULA_FIRST_CHARACTERS = "=+-@\t\r\n";
+    private static final String FORMULA_FIRST_CHARACTERS = "=+-@\t\r";
+    private static final String FORMULA_CHARACTERS = "=+-@";
     private static final String FORMULA_ESCAPE = "'";
 
     /**
@@ -98,8 +99,9 @@ public final class CSVUtil
 
     /**
      * Make the specified value safe for the CSV export: one quoted cell whatever it holds (its quotes are doubled, so neither a quote, a separator
-     * nor a line break ends the cell), and never read as a formula by a spreadsheet (a value starting with =, +, -, @, a tab or a carriage return is
-     * prefixed with an apostrophe, as OWASP recommends)
+     * nor a line break ends the cell), and never read as a formula by a spreadsheet: a value starting with =, +, -, @, a tab or a carriage return is
+     * prefixed with an apostrophe, as OWASP recommends, and so is a value whose first visible character is =, +, -, @ after blanks a spreadsheet may
+     * trim (spaces, line breaks, no-break spaces, invisible format characters). A value that only starts with a blank stays as it is.
      *
      * @param strValue
      *            the value
@@ -109,14 +111,53 @@ public final class CSVUtil
     {
         String strSafeValue = ( strValue == null ) ? StringUtils.EMPTY : strValue;
 
-        // the first character, or the first one after leading blanks (some spreadsheets trim them)
-        String strStripped = strSafeValue.stripLeading( );
-        if ( !strSafeValue.isEmpty( ) && ( FORMULA_FIRST_CHARACTERS.indexOf( strSafeValue.charAt( 0 ) ) >= 0
-                || ( !strStripped.isEmpty( ) && FORMULA_FIRST_CHARACTERS.indexOf( strStripped.charAt( 0 ) ) >= 0 ) ) )
+        if ( isFormula( strSafeValue ) )
         {
             strSafeValue = FORMULA_ESCAPE + strSafeValue;
         }
 
         return QUOTE + strSafeValue.replace( QUOTE, QUOTE + QUOTE ) + QUOTE;
+    }
+
+    /**
+     * Tells whether a spreadsheet may read the value as a formula
+     *
+     * @param strValue
+     *            the value, not null
+     * @return true if the value must be neutralized
+     */
+    private static boolean isFormula( String strValue )
+    {
+        if ( strValue.isEmpty( ) )
+        {
+            return false;
+        }
+
+        if ( FORMULA_FIRST_CHARACTERS.indexOf( strValue.charAt( 0 ) ) >= 0 )
+        {
+            return true;
+        }
+
+        int nIndex = 0;
+
+        while ( nIndex < strValue.length( ) && isBlank( strValue.charAt( nIndex ) ) )
+        {
+            nIndex++;
+        }
+
+        return nIndex < strValue.length( ) && FORMULA_CHARACTERS.indexOf( strValue.charAt( nIndex ) ) >= 0;
+    }
+
+    /**
+     * Tells whether a character is a blank a spreadsheet may trim or not show: a white space, a space separator (no-break spaces included) or an
+     * invisible format character (zero width space, byte order mark...)
+     *
+     * @param c
+     *            the character
+     * @return true if the character is a blank
+     */
+    private static boolean isBlank( char c )
+    {
+        return Character.isWhitespace( c ) || Character.isSpaceChar( c ) || Character.getType( c ) == Character.FORMAT;
     }
 }
