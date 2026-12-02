@@ -49,6 +49,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import fr.paris.lutece.plugins.forms.business.Group;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 
 import fr.paris.lutece.plugins.forms.business.CompositeDisplayType;
 import fr.paris.lutece.plugins.forms.business.Control;
@@ -356,13 +357,15 @@ public class CompositeQuestionDisplay implements ICompositeDisplay, Serializable
             String strIterationDeleteInfo = request.getParameter( "action_removeIteration" );
             if( strIterationDeleteInfo != null )
             {
-                String [ ] arrayIterationInfo = strIterationDeleteInfo.split( FormsConstants.SEPARATOR_UNDERSCORE );
-                int nIdGroupParent = Integer.parseInt( arrayIterationInfo [0] );
-                int nIndexIteration = Integer.parseInt( arrayIterationInfo [1] );
+                // <id of the group>_<index of the iteration>, read as doRemoveIteration reads it: a malformed value removes nothing, so the
+                // iterations keep their numbers (it gave an internal error)
+                int [ ] iterationToRemove = parseIterationToRemove( strIterationDeleteInfo );
+                int nIdGroupParent = iterationToRemove [0];
+                int nIndexIteration = iterationToRemove [1];
 
                 Object oGroup = _model.get( MARK_GROUP );
                 String codeParameter;
-                if(oGroup instanceof Group && ((Group) oGroup).getId() == nIdGroupParent
+                if( nIndexIteration != FormsConstants.INCORRECT_ID && oGroup instanceof Group && ((Group) oGroup).getId() == nIdGroupParent
                         && _question.getIterationNumber( ) >= nIndexIteration)
                 {
                     codeParameter = makeCodeParameterConfirmField( question.getIterationNumber() + 1 , entry );
@@ -376,6 +379,26 @@ public class CompositeQuestionDisplay implements ICompositeDisplay, Serializable
         }
 
         return "";
+    }
+
+    /**
+     * Reads the value of the remove iteration button: &lt;id of the group&gt;_&lt;index of the iteration&gt;
+     *
+     * @param strIterationInfo
+     *            the value posted
+     * @return the id of the group and the index of the iteration, FormsConstants.INCORRECT_ID for a malformed part
+     */
+    static int [ ] parseIterationToRemove( String strIterationInfo )
+    {
+        String [ ] arrayIterationInfo = StringUtils.split( strIterationInfo, FormsConstants.SEPARATOR_UNDERSCORE );
+
+        if ( arrayIterationInfo == null || arrayIterationInfo.length != 2 )
+        {
+            return new int [ ] { FormsConstants.INCORRECT_ID, FormsConstants.INCORRECT_ID };
+        }
+
+        return new int [ ] { NumberUtils.toInt( arrayIterationInfo [0], FormsConstants.INCORRECT_ID ),
+                NumberUtils.toInt( arrayIterationInfo [1], FormsConstants.INCORRECT_ID ) };
     }
 
     /**
