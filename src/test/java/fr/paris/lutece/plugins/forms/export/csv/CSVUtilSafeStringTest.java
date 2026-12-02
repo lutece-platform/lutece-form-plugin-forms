@@ -67,5 +67,8 @@ public class CSVUtilSafeStringTest
         assertEquals( "\"'\tx\"", CSVUtil.safeString( "\tx" ) );
         assertEquals( "\"'\rx\"", CSVUtil.safeString( "\rx" ) );
         assertEquals( "\"a=1\"", CSVUtil.safeString( "a=1" ) );
+        assertEquals( "\"'\n=1+1\"", CSVUtil.safeString( "\n=1+1" ) );
+        assertEquals( "\"'  =1+1\"", CSVUtil.safeString( "  =1+1" ) );
+        assertEquals( "\"  a\"", CSVUtil.safeString( "  a" ) );
     }
 }

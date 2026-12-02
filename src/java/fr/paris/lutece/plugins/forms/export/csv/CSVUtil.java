@@ -46,7 +46,7 @@ public final class CSVUtil
     private static final String ITERATION_PREFIX = " (";
     private static final String ITERATION_SUFFIX = ")";
     private static final String QUOTE = "\"";
-    private static final String FORMULA_FIRST_CHARACTERS = "=+-@\t\r";
+    private static final String FORMULA_FIRST_CHARACTERS = "=+-@\t\r\n";
     private static final String FORMULA_ESCAPE = "'";
 
     /**
@@ -109,7 +109,10 @@ public final class CSVUtil
     {
         String strSafeValue = ( strValue == null ) ? StringUtils.EMPTY : strValue;
 
-        if ( !strSafeValue.isEmpty( ) && FORMULA_FIRST_CHARACTERS.indexOf( strSafeValue.charAt( 0 ) ) >= 0 )
+        // the first character, or the first one after leading blanks (some spreadsheets trim them)
+        String strStripped = strSafeValue.stripLeading( );
+        if ( !strSafeValue.isEmpty( ) && ( FORMULA_FIRST_CHARACTERS.indexOf( strSafeValue.charAt( 0 ) ) >= 0
+                || ( !strStripped.isEmpty( ) && FORMULA_FIRST_CHARACTERS.indexOf( strStripped.charAt( 0 ) ) >= 0 ) ) )
         {
             strSafeValue = FORMULA_ESCAPE + strSafeValue;
         }
