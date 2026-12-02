@@ -423,7 +423,8 @@ public abstract class AbstractFormJsonService
      */
     static boolean isImportableFileKey( Field field, int nIdSourceForm )
     {
-        if ( !IEntryTypeService.FIELD_DOWNLOADABLE_FILE.equals( field.getCode( ) ) )
+        // whatever the case of the code: the database may compare it without case
+        if ( !IEntryTypeService.FIELD_DOWNLOADABLE_FILE.equalsIgnoreCase( StringUtils.trimToEmpty( field.getCode( ) ) ) )
         {
             return true;
         }

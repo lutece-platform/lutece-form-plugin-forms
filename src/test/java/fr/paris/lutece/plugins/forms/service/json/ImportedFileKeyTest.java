@@ -105,6 +105,9 @@ public class ImportedFileKeyTest extends LuteceTestCase
         assertFalse( AbstractFormJsonService.isImportableFileKey( fileField( "987651" ), ID_SOURCE_FORM ) );
         assertFalse( AbstractFormJsonService.isImportableFileKey( fileField( KEY ), ID_SOURCE_FORM + 1 ) );
         assertFalse( AbstractFormJsonService.isImportableFileKey( fileField( KEY ), FormsConstants.DEFAULT_ID_VALUE ) );
+        Field upperCase = fileField( "987651" );
+        upperCase.setCode( "DOWNLOADABLE_FILE" );
+        assertFalse( AbstractFormJsonService.isImportableFileKey( upperCase, ID_SOURCE_FORM ) );
     }
 
     @Test
