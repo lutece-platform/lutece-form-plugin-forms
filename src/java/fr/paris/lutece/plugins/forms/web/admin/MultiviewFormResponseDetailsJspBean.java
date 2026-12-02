@@ -454,6 +454,39 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
     }
 
     /**
+     * Tells whether the user may process the action on the form response: the state of the response, its workgroups, the prerequisites and the
+     * permission on the action, as checked when the action is processed. The tasks form of an action is shown only when the action can be processed.
+     *
+     * @param request
+     *            the request
+     * @param formResponse
+     *            the form response, not null
+     * @param nIdAction
+     *            the action id
+     * @return true if the user may process the action on the form response
+     */
+    private boolean canProcessAction( HttpServletRequest request, FormResponse formResponse, int nIdAction )
+    {
+        return _workflowService.canProcessAction( formResponse.getId( ), FormResponse.RESOURCE_TYPE, nIdAction, formResponse.getFormId( ), request, false,
+                getUser( ) );
+    }
+
+    /**
+     * Back to the details of the form response, with the message of an action that cannot be processed
+     *
+     * @param request
+     *            the request
+     * @param nIdFormResponse
+     *            the form response id
+     * @return the url of the details of the form response
+     */
+    private String redirectActionRefused( HttpServletRequest request, int nIdFormResponse )
+    {
+        addError( MESSAGE_ACTION_ERROR, getLocale( ) );
+        return redirect( request, VIEW_FORM_RESPONSE_DETAILS, PARAMETER_ID_FORM_RESPONSE, nIdFormResponse, PARAMETER_BACK_FROM_ACTION, 1 );
+    }
+
+    /**
      * Returns the task form associate to the workflow action
      *
      * @param request
@@ -473,7 +506,13 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
             return redirectView( request, VIEW_FORM_RESPONSE_DETAILS );
         }
 
-        checkUserAuthorizedOnFormResponse( request, FormResponseHome.findByPrimaryKey( nIdFormResponse ) );
+        FormResponse formResponse = FormResponseHome.findByPrimaryKey( nIdFormResponse );
+        checkUserAuthorizedOnFormResponse( request, formResponse );
+
+        if ( !canProcessAction( request, formResponse, nIdAction ) )
+        {
+            return redirectActionRefused( request, nIdFormResponse );
+        }
 
         _formsAsynchronousUploadHandler.removeSessionFiles( request.getSession( ) );
 
@@ -506,6 +545,11 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
         Locale locale = getLocale( );
         FormResponse formResponse = FormResponseHome.findByPrimaryKey( nIdFormResponse );
         checkUserAuthorizedOnFormResponse( request, formResponse );
+
+        if ( !canProcessAction( request, formResponse, nIdAction ) )
+        {
+            return redirectActionRefused( request, nIdFormResponse );
+        }
 
         if ( _workflowService.isDisplayTasksForm( nIdAction, locale ) )
         {
