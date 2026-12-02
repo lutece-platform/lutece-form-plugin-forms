@@ -319,10 +319,9 @@ public class FormTransitionJspBean extends AbstractJspBean
      */
     private boolean createTransition( HttpServletRequest request )
     {
-        if ( _transition == null || _transition.getId( ) != 0 )
-        {
-            _transition = new Transition( );
-        }
+        // Always a new transition, built from this request only: the one left in session by a failed attempt would give its values (its step of
+        // departure...) to a request that does not post them. It is kept in session to display a failed creation again.
+        _transition = new Transition( );
         populate( _transition, request, getLocale( ) );
 
         if ( !validateTransition( _transition ) || !isTransitionInOneForm( _transition ) || isCircularTransition( _transition ) )

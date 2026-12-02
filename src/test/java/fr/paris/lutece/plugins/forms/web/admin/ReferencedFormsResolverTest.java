@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.admin;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.Set;
@@ -160,6 +161,39 @@ public class ReferencedFormsResolverTest extends LuteceTestCase
         // step -> step2 -> step
         assertTrue( (Boolean) detectCircularTransition.invoke( bean, newTransition ) );
         TransitionHome.remove( transition.getId( ) );
+    }
+
+    /**
+     * A creation starts from a new transition: the one left in session by a failed attempt does not give its step of departure to a request that
+     * does not post one
+     */
+    @Test
+    public void testCreationDoesNotReuseTheTransitionLeftInSession( ) throws Exception
+    {
+        Step step3 = createStep( "Third", false );
+        Object bean = ( _transitionBean instanceof WeldClientProxy ) ? ( (WeldClientProxy) _transitionBean ).getMetadata( ).getContextualInstance( )
+                : _transitionBean;
+        Transition transitionLeft = new Transition( );
+        transitionLeft.setFromStep( _step2.getId( ) );
+        Field fieldTransition = FormTransitionJspBean.class.getDeclaredField( "_transition" );
+        fieldTransition.setAccessible( true );
+        fieldTransition.set( bean, transitionLeft );
+
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "nextStep", String.valueOf( step3.getId( ) ) );
+        Method createTransition = FormTransitionJspBean.class.getDeclaredMethod( "createTransition", jakarta.servlet.http.HttpServletRequest.class );
+        createTransition.setAccessible( true );
+
+        try
+        {
+            assertFalse( (Boolean) createTransition.invoke( bean, request ) );
+            assertTrue( TransitionHome.getTransitionsListFromStep( _step2.getId( ) ).isEmpty( ) );
+        }
+        finally
+        {
+            TransitionHome.removeTransitionByStep( _step2.getId( ) );
+            fieldTransition.set( bean, null );
+        }
     }
 
     private Step createStep( String strTitle, boolean bInitial )
