@@ -102,6 +102,20 @@ public class GroupIterationsMarkerTest extends LuteceTestCase
     }
 
     @Test
+    public void testIterationLeftEmptyIsNotDisplayed( )
+    {
+        // the second iteration was added by the user but left empty: its responses exist, without value
+        List<FormQuestionResponse> listResponse = List.of( response( NAME, "Nom", 0, "Paul" ), response( FIRST_NAME, "Prénom", 0, "Martin" ),
+                response( NAME, "Nom", 1, "" ), response( FIRST_NAME, "Prénom", 1, " " ), response( NAME, "Nom", 2, "Julie" ) );
+
+        List<GroupIteration> listIteration = GroupIterationsMarker.getIterations( List.of( NAME, FIRST_NAME ), listResponse, Locale.FRENCH );
+
+        assertEquals( 2, listIteration.size( ) );
+        assertEquals( List.of( "Nom : Paul", "Prénom : Martin" ), lines( listIteration.get( 0 ) ) );
+        assertEquals( List.of( "Nom : Julie" ), lines( listIteration.get( 1 ) ) );
+    }
+
+    @Test
     public void testRenderEscapesTitlesAndValues( )
     {
         List<FormQuestionResponse> listResponse = List.of( response( NAME, "Nom & co", 0, "<em>Paul</em>" ), response( NAME, "Nom & co", 1, "Julie" ) );

@@ -36,6 +36,8 @@ package fr.paris.lutece.plugins.forms.service.provider;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.commons.lang3.StringUtils;
+
 /**
  * One iteration of a group, as displayed by the group bookmark: the questions of the group the user answered, each one with its response
  */
@@ -63,10 +65,10 @@ public class GroupIteration
     }
 
     /**
-     * @return true if the user answered no question of this iteration
+     * @return true if the user answered no question of this iteration: no line, or only lines with an empty value
      */
     public boolean isEmpty( )
     {
-        return _listLines.isEmpty( );
+        return _listLines.stream( ).allMatch( line -> StringUtils.isBlank( line.getValue( ) ) );
     }
 }
