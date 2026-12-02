@@ -386,19 +386,17 @@ public class FormTransitionJspBean extends AbstractJspBean
     }
 
     /**
-     * Tells whether a transition duplicates a transition without condition between the same steps (and records the error): that transition is
-     * always taken first, the duplicate would never be. Several transitions to the same step remain possible when the existing ones have
-     * conditions: each of them is an alternative (the conditions of one transition must all be met).
+     * Tells whether a transition duplicates a transition between the same steps (and records the error): the screen offers as target only a step
+     * that no transition of the step leads to yet, a request must not do more. The transition modified is not compared with itself.
      *
      * @param transition
      *            the transition created or modified
-     * @return true if the transition duplicates a transition without condition
+     * @return true if another transition already leads from the same step to the same step
      */
     private boolean isDuplicateTransition( Transition transition )
     {
         boolean bDuplicate = TransitionHome.getTransitionsListFromStep( transition.getFromStep( ) ).stream( )
-                .anyMatch( t -> t.getId( ) != transition.getId( ) && t.getNextStep( ) == transition.getNextStep( )
-                        && ControlHome.getControlByControlTargetAndType( t.getId( ), ControlType.TRANSITION ).isEmpty( ) );
+                .anyMatch( t -> t.getId( ) != transition.getId( ) && t.getNextStep( ) == transition.getNextStep( ) );
 
         if ( bDuplicate )
         {

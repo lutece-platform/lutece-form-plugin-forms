@@ -200,11 +200,11 @@ public class ReferencedFormsResolverTest extends LuteceTestCase
     }
 
     /**
-     * A link that duplicates a link without condition between the same steps is refused (it would never be used); with a condition on the
-     * existing link, a second link to the same step is an alternative and is accepted
+     * A link to a step that a link of the same step already leads to is refused, with or without condition on the existing link (the screen
+     * does not offer such a target)
      */
     @Test
-    public void testDuplicateOfALinkWithoutConditionIsRefused( ) throws Exception
+    public void testDuplicateLinkIsRefused( ) throws Exception
     {
         Step step3 = createStep( "Third", false );
         Transition existing = new Transition( );
@@ -221,7 +221,6 @@ public class ReferencedFormsResolverTest extends LuteceTestCase
         try
         {
             assertFalse( (Boolean) createTransition.invoke( bean, transitionRequest( _step, step3 ) ), "duplicate of a link without condition" );
-            assertEquals( 1, TransitionHome.getTransitionsListFromStep( _step.getId( ) ).size( ) );
 
             control = new Control( );
             control.setControlType( ControlType.TRANSITION.getLabel( ) );
@@ -232,8 +231,10 @@ public class ReferencedFormsResolverTest extends LuteceTestCase
             control.setListIdQuestion( new java.util.HashSet<>( ) );
             ControlHome.create( control );
 
-            assertTrue( (Boolean) createTransition.invoke( bean, transitionRequest( _step, step3 ) ), "alternative to a link with a condition" );
-            assertEquals( 2, TransitionHome.getTransitionsListFromStep( _step.getId( ) ).size( ) );
+            assertFalse( (Boolean) createTransition.invoke( bean, transitionRequest( _step, step3 ) ), "duplicate of a link with a condition" );
+            assertEquals( 1, TransitionHome.getTransitionsListFromStep( _step.getId( ) ).size( ) );
+
+            assertTrue( (Boolean) createTransition.invoke( bean, transitionRequest( _step, _step2 ) ), "a link to another step" );
         }
         finally
         {
