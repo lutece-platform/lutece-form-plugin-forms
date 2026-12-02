@@ -45,6 +45,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
+import fr.paris.lutece.plugins.forms.service.workflow.IFormWorkflowService;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponseStep;
 import fr.paris.lutece.plugins.forms.web.entrytype.DisplayType;
@@ -156,6 +157,8 @@ public class FormResponseXPage extends MVCApplication
     @Inject
     private WorkflowService _workflowService;
     @Inject
+    private IFormWorkflowService _formWorkflowService;
+    @Inject
     private SecurityTokenService _securityTokenService;
 
     @View( value = VIEW_FORM_RESPONSE, defaultView = true )
@@ -253,9 +256,11 @@ public class FormResponseXPage extends MVCApplication
 
         Locale locale = getLocale( request );
 
-        if ( !_workflowService.canProcessAction( nIdFormResponse, FormResponse.RESOURCE_TYPE, nIdAction, formResponse.getFormId( ), request, false, user ) )
+        if ( !_workflowService.canProcessAction( nIdFormResponse, FormResponse.RESOURCE_TYPE, nIdAction, formResponse.getFormId( ), request, false, user )
+                || !_formWorkflowService.isActionOfFormWorkflow( formResponse, nIdAction, user ) )
         {
-            // The action is not available (any more) in the current state of the response, or not to this user
+            // The action is not available (any more) in the current state of the response, or not to this user, or it belongs to a former
+            // workflow of the form
             addError( MESSAGE_ACTION_ERROR, locale );
             return redirect( request, VIEW_FORM_RESPONSE, FormsConstants.PARAMETER_ID_RESPONSE, nIdFormResponse );
         }
@@ -319,7 +324,8 @@ public class FormResponseXPage extends MVCApplication
         int nIdForm = formResponse.getFormId( );
         Locale locale = getLocale( request );
 
-        if ( _workflowService.canProcessAction( nIdFormResponse, FormResponse.RESOURCE_TYPE, nIdAction, nIdForm, request, false, user ) )
+        if ( _workflowService.canProcessAction( nIdFormResponse, FormResponse.RESOURCE_TYPE, nIdAction, nIdForm, request, false, user )
+                && _formWorkflowService.isActionOfFormWorkflow( formResponse, nIdAction, user ) )
         {
             try
             {

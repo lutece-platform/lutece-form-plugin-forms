@@ -61,6 +61,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 
 import fr.paris.lutece.api.user.User;
+import fr.paris.lutece.plugins.forms.service.workflow.IFormWorkflowService;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
@@ -165,6 +166,8 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
     private IFormsMultiviewAuthorizationService _formsMultiviewAuthorizationService;
     @Inject
     private WorkflowService _workflowService;
+    @Inject
+    private IFormWorkflowService _formWorkflowService;
     @Inject
     private FormsAsynchronousUploadHandler _formsAsynchronousUploadHandler;
 
@@ -467,8 +470,9 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
      */
     private boolean canProcessAction( HttpServletRequest request, FormResponse formResponse, int nIdAction )
     {
+        // the action must also belong to the current workflow of the form: a response keeps its states in the former workflows of its form
         return _workflowService.canProcessAction( formResponse.getId( ), FormResponse.RESOURCE_TYPE, nIdAction, formResponse.getFormId( ), request, false,
-                getUser( ) );
+                getUser( ) ) && _formWorkflowService.isActionOfFormWorkflow( formResponse, nIdAction, getUser( ) );
     }
 
     /**
@@ -610,7 +614,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
         checkUserAuthorizedOnFormResponse( request, formResponse );
         int nIdForm = formResponse.getFormId( );
 
-        if ( _workflowService.canProcessAction( nIdFormResponse, FormResponse.RESOURCE_TYPE, nIdAction, nIdForm, request, false, null ) )
+        if ( canProcessAction( request, formResponse, nIdAction ) )
         {
             try
             {

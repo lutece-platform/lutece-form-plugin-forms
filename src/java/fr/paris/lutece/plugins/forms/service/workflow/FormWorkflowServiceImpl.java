@@ -40,6 +40,8 @@ import java.util.List;
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
+import fr.paris.lutece.plugins.forms.business.FormHome;
+import fr.paris.lutece.plugins.workflowcore.business.action.Action;
 import fr.paris.lutece.plugins.workflowcore.business.state.State;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.workflow.WorkflowService;
@@ -112,4 +114,22 @@ public class FormWorkflowServiceImpl implements IFormWorkflowService
         return listIdState;
     }
 
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isActionOfFormWorkflow( FormResponse formResponse, int nIdAction, User user )
+    {
+        Form form = ( formResponse != null ) ? FormHome.findByPrimaryKey( formResponse.getFormId( ) ) : null;
+
+        if ( form == null || form.getIdWorkflow( ) <= 0 || !_workflowService.isAvailable( ) )
+        {
+            return false;
+        }
+
+        Collection<Action> listActions = _workflowService.getActions( formResponse.getId( ), FormResponse.RESOURCE_TYPE, form.getIdWorkflow( ), user );
+
+        return listActions != null && listActions.stream( ).anyMatch( action -> action.getId( ) == nIdAction );
+    }
 }

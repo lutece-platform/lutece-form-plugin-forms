@@ -35,6 +35,7 @@ package fr.paris.lutece.plugins.forms.service.workflow;
 
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
+import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.portal.business.user.AdminUser;
 
 /**
@@ -66,4 +67,18 @@ public interface IFormWorkflowService
      *            the user performing the remove action
      */
     void removeResources( int nIdWorkflow, int nIdForm, AdminUser adminUser );
+
+    /**
+     * Tells whether an action is one of the actions the current workflow of the form of a response offers on it to a user. A response keeps its
+     * states in the former workflows of its form: an action of a former workflow is not one of them.
+     *
+     * @param formResponse
+     *            the form response
+     * @param nIdAction
+     *            the action
+     * @param user
+     *            the user (an agent or a user of the site)
+     * @return true if the current workflow of the form offers the action on the response
+     */
+    boolean isActionOfFormWorkflow( FormResponse formResponse, int nIdAction, User user );
 }
