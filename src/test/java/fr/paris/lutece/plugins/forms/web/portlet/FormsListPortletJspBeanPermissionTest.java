@@ -47,12 +47,14 @@ import org.junit.jupiter.api.Test;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.portlet.FormsListPortlet;
+import fr.paris.lutece.plugins.forms.business.portlet.FormsListPortletHome;
 import fr.paris.lutece.portal.business.rbac.RBACRole;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.test.AdminUserUtils;
 import fr.paris.lutece.test.LuteceTestCase;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
+import jakarta.enterprise.inject.spi.CDI;
 
 /**
  * Forms list portlet: the permission on the portlet type is required to create or modify it, and only a form the screen offers (active, of the
@@ -61,6 +63,7 @@ import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 public class FormsListPortletJspBeanPermissionTest extends LuteceTestCase
 {
     private static final String RIGHT_MANAGE_ADMIN_SITE = "CORE_ADMIN_SITE";
+    private static final String ROLE_ALL_SITE_MANAGER = "all_site_manager";
     private static final String WORKGROUP_OTHER = "FormsListPortletJspBeanPermissionTest_wg";
 
     private Form _formOfAll;
@@ -113,6 +116,87 @@ public class FormsListPortletJspBeanPermissionTest extends LuteceTestCase
         String strUrl = bean.doCreate( request );
 
         assertTrue( strUrl.contains( "AdminMessage" ), strUrl );
+    }
+
+    /**
+     * Without the permission on the portlet type, the creation screen shows the access denied message instead of the list of the forms (F14-1)
+     */
+    @Test
+    public void testCreationScreenNeedsThePermissionOnThePortletType( ) throws Exception
+    {
+        String strHtml = newBean( new AdminUser( ) ).getCreate( screenRequest( ) );
+
+        assertTrue( isRefused( strHtml ), strHtml );
+        assertFalse( strHtml.contains( "FormsListPortletJspBeanPermissionTest all" ), "the forms must not be listed" );
+    }
+
+    /**
+     * With the permission on the portlet type, the creation screen lists the forms offered
+     */
+    @Test
+    public void testCreationScreenWithThePermissionOnThePortletType( ) throws Exception
+    {
+        String strHtml = newBean( new AdminUser( ), ROLE_ALL_SITE_MANAGER ).getCreate( screenRequest( ) );
+
+        assertFalse( isRefused( strHtml ), strHtml );
+        assertTrue( strHtml.contains( "FormsListPortletJspBeanPermissionTest all" ), strHtml );
+    }
+
+    /**
+     * Without the permission on the portlet type, the modification screen of an existing portlet shows the access denied message; with it, the
+     * screen is shown (F14-1)
+     */
+    @Test
+    public void testModificationScreenNeedsThePermissionOnThePortletType( ) throws Exception
+    {
+        FormsListPortletHome home = CDI.current( ).select( FormsListPortletHome.class ).get( );
+        FormsListPortlet portlet = new FormsListPortlet( );
+        portlet.setPageId( 1 );
+        portlet.setName( "FormsListPortletJspBeanPermissionTest" );
+        home.create( portlet );
+        try
+        {
+            MockHttpServletRequest request = screenRequest( );
+            request.addParameter( "portlet_id", String.valueOf( portlet.getId( ) ) );
+
+            String strRefused = newBean( new AdminUser( ) ).getModify( request );
+            assertTrue( isRefused( strRefused ), strRefused );
+            assertFalse( strRefused.contains( "FormsListPortletJspBeanPermissionTest all" ), "the forms must not be listed" );
+
+            String strAllowed = newBean( new AdminUser( ), ROLE_ALL_SITE_MANAGER ).getModify( request );
+            assertFalse( isRefused( strAllowed ), strAllowed );
+            assertTrue( strAllowed.contains( "FormsListPortletJspBeanPermissionTest all" ), strAllowed );
+        }
+        finally
+        {
+            home.remove( portlet );
+        }
+    }
+
+    private static MockHttpServletRequest screenRequest( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "page_id", "1" );
+        request.addParameter( "portlet_type_id", new FormsListPortlet( ).getPortletTypeId( ) );
+        return request;
+    }
+
+    /**
+     * The refusal: the screen is replaced by the access denied alert alone (the message of the core may be empty in the test environment)
+     */
+    private static boolean isRefused( String strHtml )
+    {
+        return strHtml.startsWith( "<div class=\"alert alert-danger\" role=\"alert\">" ) && !strHtml.contains( "form-available" );
+    }
+
+    private static FormsListPortletJspBean newBean( AdminUser user, String strRole ) throws AccessDeniedException
+    {
+        user.setRoles( Map.of( strRole, new RBACRole( strRole, strRole ) ) );
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        AdminUserUtils.registerAdminUserWithRight( request, user, RIGHT_MANAGE_ADMIN_SITE );
+        FormsListPortletJspBean bean = new FormsListPortletJspBean( );
+        bean.init( request, RIGHT_MANAGE_ADMIN_SITE );
+        return bean;
     }
 
     private static FormsListPortletJspBean newBean( AdminUser user ) throws AccessDeniedException

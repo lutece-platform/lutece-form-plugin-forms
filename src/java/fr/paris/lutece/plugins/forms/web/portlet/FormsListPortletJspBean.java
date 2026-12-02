@@ -56,7 +56,10 @@ import fr.paris.lutece.portal.business.portlet.Portlet;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.portlet.PortletResourceIdService;
 import fr.paris.lutece.portal.business.portlet.PortletHome;
+import fr.paris.lutece.portal.business.portlet.PortletType;
+import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
+import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.portlet.PortletJspBean;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import fr.paris.lutece.util.json.ErrorJsonResponse;
@@ -106,9 +109,17 @@ public class FormsListPortletJspBean extends PortletJspBean
         HashMap<String, Object> model = new HashMap<>( );
         String strPageId = request.getParameter( PARAMETER_PAGE_ID );
         String strPortletTypeId = request.getParameter( PARAMETER_PORTLET_TYPE_ID );
+        FormsListPortlet portlet = new FormsListPortlet( );
+
+        // the screen needs the permission the creation needs (the pages are checked by init)
+        if ( !isAuthorizedOnPortletType( portlet, PortletResourceIdService.PERMISSION_CREATE ) )
+        {
+            return getAccessDeniedHtml( );
+        }
+
         // Always a new portlet: the one kept in session may be a portlet opened for modification, whose identifier and forms the
         // creation would take over while this screen shows an empty list of published forms
-        _portlet = new FormsListPortlet( );
+        _portlet = portlet;
 
         model.put( MARK_AVAILABLE_FORMS_LIST, getActiveForms( ) );
         model.put( MARK_PUBLISHED_FORMS_LIST, new ArrayList<>( ) );
@@ -178,6 +189,13 @@ public class FormsListPortletJspBean extends PortletJspBean
             return "<div class=\"alert alert-danger\" role=\"alert\">" + I18nService.getLocalizedString( MESSAGE_PORTLET_NOT_FOUND, getLocale( ) )
                     + "</div>";
         }
+
+        // the screen needs the permission the modification needs (the pages are checked by init)
+        if ( !isAuthorizedOnPortletType( portlet, PortletResourceIdService.PERMISSION_MANAGE ) )
+        {
+            return getAccessDeniedHtml( );
+        }
+
         _portlet = (FormsListPortlet) portlet;
 
         availableFormsList = getActiveForms( );
@@ -277,6 +295,31 @@ public class FormsListPortletJspBean extends PortletJspBean
      * 
      * @return active forms
      */
+    /**
+     * Tells whether the current user holds a permission on the type of a portlet
+     *
+     * @param portlet
+     *            the portlet
+     * @param strPermission
+     *            the permission on the portlet type
+     * @return true if the user holds the permission
+     */
+    private boolean isAuthorizedOnPortletType( Portlet portlet, String strPermission )
+    {
+        return RBACService.isAuthorized( PortletType.RESOURCE_TYPE, portlet.getPortletTypeId( ), strPermission, (User) getUser( ) );
+    }
+
+    /**
+     * The access denied message, in place of a creation or modification screen
+     *
+     * @return the HTML of the message
+     */
+    private String getAccessDeniedHtml( )
+    {
+        return "<div class=\"alert alert-danger\" role=\"alert\">" + I18nService.getLocalizedString( Messages.USER_ACCESS_DENIED, getLocale( ) )
+                + "</div>";
+    }
+
     private List<Form> getActiveForms( )
     {
         List<Form> formsList = FormHome.getFormList( );
