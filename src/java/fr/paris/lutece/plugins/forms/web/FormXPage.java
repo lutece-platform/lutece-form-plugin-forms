@@ -126,6 +126,7 @@ public class FormXPage extends MVCApplication
     private static final String MESSAGE_WARNING_INVALID_FORM_SESSION = "forms.warning.invalid.form.session";
     private static final String MESSAGE_WARNING_INVALID_TOKEN = "forms.warning.invalid.token";
     private static final String MESSAGE_ERROR_BACKUP_NEEDS_AUTHENTICATION = "forms.error.form.backupNeedsAuthentication";
+    private static final String MESSAGE_FORM_SUBMITTED = "forms.message.form.submitted";
 
     // Views
     private static final String VIEW_LIST_FORM = "listForm";
@@ -918,6 +919,11 @@ public class FormXPage extends MVCApplication
         FormMessage formMessage = FormMessageHome.findByForm( form.getId( ) );
         boolean bIsEndMessageDisplayed = formMessage.getEndMessageDisplay( );
         String strBackUrl = getBackUrl( request, form, bIsEndMessageDisplayed, _formResponseManager.getFormResponse( ) );
+        // The step view refuses a form whose maximum number of responses is reached: the user who has just sent the last allowed response is
+        // not sent there, but gets the default confirmation
+        boolean bConfirmLastResponse = !bIsEndMessageDisplayed && !FormsUtils.isSafeReturnUrl( form.getReturnUrl( ) )
+                && !isBackToFormResponse( request, form, bIsEndMessageDisplayed, _formResponseManager.getFormResponse( ) )
+                && !FormsResponseUtils.checkNumberMaxResponseForm( form );
         initAfterSave( request );
 
         if ( formMessage.getEndMessageDisplay( ) )
@@ -928,6 +934,10 @@ public class FormXPage extends MVCApplication
                 model.put( FormsConstants.MARK_LABEL_BUTTON, formMessage.getLabelEndMessageButton( ) );
             }
 
+        }
+        else if ( bConfirmLastResponse )
+        {
+            model.put( FormsConstants.MARK_INFO, I18nService.getLocalizedString( MESSAGE_FORM_SUBMITTED, getLocale( request ) ) );
         }
         else
         {
@@ -1038,6 +1048,24 @@ public class FormXPage extends MVCApplication
     }
 
     /**
+     * Tells whether the back URL after a save, when the form has no safe return URL, is the view of the saved response
+     *
+     * @param request
+     *            The Http request
+     * @param form
+     *            The Form
+     * @param bIsEndMessageDisplayed
+     *            {@code true} if the end message is displayed, {@code false} otherwise
+     * @param formResponse
+     *            The saved form response
+     * @return {@code true} for the view of the saved response, {@code false} for the step view of the form
+     */
+    private boolean isBackToFormResponse( HttpServletRequest request, Form form, boolean bIsEndMessageDisplayed, FormResponse formResponse )
+    {
+        return form.isAuthentificationNeeded( ) && !bIsEndMessageDisplayed && canSeeFormResponse( request, form, formResponse );
+    }
+
+    /**
      *
      * @param request
      *            The Http request
@@ -1055,7 +1083,7 @@ public class FormXPage extends MVCApplication
         {
             return form.getReturnUrl( );
         }
-        else if ( form.isAuthentificationNeeded( ) && !bIsEndMessageDisplayed && canSeeFormResponse( request, form, formResponse ) )
+        else if ( isBackToFormResponse( request, form, bIsEndMessageDisplayed, formResponse ) )
         {
             UrlItem url = new UrlItem( AppPathService.getBaseUrl( request ) + AppPathService.getPortalUrl( ) );
             url.addParameter( MVCUtils.PARAMETER_PAGE, FormResponseXPage.XPAGE_NAME );
