@@ -226,7 +226,8 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         {
             // the caller redirects to the returned URL: back to the questions of the step
             addError( ERROR_QUESTION_NOT_CREATED, getLocale( ) );
-            UrlItem url = new UrlItem( getViewFullUrl( viewManageQuestions ) );
+            // an absolute URL: a relative one is resolved by the browser against the path of the controller (path doubled, 404)
+            UrlItem url = new UrlItem( AppPathService.getBaseUrl( request ) + getViewFullUrl( viewManageQuestions ) );
             url.addParameter( FormsConstants.PARAMETER_ID_STEP, nIdStep );
             return url.getUrl( );
         }
