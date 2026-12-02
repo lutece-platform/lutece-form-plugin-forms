@@ -39,7 +39,8 @@
 <#assign confirmAutocomplete = ( field_autocomplete.value )!'' />
 <@cField>
 	<@cLabel label=confirmField.title for='${idName}_confirm_field' required=entry.mandatory /> 
-	<@cInput name='${idName}_confirm_field' class='form-control input-sm' required=entry.mandatory! html5Required=false maxlength=field_max_size_number?number helpMsg=helpMsg errorMsg=errorMsg autocomplete=confirmAutocomplete />
+	<#-- the confirmation typed is shown again when the step is displayed after adding or removing an iteration (confirmFieldValue) -->
+	<@cInput name='${idName}_confirm_field' class='form-control input-sm' required=entry.mandatory! html5Required=false value=( confirmFieldValue!'' )?string maxlength=field_max_size_number?number helpMsg=helpMsg errorMsg=errorMsg autocomplete=confirmAutocomplete />
 </@cField>
 </#if>
 </#if>
