@@ -119,6 +119,7 @@ public class FormTransitionJspBean extends AbstractJspBean
     // Errors
     private static final String ERROR_TRANSITION_REMOVED = "forms.error.deleteTransition";
     private static final String ERROR_TRANSITION_CIRCULAR = "forms.error.transition.circular";
+    private static final String ERROR_TRANSITION_DUPLICATE = "forms.error.transition.duplicate";
 
     private static final String ACTION_DO_MOVE_PRIORITY_UP = "moveUpPriority";
 
@@ -324,7 +325,7 @@ public class FormTransitionJspBean extends AbstractJspBean
         _transition = new Transition( );
         populate( _transition, request, getLocale( ) );
 
-        if ( !validateTransition( _transition ) || !isTransitionInOneForm( _transition ) || isCircularTransition( _transition ) )
+        if ( !validateTransition( _transition ) || !isTransitionInOneForm( _transition ) || isCircularTransition( _transition ) || isDuplicateTransition( _transition ) )
         {
             return false;
         }
@@ -354,7 +355,7 @@ public class FormTransitionJspBean extends AbstractJspBean
         populate( _transition, request, getLocale( ) );
         _transition.setId( nIdTransition );
 
-        if ( !validateTransition( _transition ) || !isTransitionInOneForm( _transition ) || isCircularTransition( _transition ) )
+        if ( !validateTransition( _transition ) || !isTransitionInOneForm( _transition ) || isCircularTransition( _transition ) || isDuplicateTransition( _transition ) )
         {
             return redirect( request, VIEW_MODIFY_TRANSITION, FormsConstants.PARAMETER_ID_STEP, _transition.getFromStep( ),
                     FormsConstants.PARAMETER_ID_TRANSITION, _transition.getId( ) );
@@ -382,6 +383,29 @@ public class FormTransitionJspBean extends AbstractJspBean
             return true;
         }
         return false;
+    }
+
+    /**
+     * Tells whether a transition duplicates a transition without condition between the same steps (and records the error): that transition is
+     * always taken first, the duplicate would never be. Several transitions to the same step remain possible when the existing ones have
+     * conditions: each of them is an alternative (the conditions of one transition must all be met).
+     *
+     * @param transition
+     *            the transition created or modified
+     * @return true if the transition duplicates a transition without condition
+     */
+    private boolean isDuplicateTransition( Transition transition )
+    {
+        boolean bDuplicate = TransitionHome.getTransitionsListFromStep( transition.getFromStep( ) ).stream( )
+                .anyMatch( t -> t.getId( ) != transition.getId( ) && t.getNextStep( ) == transition.getNextStep( )
+                        && ControlHome.getControlByControlTargetAndType( t.getId( ), ControlType.TRANSITION ).isEmpty( ) );
+
+        if ( bDuplicate )
+        {
+            addError( ERROR_TRANSITION_DUPLICATE, getLocale( ) );
+        }
+
+        return bDuplicate;
     }
 
     private boolean detectCircularTransition( Transition newTransition )

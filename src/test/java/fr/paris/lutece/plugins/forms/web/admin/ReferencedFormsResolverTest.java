@@ -42,6 +42,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.plugins.forms.business.Control;
+import fr.paris.lutece.plugins.forms.business.ControlHome;
+import fr.paris.lutece.plugins.forms.business.ControlType;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.Step;
@@ -194,6 +197,62 @@ public class ReferencedFormsResolverTest extends LuteceTestCase
             TransitionHome.removeTransitionByStep( _step2.getId( ) );
             fieldTransition.set( bean, null );
         }
+    }
+
+    /**
+     * A link that duplicates a link without condition between the same steps is refused (it would never be used); with a condition on the
+     * existing link, a second link to the same step is an alternative and is accepted
+     */
+    @Test
+    public void testDuplicateOfALinkWithoutConditionIsRefused( ) throws Exception
+    {
+        Step step3 = createStep( "Third", false );
+        Transition existing = new Transition( );
+        existing.setFromStep( _step.getId( ) );
+        existing.setNextStep( step3.getId( ) );
+        TransitionHome.create( existing );
+        Control control = null;
+
+        Object bean = ( _transitionBean instanceof WeldClientProxy ) ? ( (WeldClientProxy) _transitionBean ).getMetadata( ).getContextualInstance( )
+                : _transitionBean;
+        Method createTransition = FormTransitionJspBean.class.getDeclaredMethod( "createTransition", jakarta.servlet.http.HttpServletRequest.class );
+        createTransition.setAccessible( true );
+
+        try
+        {
+            assertFalse( (Boolean) createTransition.invoke( bean, transitionRequest( _step, step3 ) ), "duplicate of a link without condition" );
+            assertEquals( 1, TransitionHome.getTransitionsListFromStep( _step.getId( ) ).size( ) );
+
+            control = new Control( );
+            control.setControlType( ControlType.TRANSITION.getLabel( ) );
+            control.setIdControlTarget( existing.getId( ) );
+            control.setValidatorName( "forms.patternValidator" );
+            control.setValue( "" );
+            control.setErrorMessage( "" );
+            control.setListIdQuestion( new java.util.HashSet<>( ) );
+            ControlHome.create( control );
+
+            assertTrue( (Boolean) createTransition.invoke( bean, transitionRequest( _step, step3 ) ), "alternative to a link with a condition" );
+            assertEquals( 2, TransitionHome.getTransitionsListFromStep( _step.getId( ) ).size( ) );
+        }
+        finally
+        {
+            if ( control != null )
+            {
+                ControlHome.remove( control.getId( ) );
+            }
+            Field fieldTransition = FormTransitionJspBean.class.getDeclaredField( "_transition" );
+            fieldTransition.setAccessible( true );
+            fieldTransition.set( bean, null );
+        }
+    }
+
+    private static MockHttpServletRequest transitionRequest( Step stepFrom, Step stepNext )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "fromStep", String.valueOf( stepFrom.getId( ) ) );
+        request.addParameter( "nextStep", String.valueOf( stepNext.getId( ) ) );
+        return request;
     }
 
     private Step createStep( String strTitle, boolean bInitial )
