@@ -83,15 +83,13 @@ import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.AbstractEntryTypeComment;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.EntryTypeServiceManager;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
+import fr.paris.lutece.plugins.genericattributes.service.file.GenericAttributeFileService;
 import fr.paris.lutece.plugins.html2pdf.service.PdfConverterService;
 import fr.paris.lutece.plugins.html2pdf.service.PdfConverterServiceException;
 import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.portal.business.file.FileHome;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFileHome;
-import fr.paris.lutece.portal.service.file.FileService;
-import fr.paris.lutece.portal.service.file.FileServiceException;
-import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppLogService;
@@ -419,13 +417,7 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
             {
                 if ( response.getFile( ) != null )
                 {
-                    IFileStoreServiceProvider fileStoreService = CDI.current( ).select( FileService.class ).get( ).getFileStoreServiceProvider( );
-                    fr.paris.lutece.portal.business.file.File fileImage = null;
-					try {
-						fileImage = fileStoreService.getFile( response.getFile( ).getFileKey( ) );
-					} catch (FileServiceException e) {
-						AppLogService.error(e);
-					}
+                    fr.paris.lutece.portal.business.file.File fileImage = loadResponseFile( response );
                     
                     String encoded = StringUtils.EMPTY;
                     if(fileImage != null && fileImage.getPhysicalFile() != null)
@@ -437,13 +429,7 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
             }
             if ( entryTypeService instanceof EntryTypeFile && response.getFile( ) != null )
             {
-                IFileStoreServiceProvider fileStoreService = CDI.current( ).select( FileService.class ).get( ).getFileStoreServiceProvider( );
-                File fileImage = null;
-				try {
-					fileImage = fileStoreService.getFile( response.getFile( ).getFileKey( ) );
-				} catch (FileServiceException e) {
-					AppLogService.error(e);
-				}
+                File fileImage = loadResponseFile( response );
                 listResponseValue.add( escape( fileImage != null ? fileImage.getTitle( ) : StringUtils.EMPTY ) );
             }
 
@@ -542,4 +528,27 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
         }
     }
 
+
+    /**
+     * Read the file of a response through the file store provider kept with the response
+     *
+     * @param response
+     *            the response
+     * @return the file, or null if it cannot be read
+     */
+    private static File loadResponseFile( Response response )
+    {
+        try
+        {
+            return CDI.current( ).select( GenericAttributeFileService.class ).get( ).load( response.getFile( ).getFileKey( ),
+                    response.getFile( ).getOrigin( ) );
+        }
+        catch( RuntimeException e )
+        {
+            AppLogService.error( "PDF export: unable to read the file {} of the response {}", response.getFile( ).getFileKey( ),
+                    response.getIdResponse( ), e );
+
+            return null;
+        }
+    }
 }
