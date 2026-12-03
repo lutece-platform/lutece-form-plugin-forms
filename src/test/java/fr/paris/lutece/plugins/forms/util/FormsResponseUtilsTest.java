@@ -46,13 +46,21 @@ import fr.paris.lutece.plugins.forms.business.ControlGroup;
 import fr.paris.lutece.plugins.forms.business.ControlGroupHome;
 import fr.paris.lutece.plugins.forms.business.ControlHome;
 import fr.paris.lutece.plugins.forms.business.ControlType;
+import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormDisplay;
 import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.LogicalOperator;
 import fr.paris.lutece.plugins.forms.business.Question;
+import fr.paris.lutece.plugins.forms.business.QuestionHome;
 import fr.paris.lutece.plugins.forms.service.FormsPlugin;
+import fr.paris.lutece.plugins.genericattributes.business.Entry;
+import fr.paris.lutece.plugins.genericattributes.business.EntryHome;
+import fr.paris.lutece.plugins.genericattributes.business.EntryTypeHome;
+import fr.paris.lutece.plugins.genericattributes.business.Field;
+import fr.paris.lutece.plugins.genericattributes.business.FieldHome;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
+import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.test.LuteceTestCase;
 
@@ -64,6 +72,7 @@ public class FormsResponseUtilsTest extends LuteceTestCase
     private final List<Integer> _listCreatedFormDisplayIds = new ArrayList<>( );
     private final List<Integer> _listCreatedControlIds = new ArrayList<>( );
     private final List<Integer> _listCreatedControlGroupIds = new ArrayList<>( );
+    private final List<Integer> _listCreatedQuestionIds = new ArrayList<>( );
 
     /**
      * {@inheritDoc }
@@ -124,6 +133,18 @@ public class FormsResponseUtilsTest extends LuteceTestCase
                 // best effort cleanup
             }
         }
+        for ( Integer nIdQuestion : _listCreatedQuestionIds )
+        {
+            try
+            {
+                QuestionHome.remove( nIdQuestion );
+            }
+            catch ( Exception e )
+            {
+                // best effort cleanup
+            }
+        }
+        _listCreatedQuestionIds.clear( );
         _listCreatedControlIds.clear( );
         _listCreatedControlGroupIds.clear( );
         _listCreatedFormDisplayIds.clear( );
@@ -387,6 +408,56 @@ public class FormsResponseUtilsTest extends LuteceTestCase
         assertTrue( bIsVisible );
     }
 
+    /**
+     * A conditional control using a disabled question is inactive : it is not met, even if the response satisfies it
+     */
+    @Test
+    public void testInactiveCondition_QuestionIsHidden( )
+    {
+        int nIdForm = IdGenerator.generateId( );
+        Question targetQuestion = createQuestion( IdGenerator.generateId( ), IdGenerator.generateId( ) );
+        FormDisplay formDisplay = createFormDisplay( nIdForm, targetQuestion );
+
+        Question controllingQuestion = createDisabledQuestion( targetQuestion.getIdStep( ) );
+        createConditionalControl( formDisplay.getId( ), controllingQuestion.getId( ), VALIDATOR_NUMBER_SUPERIOR, "10", 0 );
+
+        List<FormQuestionResponse> listResponses = Collections.singletonList( createResponse( controllingQuestion, "20" ) );
+
+        assertFalse( FormsResponseUtils.isQuestionConditionallyVisible( targetQuestion, listResponses, nIdForm ) );
+
+        // the state is inherited from the question : enabled again, the condition is met
+        Field fieldDisabled = controllingQuestion.getEntry( ).getFieldByCode( IEntryTypeService.FIELD_DISABLED );
+        fieldDisabled.setValue( Boolean.FALSE.toString( ) );
+        FieldHome.update( fieldDisabled );
+        QuestionHome.update( controllingQuestion );
+
+        assertTrue( FormsResponseUtils.isQuestionConditionallyVisible( targetQuestion, listResponses, nIdForm ) );
+    }
+
+    /**
+     * In a OR group, an inactive condition is not met but does not prevent another met condition from displaying the question
+     */
+    @Test
+    public void testOrGroup_InactiveConditionAndMetCondition_QuestionIsVisible( )
+    {
+        int nIdForm = IdGenerator.generateId( );
+        Question targetQuestion = createQuestion( IdGenerator.generateId( ), IdGenerator.generateId( ) );
+        FormDisplay formDisplay = createFormDisplay( nIdForm, targetQuestion );
+
+        int nIdControlGroup = createControlGroup( LogicalOperator.OR );
+
+        Question disabledQuestion = createDisabledQuestion( targetQuestion.getIdStep( ) );
+        Question controllingQuestion = createQuestion( IdGenerator.generateId( ), targetQuestion.getIdStep( ) );
+        createConditionalControl( formDisplay.getId( ), disabledQuestion.getId( ), VALIDATOR_NUMBER_SUPERIOR, "10", nIdControlGroup );
+        createConditionalControl( formDisplay.getId( ), controllingQuestion.getId( ), VALIDATOR_NUMBER_SUPERIOR, "10", nIdControlGroup );
+
+        List<FormQuestionResponse> listResponses = Collections.singletonList( createResponse( controllingQuestion, "20" ) );
+
+        boolean bIsVisible = FormsResponseUtils.isQuestionConditionallyVisible( targetQuestion, listResponses, nIdForm );
+
+        assertTrue( bIsVisible );
+    }
+
     // ---------------------------------------------------------------------
     // Test data builders
     // ---------------------------------------------------------------------
@@ -402,6 +473,37 @@ public class FormsResponseUtilsTest extends LuteceTestCase
         question.setId( nId );
         question.setIdStep( nIdStep );
         question.setIsVisible( true );
+        return question;
+    }
+
+    /**
+     * Persists a disabled question : its entry holds the field "disabled" set to true, from which the controls on the question inherit
+     * their inactive state.
+     */
+    private Question createDisabledQuestion( int nIdStep )
+    {
+        Entry entry = new Entry( );
+        entry.setEntryType( EntryTypeHome.getCompleteList( ).get( 0 ) );
+        entry.setResourceType( Form.RESOURCE_TYPE );
+        EntryHome.create( entry );
+
+        Field fieldDisabled = new Field( );
+        fieldDisabled.setParentEntry( entry );
+        fieldDisabled.setCode( IEntryTypeService.FIELD_DISABLED );
+        fieldDisabled.setValue( Boolean.TRUE.toString( ) );
+        FieldHome.create( fieldDisabled );
+        entry.setFields( new ArrayList<>( Collections.singletonList( fieldDisabled ) ) );
+
+        Question question = new Question( );
+        question.setTitle( "disabled" );
+        question.setCode( "disabled" );
+        question.setIdEntry( entry.getIdEntry( ) );
+        question.setEntry( entry );
+        question.setIdStep( nIdStep );
+        question.setIsVisible( true );
+        QuestionHome.create( question );
+        _listCreatedQuestionIds.add( question.getId( ) );
+
         return question;
     }
 
