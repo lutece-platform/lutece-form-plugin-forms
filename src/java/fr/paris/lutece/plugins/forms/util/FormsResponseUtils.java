@@ -103,9 +103,6 @@ import fr.paris.lutece.util.url.UrlItem;
 public class FormsResponseUtils 
 {
     private static ConcurrentMap<Integer, Object> _lockFormId = new ConcurrentHashMap<>( );
-    // the lock taken around this map is the one of a form : two requests on two different forms hold two different locks and reach it at the same time,
-    // so the map has to carry its own safety. The lock remains needed for the check then increment, which spans two methods.
-    private static ConcurrentMap<Integer, Integer> _responsePerFormMap = new ConcurrentHashMap<>( );
 
 	private FormsResponseUtils( )
 	{
@@ -597,72 +594,47 @@ public class FormsResponseUtils
     } 
     /**
      * Increase the number of response of the Form
-     * 
+     *
      * @param form
+     *            the form
+     * @deprecated the responses are counted in the database, where the instances of a cluster all see them : there is nothing left to increase
      */
+    @Deprecated
     public static void increaseNumberResponse( Form form )
-    {        
-       if ( form.getMaxNumberResponse( ) != 0 )
-       {
-        	synchronized( FormsResponseUtils.getLockOnForm( form ) )
-             {
-        		// read the same way checkNumberMaxResponseForm does : get( ) alone returns null for a form this instance has not counted yet,
-        		// and unboxing that null threw
-        		int nNumberReponseForm = _responsePerFormMap.computeIfAbsent( form.getId( ), FormHome::getNumberOfResponseForms );
-        		_responsePerFormMap.put( form.getId( ), nNumberReponseForm + 1 );
-              }
-        }
-        
+    {
+        // the count is read from the database by checkNumberMaxResponseForm
     }
 
     /**
      * Take back a response that was counted for a form but never recorded.
-     * 
-     * The count is held in memory, not in the database, so a rollback does not undo it : whoever increased it has to put it back by hand, or the form
-     * ends up refusing responses over a maximum it has not reached.
-     * 
+     *
      * @param form
      *            the form the response was counted for
+     * @deprecated the responses are counted in the database, where a rollback or a removal on any instance is seen : there is nothing left to take
+     *             back
      */
+    @Deprecated
     public static void decreaseNumberResponse( Form form )
     {
-        if ( form.getMaxNumberResponse( ) != 0 )
-        {
-            synchronized( FormsResponseUtils.getLockOnForm( form ) )
-            {
-                Integer nNumberReponseForm = _responsePerFormMap.get( form.getId( ) );
-
-                if ( nNumberReponseForm != null && nNumberReponseForm > 0 )
-                {
-                    _responsePerFormMap.put( form.getId( ), nNumberReponseForm - 1 );
-                }
-            }
-        }
+        // the count is read from the database by checkNumberMaxResponseForm
     }
-    
+
     /**
      * check if form is reached the number max of response
-     * 
+     *
+     * The count was held in memory by each instance : a response recorded or removed on another instance of a cluster was not seen, so a form
+     * refused responses below its maximum or accepted some over it. It is now read from the database. Recording a response takes the lock of the
+     * form row first (see FormService.saveForm), so the count it reads cannot change before the response is committed.
+     *
      * @param form
      *            the form
-     * @param request
-     *            the request
-     * @throws SiteMessageException
-     *             the exception
+     * @return true when the form can still take a response
      */
     public static boolean checkNumberMaxResponseForm( Form form )
     {
-    	
-	    if ( form.getMaxNumberResponse( ) != 0 )
-	    {
-	      	synchronized( FormsResponseUtils.getLockOnForm( form ) )
-	        {
-	      		return ( _responsePerFormMap.computeIfAbsent( form.getId( ), FormHome::getNumberOfResponseForms ) < form.getMaxNumberResponse( ) );
-	        }
-	    }
-	    return true;
+        return form.getMaxNumberResponse( ) == 0 || FormHome.getNumberOfResponseForms( form.getId( ) ) < form.getMaxNumberResponse( );
     }
-    
+
     /**
      * check if user can answer the form again
      * 
