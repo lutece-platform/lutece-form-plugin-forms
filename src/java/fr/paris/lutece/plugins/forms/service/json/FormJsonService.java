@@ -76,9 +76,11 @@ import fr.paris.lutece.plugins.forms.service.cache.FormsCacheService;
 import fr.paris.lutece.plugins.genericattributes.business.Field;
 import fr.paris.lutece.plugins.genericattributes.business.ReferenceItemFieldHome;
 import fr.paris.lutece.plugins.referencelist.business.ReferenceItemHome;
+import fr.paris.lutece.portal.business.workgroup.AdminWorkgroupHome;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.util.AppException;
+import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
 import fr.paris.lutece.util.sql.TransactionManager;
 
 /**
@@ -93,6 +95,7 @@ public class FormJsonService extends AbstractFormJsonService
     /** {0} the name of the category the form was in */
     private static final String MESSAGE_IMPORT_CATEGORY_LOST = "forms.import.report.categoryLost";
     private static final String MESSAGE_IMPORT_CATEGORY_UNKNOWN = "forms.import.report.categoryUnknown";
+    private static final String MESSAGE_IMPORT_WORKGROUP_LOST = "forms.import.report.workgroupLost";
 
     public static final FormJsonService INSTANCE = new FormJsonService( );
 
@@ -248,6 +251,7 @@ public class FormJsonService extends AbstractFormJsonService
         form.setAvailabilityEndDate( null );
         form.setLogo( null );
         form.setIdCategory( categoryOfThisInstance( jsonData.getCategory( ), form.getIdCategory( ), locale, listReport ) );
+        form.setWorkgroup( workgroupOfThisInstance( form.getWorkgroup( ), locale, listReport ) );
         FormHome.create( form );
 
         int newIdForm = form.getId( );
@@ -256,6 +260,34 @@ public class FormJsonService extends AbstractFormJsonService
         FormMessageHome.create( formMessage );
 
         return newIdForm;
+    }
+
+    /**
+     * The workgroup the imported form is given in this instance.
+     *
+     * The workgroup travels as its key. A key this instance does not know restricted the form to a workgroup nobody belongs to here : the form was
+     * hidden from every administrator, the one who imported it included. Such a form is given to all groups instead, and the import says so.
+     *
+     * @param strWorkgroup
+     *            the key of the workgroup the form was in where it was exported from
+     * @param locale
+     *            the administrator's locale
+     * @param listReport
+     *            what the import gathers as it runs
+     * @return the key of the workgroup the imported form is given
+     */
+    private String workgroupOfThisInstance( String strWorkgroup, Locale locale, List<String> listReport )
+    {
+        String strKey = AdminWorkgroupService.normalizeWorkgroupKey( strWorkgroup );
+
+        if ( AdminWorkgroupService.ALL_GROUPS.equals( strKey ) || AdminWorkgroupHome.checkExistWorkgroup( strKey ) )
+        {
+            return strKey;
+        }
+
+        report( listReport, MESSAGE_IMPORT_WORKGROUP_LOST, locale, strKey );
+
+        return AdminWorkgroupService.ALL_GROUPS;
     }
 
     /**
