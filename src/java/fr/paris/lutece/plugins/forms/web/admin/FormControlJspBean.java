@@ -852,8 +852,12 @@ public class FormControlJspBean extends AbstractJspBean
     {
         String strTargetJsp = StringUtils.EMPTY;
         int nIdStep = 0;
+        // the type and the step are those of the list the removal was reached from, kept in session : a session that went straight to the
+        // confirmation, or was renewed in between, holds neither, and the control was removed before the redirection failed on them. The control
+        // itself carries both
+        ControlType controlType = ( _controlType != null ) ? _controlType : ControlType.valueOf( _control.getControlType( ).toUpperCase( Locale.ROOT ) );
 
-        switch( _controlType )
+        switch( controlType )
         {
             case CONDITIONAL:
                 strTargetJsp = FormsConstants.JSP_MANAGE_QUESTIONS;
@@ -869,7 +873,7 @@ public class FormControlJspBean extends AbstractJspBean
                 break;
             case VALIDATION:
                 strTargetJsp = FormsConstants.JSP_MANAGE_QUESTIONS;
-                nIdStep = _step.getId( );
+                nIdStep = ( _step != null ) ? _step.getId( ) : QuestionHome.findByPrimaryKey( _control.getIdControlTarget( ) ).getIdStep( );
                 break;
             default:
                 break;
@@ -880,7 +884,7 @@ public class FormControlJspBean extends AbstractJspBean
 
         if ( _nIdTarget > 0 )
         {
-            url.addParameter( FormsConstants.PARAMETER_CONTROL_TYPE, _controlType.name( ) );
+            url.addParameter( FormsConstants.PARAMETER_CONTROL_TYPE, controlType.name( ) );
             url.addParameter( FormsConstants.PARAMETER_ID_TARGET, _nIdTarget );
         }
 
