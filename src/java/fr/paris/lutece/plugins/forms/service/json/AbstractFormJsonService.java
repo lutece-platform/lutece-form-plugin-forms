@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -77,6 +78,7 @@ import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.Field;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.plugins.forms.util.FormsEntryUtils;
+import fr.paris.lutece.plugins.referencelist.business.ReferenceHome;
 import fr.paris.lutece.plugins.referencelist.business.ReferenceItem;
 import fr.paris.lutece.plugins.referencelist.business.ReferenceItemHome;
 import fr.paris.lutece.portal.service.i18n.I18nService;
@@ -89,6 +91,7 @@ public abstract class AbstractFormJsonService
 {
     /** {0} the title of the question, {1} how many of its answers lost their link */
     protected static final String MESSAGE_IMPORT_REFERENCE_LIST_LOST = "forms.import.report.referenceListLost";
+    protected static final String MESSAGE_IMPORT_REFERENCE_LIST_UNBOUND = "forms.import.report.referenceListUnbound";
     /** {0} the number of conditions and controls left out */
     protected static final String MESSAGE_IMPORT_CONTROLS_LOST = "forms.import.report.controlsLost";
     /** {0} the number of conditions and controls that lost some of their questions */
@@ -374,6 +377,7 @@ public abstract class AbstractFormJsonService
 
             List<Field> fieldList = entry.getFields( );
             int nLinkDropped = 0;
+            boolean bUnbound = unbindForeignReferenceList( fieldList );
 
             for ( Field field : fieldList )
             {
@@ -407,13 +411,21 @@ public abstract class AbstractFormJsonService
                 mapIdFields.put( oldIdField, field.getIdField() );
             }
 
-            if ( nLinkDropped > 0 )
+            if ( bUnbound )
             {
-                // one line for the question, not one per answer : a list of twenty choices would otherwise bury what it says
-                AppLogService.error( "Forms import : the question {} loses the link of {} of its answers to a reference list, this instance holds "
-                        + "no such items. The list has to be bound again for them.", question.getCode( ), nLinkDropped );
-                report( listReport, MESSAGE_IMPORT_REFERENCE_LIST_LOST, locale, question.getTitle( ), nLinkDropped );
+                // the line on the binding says it all : the answers keep their text, and the list has to be bound again for them to follow it
+                AppLogService.error( "Forms import : the question {} was bound to a reference list this instance does not hold, the binding is removed",
+                        question.getCode( ) );
+                report( listReport, MESSAGE_IMPORT_REFERENCE_LIST_UNBOUND, locale, question.getTitle( ) );
             }
+            else
+                if ( nLinkDropped > 0 )
+                {
+                    // one line for the question, not one per answer : a list of twenty choices would otherwise bury what it says
+                    AppLogService.error( "Forms import : the question {} loses the link of {} of its answers to a reference list, this instance holds "
+                            + "no such items. The list has to be bound again for them.", question.getCode( ), nLinkDropped );
+                    report( listReport, MESSAGE_IMPORT_REFERENCE_LIST_LOST, locale, question.getTitle( ), nLinkDropped );
+                }
 
             _formDatabaseService.createQuestion( question );
 
@@ -434,6 +446,43 @@ public abstract class AbstractFormJsonService
         }
     }
 
+
+    /**
+     * Removes the binding of an imported question to a reference list this instance does not hold.
+     *
+     * The binding travels as the identifier the list had where the form was exported from, in the title of the field coded use_ref_list. Kept as
+     * it was, it designated no list here, the question showing a bound list whose choices never change, or another list under the same number,
+     * whose new items were then pushed into the question. It is kept when the list exists here and the items its answers are linked to are its
+     * own, which duplicating a form within its instance always finds.
+     *
+     * @param fieldList
+     *            the fields of the imported question, before they are created
+     * @return true when a binding was removed
+     */
+    private boolean unbindForeignReferenceList( List<Field> fieldList )
+    {
+        Field fieldRefList = fieldList.stream( ).filter( field -> IEntryTypeService.FIELD_USE_REF_LIST.equals( field.getCode( ) ) ).findFirst( )
+                .orElse( null );
+        int nIdList = ( fieldRefList == null ) ? -1 : NumberUtils.toInt( fieldRefList.getTitle( ), -1 );
+
+        if ( nIdList <= 0 )
+        {
+            return false;
+        }
+
+        boolean bListOfThisInstance = ReferenceHome.findByPrimaryKey( nIdList ) != null && fieldList.stream( ).map( Field::getLinkedItem )
+                .filter( Objects::nonNull ).allMatch( item -> isLinkedItemOfThisInstance( item ) && item.getIdreference( ) == nIdList );
+
+        if ( bListOfThisInstance )
+        {
+            return false;
+        }
+
+        fieldRefList.setTitle( String.valueOf( -1 ) );
+        fieldRefList.setValue( String.valueOf( false ) );
+
+        return true;
+    }
 
     /**
      * Whether a reference item carried by an imported form is the one this instance holds under that identifier.
