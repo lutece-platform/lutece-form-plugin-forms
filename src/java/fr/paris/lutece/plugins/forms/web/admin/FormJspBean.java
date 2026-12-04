@@ -471,8 +471,7 @@ public class FormJspBean extends AbstractJspBean
         {
             try
             {
-                String json = FormJsonService.getInstance( ).jsonExportForm( nId );
-                List<String> listReport = FormJsonService.getInstance( ).jsonImportForm( json, getLocale( ) );
+                List<String> listReport = FormJsonService.getInstance( ).jsonCopyForm( nId, getLocale( ) );
                 addInfo( INFO_FORM_COPIED, getLocale( ) );
                 listReport.forEach( this::addWarning );
             }
