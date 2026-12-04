@@ -166,9 +166,36 @@ public class FormJsonService extends AbstractFormJsonService
     /**
      * Import the form from a Json Object.
      * 
-     * @return
+     * @param json
+     *            the exported form
+     * @param locale
+     *            the administrator's locale
+     * @return what the import could not carry over
      */
     public List<String> jsonImportForm( String json, Locale locale ) throws JsonProcessingException
+    {
+        return jsonImportForm( json, locale, false );
+    }
+
+    /**
+     * Copies a form within this instance.
+     *
+     * The copy goes through the export and the import, which empty what an export cannot carry to another instance. The workflow is not one of
+     * them here : the copy is made where the workflow of its source exists, and it used to come out bound to none, with a message speaking of an
+     * import.
+     *
+     * @param nIdForm
+     *            the form to copy
+     * @param locale
+     *            the administrator's locale
+     * @return what the copy could not carry over
+     */
+    public List<String> jsonCopyForm( int nIdForm, Locale locale ) throws JsonProcessingException
+    {
+        return jsonImportForm( jsonExportForm( nIdForm ), locale, true );
+    }
+
+    private List<String> jsonImportForm( String json, Locale locale, boolean bWithinInstance ) throws JsonProcessingException
     {
         FormJsonData jsonData = _objectMapper.readValue( json, FormJsonData.class );
 
@@ -190,7 +217,7 @@ public class FormJsonService extends AbstractFormJsonService
 
         try
         {
-            int newIdForm = importForm( jsonData, locale, listReport );
+            int newIdForm = importForm( jsonData, locale, listReport, bWithinInstance );
 
             importSteps( newIdForm, stepList, groupList, transitionList, questionList, formDisplayList );
             importQuestions( newIdForm, questionList, controlList, controlMappingList, formDisplayList, formExportConfigList, locale, listReport );
@@ -214,7 +241,7 @@ public class FormJsonService extends AbstractFormJsonService
         }
     }
 
-    private int importForm( FormJsonData jsonData, Locale locale, List<String> listReport )
+    private int importForm( FormJsonData jsonData, Locale locale, List<String> listReport, boolean bWithinInstance )
     {
         Form form = jsonData.getForm( );
         FormMessage formMessage = jsonData.getFormMessage( );
@@ -229,7 +256,7 @@ public class FormJsonService extends AbstractFormJsonService
         }
         // these have always been emptied, the import holding nothing that would let it find them again here. What was missing was saying so :
         // whoever imports a form had no way of knowing what was left for them to set
-        if ( form.getIdWorkflow( ) > 0 )
+        if ( form.getIdWorkflow( ) > 0 && !bWithinInstance )
         {
             report( listReport, MESSAGE_IMPORT_WORKFLOW_LOST, locale );
         }
@@ -243,7 +270,10 @@ public class FormJsonService extends AbstractFormJsonService
             report( listReport, MESSAGE_IMPORT_LOGO_LOST, locale );
         }
 
-        form.setIdWorkflow( 0 );
+        if ( !bWithinInstance )
+        {
+            form.setIdWorkflow( 0 );
+        }
         form.setAvailabilityStartDate( null );
         form.setAvailabilityEndDate( null );
         form.setLogo( null );
