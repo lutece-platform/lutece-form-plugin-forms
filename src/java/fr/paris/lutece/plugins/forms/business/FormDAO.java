@@ -60,6 +60,8 @@ public final class FormDAO implements IFormDAO
     private static final String SQL_QUERY_DELETE = "DELETE FROM forms_form WHERE id_form = ? ";
     private static final String SQL_QUERY_UPDATE = "UPDATE forms_form SET id_form = ?, title = ?, description = ?, update_date = ?, availability_start_date = ?, availability_end_date = ?, workgroup = ?, id_workflow = ?, authentification_needed = ?, one_response_by_user = ?, breadcrumb_name = ?, display_summary = ?, return_url = ?, max_number_response = ?, captcha_step_initial = ?, captcha_step_final = ?, captcha_recap = ?, count_responses = ?, label_final_button = ?, unavailable_message = ?, id_logo = ? , id_category = ?, backup_enabled = ?, backup_storage_period = ?, access_to_responses_by_role = ? WHERE id_form = ?";
     private static final String SQL_QUERY_COUNT_NUMBER_OF_RESPONSE = "SELECT count(id_form) FROM forms_response WHERE id_form = ? and from_save = 0";
+    // an update that changes nothing still takes the row lock, on every database : SELECT ... FOR UPDATE is not understood everywhere
+    private static final String SQL_QUERY_LOCK_FORM = "UPDATE forms_form SET max_number_response = max_number_response WHERE id_form = ?";
     private static final String SQL_QUERY_COUNT_NUMBER_RESPONSE_USER = "SELECT count(id_form) FROM forms_response WHERE id_form=? and guid= ? AND from_save = 0 ";
     private static final String SQL_QUERY_SELECT_BY_LISTE_ID_FORM = SQL_QUERY_SELECTALL + " WHERE id_form IN (?";
     private static final String SQL_CLOSE_PARENTHESIS = " ) ";
@@ -267,6 +269,38 @@ public final class FormDAO implements IFormDAO
             }
         }
         return formList;
+    }
+
+    /**
+     * {@inheritDoc }
+     */
+    @Override
+    public int countNumberOfResponseForms( int nIdForm, Plugin plugin )
+    {
+        int nCount = 0;
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_COUNT_NUMBER_OF_RESPONSE, plugin ) )
+        {
+            daoUtil.setInt( 1, nIdForm );
+            daoUtil.executeQuery( );
+            if ( daoUtil.next( ) )
+            {
+                nCount = daoUtil.getInt( 1 );
+            }
+        }
+        return nCount;
+    }
+
+    /**
+     * {@inheritDoc }
+     */
+    @Override
+    public void lockForm( int nIdForm, Plugin plugin )
+    {
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_LOCK_FORM, plugin ) )
+        {
+            daoUtil.setInt( 1, nIdForm );
+            daoUtil.executeUpdate( );
+        }
     }
 
     /**

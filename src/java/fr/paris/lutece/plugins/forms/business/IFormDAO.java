@@ -126,6 +126,27 @@ public interface IFormDAO
     int countNumberOfResponseForms( int nidForm );
 
     /**
+     * Counts the responses of a form on the connection of the plugin, so that the count joins the transaction running on it
+     *
+     * @param nIdForm
+     *            id of form
+     * @param plugin
+     *            the plugin
+     * @return the number of the responses for a form, drafts left out
+     */
+    int countNumberOfResponseForms( int nIdForm, Plugin plugin );
+
+    /**
+     * Locks the row of a form until the transaction running on the connection of the plugin ends
+     *
+     * @param nIdForm
+     *            id of form
+     * @param plugin
+     *            the plugin
+     */
+    void lockForm( int nIdForm, Plugin plugin );
+
+    /**
      * count the number of response by the name of user
      * 
      * @param nIdForm
