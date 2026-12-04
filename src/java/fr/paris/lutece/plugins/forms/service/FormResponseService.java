@@ -35,8 +35,6 @@ package fr.paris.lutece.plugins.forms.service;
 
 import java.util.List;
 
-import fr.paris.lutece.plugins.forms.business.Form;
-import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
@@ -126,17 +124,7 @@ public class FormResponseService
             throw new AppException( "Forms : the removal of the form response " + formResponse.getId( ) + " failed", e );
         }
 
-        // the count of responses held in memory was only ever increased : a form that had reached its maximum kept refusing responses until a
-        // restart. A draft is not counted, so its removal takes nothing back
-        if ( !formResponse.isFromSave( ) )
-        {
-            Form form = FormHome.findByPrimaryKey( formResponse.getFormId( ) );
-
-            if ( form != null )
-            {
-                FormsResponseUtils.decreaseNumberResponse( form );
-            }
-        }
+        // the responses of a form are counted in the database : the removal is seen as soon as it is committed, on every instance
 
         _formService.fireFormResponseEventDelete( formResponse );
     }
