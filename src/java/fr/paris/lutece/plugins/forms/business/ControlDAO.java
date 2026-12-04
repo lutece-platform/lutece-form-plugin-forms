@@ -49,8 +49,11 @@ import fr.paris.lutece.util.sql.DAOUtil;
 public final class ControlDAO implements IControlDAO
 {
     // Constants
-    private static final String SQL_QUERY_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group FROM forms_control fc ";
-    private static final String SQL_QUERY_CONTROLQUESTIONS_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group FROM forms_control fc join forms_control_question fcq on(fcq.id_control = fc.id_control) ";
+    // A control is inherited inactive when one of its questions is disabled (field "disabled" of the entry)
+    private static final String SQL_COLUMN_IS_ACTIVE = "NOT EXISTS ( SELECT 1 FROM forms_control_question fcqa JOIN forms_question fqa ON fqa.id_question = fcqa.id_question"
+            + " JOIN genatt_field gfa ON gfa.id_entry = fqa.id_entry WHERE fcqa.id_control = fc.id_control AND gfa.code = 'disabled' AND gfa.value = 'true' ) AS is_active";
+    private static final String SQL_QUERY_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group, " + SQL_COLUMN_IS_ACTIVE + " FROM forms_control fc ";
+    private static final String SQL_QUERY_CONTROLQUESTIONS_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group, " + SQL_COLUMN_IS_ACTIVE + " FROM forms_control fc join forms_control_question fcq on(fcq.id_control = fc.id_control) ";
 
     private static final String SQL_QUERY_SELECT = SQL_QUERY_SELECTALL + " WHERE fc.id_control = ?";
     private static final String SQL_QUERY_SELECT_BY_QUESTION = SQL_QUERY_CONTROLQUESTIONS_SELECTALL + "WHERE fcq.id_question = ?";
@@ -365,6 +368,7 @@ public final class ControlDAO implements IControlDAO
         control.setControlType( daoUtil.getString( "control_type" ) );
         control.setIdControlTarget( daoUtil.getInt( "id_control_target" ) );
         control.setIdControlGroup(daoUtil.getInt("id_control_group") ); 
+        control.setActive( daoUtil.getBoolean( "is_active" ) );
 
         return control;
     }
