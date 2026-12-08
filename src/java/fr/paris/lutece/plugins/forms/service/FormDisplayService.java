@@ -45,6 +45,7 @@ import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
 import fr.paris.lutece.plugins.forms.business.GroupHome;
 import fr.paris.lutece.plugins.forms.business.QuestionHome;
+import fr.paris.lutece.plugins.forms.business.export.FormExportConfigHome;
 import fr.paris.lutece.util.ReferenceList;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -101,6 +102,9 @@ public class FormDisplayService extends AbstractFormDisplayService
                 {
                     ControlGroupHome.remove( nIdControlGroup );
                 }
+
+                // the export configuration names the question by its identifier : left behind, it shows an empty entry that keeps a position
+                FormExportConfigHome.removeByQuestion( formDisplayToDelete.getFormId( ), formDisplayCompositeId );
 
                 // Delete the Question and its Entry
                 QuestionHome.remove( formDisplayCompositeId );
