@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.forms.service.json;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -42,8 +43,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
+import fr.paris.lutece.plugins.forms.business.FormCategoryHome;
+import fr.paris.lutece.plugins.forms.business.FormCategory;
 import fr.paris.lutece.plugins.forms.business.ControlGroup;
 import fr.paris.lutece.plugins.forms.business.ControlGroupHome;
+
+import org.apache.commons.lang3.StringUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
@@ -85,6 +90,14 @@ import jakarta.transaction.Transactional;
 public class FormJsonService extends AbstractFormJsonService
 {
     private static final String PROPERTY_COPY_FORM_TITLE = "forms.copyForm.title";
+    private static final String MESSAGE_IMPORT_WORKFLOW_LOST = "forms.import.report.workflowLost";
+    private static final String MESSAGE_IMPORT_AVAILABILITY_LOST = "forms.import.report.availabilityLost";
+    private static final String MESSAGE_IMPORT_LOGO_LOST = "forms.import.report.logoLost";
+    /** {0} the name of the category the form was in */
+    private static final String MESSAGE_IMPORT_CATEGORY_LOST = "forms.import.report.categoryLost";
+    private static final String MESSAGE_IMPORT_CATEGORY_UNKNOWN = "forms.import.report.categoryUnknown";
+    /** {0} the number of export columns left out */
+    private static final String MESSAGE_IMPORT_EXPORT_COLUMNS_LEFT_OUT = "forms.import.report.exportColumnsLeftOut";
 
     /**
      * No-arg constructor required by CDI for client-proxy generation. The proxy
@@ -132,7 +145,12 @@ public class FormJsonService extends AbstractFormJsonService
     public String jsonExportForm( int idForm ) throws JsonProcessingException
     {
         FormJsonData jsonData = new FormJsonData( );
-        jsonData.setForm( FormHome.findByPrimaryKey( idForm ) );
+        Form form = FormHome.findByPrimaryKey( idForm );
+        jsonData.setForm( form );
+        // the category travels whole: its number designates another category, or none, in another instance
+        jsonData.setCategory( form.getIdCategory( ) > 0 ? FormCategoryHome.findByPrimaryKey( form.getIdCategory( ) ) : null );
+        // the logo is a file of this instance and is not exported: the flag lets the import say it was left behind
+        jsonData.setLogoDropped( form.getLogo( ) != null );
         jsonData.getForm( ).setLogo( null );
 
         List<Step> stepList = StepHome.getStepsListByForm( idForm );
@@ -166,6 +184,7 @@ public class FormJsonService extends AbstractFormJsonService
         jsonData.setControlList( controlList );
         jsonData.setControlGroupList( controlGroupList );
         jsonData.setControlMappingList( controlMappingList );
+        jsonData.setControlDescriptionList( describeControls( controlList ) );
 
         jsonData.setTransitionList( TransitionHome.getTransitionsListFromForm( idForm ) );
         jsonData.setFormMessage( FormMessageHome.findByForm( idForm ) );
@@ -203,6 +222,24 @@ public class FormJsonService extends AbstractFormJsonService
     @Transactional
     public void jsonImportForm( String json, Locale locale, int nIdSourceForm ) throws JsonProcessingException
     {
+        jsonImportForm( json, nIdSourceForm, new ImportReport( locale ) );
+    }
+
+    /**
+     * Imports a form, reporting what could not be carried
+     *
+     * @param json
+     *            the JSON data of the form
+     * @param nIdSourceForm
+     *            the form copied (its questions' files are kept), or DEFAULT_ID_VALUE for a form imported from a file
+     * @param report
+     *            what the import could not carry
+     * @throws JsonProcessingException
+     *             if the JSON data is invalid
+     */
+    @Transactional
+    public void jsonImportForm( String json, int nIdSourceForm, ImportReport report ) throws JsonProcessingException
+    {
         FormJsonData jsonData = _objectMapper.readValue( json, FormJsonData.class );
 
         List<String> listMissingKeys = jsonData.findMissingKeys( );
@@ -210,10 +247,6 @@ public class FormJsonService extends AbstractFormJsonService
         {
             throw new FormJsonImportException( "Forms : the JSON data of the form lacks the keys " + listMissingKeys );
         }
-        // nothing is written if the file refers to an object that is not in it
-        JsonImportReferences.checkForm( jsonData );
-
-        int newIdForm = importForm( jsonData.getForm( ), jsonData.getFormMessage( ), locale );
 
         List<FormExportConfig> formExportConfigList = jsonData.getFormExportConfigList( );
         List<Step> stepList = jsonData.getStepList( );
@@ -225,8 +258,23 @@ public class FormJsonService extends AbstractFormJsonService
         List<ControlMapping> controlMappingList = jsonData.getControlMappingList( );
         List<ControlGroup> controlGroupList = jsonData.getControlGroupList();
 
+        // a new form holds no question yet: a control or an export column naming a question that is not in the data is left out and reported
+        List<Control> listLeftOut = JsonImportReferences.pruneControls( controlList, controlMappingList, controlGroupList, questionList,
+                formDisplayList, transitionList, Collections.emptySet( ) );
+        int nExportColumnsLeftOut = JsonImportReferences.pruneExportConfigs( formExportConfigList, questionList );
+        // nothing is written if the data is inconsistent in itself
+        JsonImportReferences.checkReferences( stepList, groupList, transitionList, questionList, formDisplayList, controlList, controlMappingList,
+                controlGroupList, formExportConfigList, Collections.emptySet( ) );
+
+        int newIdForm = importForm( jsonData, report );
+        reportControlsLeftOut( listLeftOut, jsonData.getControlDescriptionList( ), questionList, groupList, formDisplayList, report );
+        if ( nExportColumnsLeftOut > 0 )
+        {
+            report.add( MESSAGE_IMPORT_EXPORT_COLUMNS_LEFT_OUT, nExportColumnsLeftOut );
+        }
+
         importSteps( newIdForm, stepList, groupList, transitionList, questionList, formDisplayList );
-        importQuestions( newIdForm, questionList, controlList, controlMappingList, formDisplayList, formExportConfigList, nIdSourceForm );
+        importQuestions( newIdForm, questionList, controlList, controlMappingList, formDisplayList, formExportConfigList, nIdSourceForm, report );
         importGroups( groupList, formDisplayList );
         importFormDisplay( newIdForm, formDisplayList, controlList );
         importTransitions( transitionList, controlList );
@@ -234,20 +282,38 @@ public class FormJsonService extends AbstractFormJsonService
         importFormExportConfig( newIdForm, formExportConfigList );
     }
 
-    private int importForm( Form form, FormMessage formMessage, Locale locale )
+    private int importForm( FormJsonData jsonData, ImportReport report )
     {
+        Form form = jsonData.getForm( );
+        FormMessage formMessage = jsonData.getFormMessage( );
         Object [ ] tabFormTitleCopy = {
                 form.getTitle( ),
         };
-        String strTitleCopyForm = I18nService.getLocalizedString( PROPERTY_COPY_FORM_TITLE, tabFormTitleCopy, locale );
+        String strTitleCopyForm = I18nService.getLocalizedString( PROPERTY_COPY_FORM_TITLE, tabFormTitleCopy, report.getLocale( ) );
         if ( strTitleCopyForm != null )
         {
             form.setTitle( strTitleCopyForm );
         }
+
+        // what the new form does not take over is said, so that the administrator sets it again before opening the form
+        if ( form.getIdWorkflow( ) > 0 )
+        {
+            report.add( MESSAGE_IMPORT_WORKFLOW_LOST );
+        }
+        if ( form.getAvailabilityStartDate( ) != null || form.getAvailabilityEndDate( ) != null )
+        {
+            report.add( MESSAGE_IMPORT_AVAILABILITY_LOST );
+        }
+        if ( jsonData.isLogoDropped( ) )
+        {
+            report.add( MESSAGE_IMPORT_LOGO_LOST );
+        }
+
         form.setIdWorkflow( 0 );
         form.setAvailabilityStartDate( null );
         form.setAvailabilityEndDate( null );
         form.setLogo( null );
+        form.setIdCategory( categoryOfThisInstance( jsonData.getCategory( ), form.getIdCategory( ), report ) );
         FormHome.create( form );
 
         int newIdForm = form.getId( );
@@ -256,6 +322,51 @@ public class FormJsonService extends AbstractFormJsonService
         FormMessageHome.create( formMessage );
 
         return newIdForm;
+    }
+
+    /**
+     * The identifier, in this instance, of the category the imported form was in. A code is not unique: the exported category is kept when it still
+     * bears its code here, which is the case of a copy; otherwise the first category bearing that code stands for it. None bears it, and the form is
+     * imported without a category rather than into one chosen by accident.
+     *
+     * @param category
+     *            the category the exported form was in, null when it was in none or when the export predates the category field
+     * @param nIdCategoryExported
+     *            the category identifier the exported form carries
+     * @param report
+     *            what the import could not carry
+     * @return the identifier of the category here, 0 for none
+     */
+    private static int categoryOfThisInstance( FormCategory category, int nIdCategoryExported, ImportReport report )
+    {
+        if ( category == null )
+        {
+            if ( nIdCategoryExported > 0 )
+            {
+                report.add( MESSAGE_IMPORT_CATEGORY_UNKNOWN );
+            }
+
+            return 0;
+        }
+
+        FormCategory categorySameId = FormCategoryHome.findByPrimaryKey( category.getId( ) );
+
+        if ( categorySameId != null && StringUtils.equals( categorySameId.getCode( ), category.getCode( ) ) )
+        {
+            return categorySameId.getId( );
+        }
+
+        for ( FormCategory categoryHere : FormCategoryHome.getFormCategoryList( ) )
+        {
+            if ( StringUtils.equals( categoryHere.getCode( ), category.getCode( ) ) )
+            {
+                return categoryHere.getId( );
+            }
+        }
+
+        report.add( MESSAGE_IMPORT_CATEGORY_LOST, category.getName( ) );
+
+        return 0;
     }
 
     private void importFormExportConfig( int newIdForm, List<FormExportConfig> formExportConfigList )

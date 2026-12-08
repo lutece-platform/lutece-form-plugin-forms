@@ -54,6 +54,7 @@ public class StepJsonData
     private List<Control> _controlList;
     private List<ControlGroup> _controlGroupList;
     private List<ControlMapping> _controlMappingList;
+    private List<ControlDescription> _controlDescriptionList = new ArrayList<>( );
 
     /**
      * @return the step
@@ -172,6 +173,23 @@ public class StepJsonData
     public void setControlMappingList( List<ControlMapping> controlMappingList )
     {
         _controlMappingList = new ArrayList<>( controlMappingList );
+    }
+
+    /**
+     * @return the descriptions of the conditions, with the titles they had in the exported form; empty for an export made before they were written
+     */
+    public List<ControlDescription> getControlDescriptionList( )
+    {
+        return new ArrayList<>( _controlDescriptionList );
+    }
+
+    /**
+     * @param controlDescriptionList
+     *            the descriptions of the conditions
+     */
+    public void setControlDescriptionList( List<ControlDescription> controlDescriptionList )
+    {
+        _controlDescriptionList = ( controlDescriptionList == null ) ? new ArrayList<>( ) : new ArrayList<>( controlDescriptionList );
     }
 
     /**

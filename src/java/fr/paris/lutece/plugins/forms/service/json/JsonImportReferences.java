@@ -33,8 +33,10 @@
  */
 package fr.paris.lutece.plugins.forms.service.json;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.ToIntFunction;
@@ -80,7 +82,7 @@ final class JsonImportReferences
     {
         checkReferences( Collections.singletonList( data.getStep( ) ), data.getGroupList( ), Collections.emptyList( ), data.getQuestionList( ),
                 data.getFormDisplayList( ), data.getControlList( ), data.getControlMappingList( ), data.getControlGroupList( ),
-                Collections.emptyList( ) );
+                Collections.emptyList( ), Collections.emptySet( ) );
     }
 
     /**
@@ -94,12 +96,104 @@ final class JsonImportReferences
     static void checkForm( FormJsonData data )
     {
         checkReferences( data.getStepList( ), data.getGroupList( ), data.getTransitionList( ), data.getQuestionList( ), data.getFormDisplayList( ),
-                data.getControlList( ), data.getControlMappingList( ), data.getControlGroupList( ), data.getFormExportConfigList( ) );
+                data.getControlList( ), data.getControlMappingList( ), data.getControlGroupList( ), data.getFormExportConfigList( ), Collections.emptySet( ) );
     }
 
-    private static void checkReferences( List<Step> listSteps, List<Group> listGroups, List<Transition> listTransitions, List<Question> listQuestions,
+    /**
+     * Leaves out the controls that would point at an object that is not imported: a question that is neither in the data nor in the form imported
+     * into, a target or a group of controls that is not in the data. The import then goes through, and the caller reports what was left out.
+     *
+     * @param listControls
+     *            the controls, the ones left out are removed from it
+     * @param listMappings
+     *            the control mappings, those of the controls left out are removed from it
+     * @param listControlGroups
+     *            the groups of controls, those no control uses any more are removed from it
+     * @param listQuestions
+     *            the questions of the data
+     * @param listDisplays
+     *            the displays of the data
+     * @param listTransitions
+     *            the transitions of the data
+     * @param setQuestionsOfForm
+     *            the questions already in the form imported into, which a condition copied within its form may keep
+     * @return the controls left out
+     */
+    static List<Control> pruneControls( List<Control> listControls, List<ControlMapping> listMappings, List<ControlGroup> listControlGroups,
+            List<Question> listQuestions, List<FormDisplay> listDisplays, List<Transition> listTransitions, Set<Integer> setQuestionsOfForm )
+    {
+        Set<Integer> setQuestions = ids( orEmpty( listQuestions ), Question::getId );
+        Set<Integer> setDisplays = ids( orEmpty( listDisplays ), FormDisplay::getId );
+        Set<Integer> setTransitions = ids( orEmpty( listTransitions ), Transition::getId );
+        Set<Integer> setControlGroups = ids( orEmpty( listControlGroups ), ControlGroup::getId );
+        Set<Integer> setKnownQuestions = new HashSet<>( setQuestions );
+        setKnownQuestions.addAll( orEmpty( setQuestionsOfForm ) );
+
+        List<Control> listLeftOut = new ArrayList<>( );
+
+        for ( Control control : listControls )
+        {
+            boolean bKept = targetsOf( control, setQuestions, setDisplays, setTransitions ).contains( control.getIdControlTarget( ) )
+                    && setKnownQuestions.containsAll( orEmpty( control.getListIdQuestion( ) ) )
+                    && ( control.getIdControlGroup( ) == 0 || setControlGroups.contains( control.getIdControlGroup( ) ) )
+                    && orEmpty( listMappings ).stream( ).filter( mapping -> mapping.getIdControl( ) == control.getId( ) )
+                            .allMatch( mapping -> setKnownQuestions.contains( mapping.getIdQuestion( ) ) );
+
+            if ( !bKept )
+            {
+                listLeftOut.add( control );
+            }
+        }
+
+        Set<Integer> setLeftOut = ids( listLeftOut, Control::getId );
+        listControls.removeIf( control -> setLeftOut.contains( control.getId( ) ) );
+
+        if ( listMappings != null )
+        {
+            listMappings.removeIf( mapping -> setLeftOut.contains( mapping.getIdControl( ) ) );
+        }
+
+        if ( listControlGroups != null )
+        {
+            Set<Integer> setGroupsUsed = listControls.stream( ).map( Control::getIdControlGroup ).collect( Collectors.toSet( ) );
+            listControlGroups.removeIf( group -> !setGroupsUsed.contains( group.getId( ) ) );
+        }
+
+        return listLeftOut;
+    }
+
+    /**
+     * Leaves out the export columns of a question that is not imported
+     *
+     * @param listExportConfigs
+     *            the export columns, the ones left out are removed from it
+     * @param listQuestions
+     *            the questions of the data
+     * @return the number of columns left out
+     */
+    static int pruneExportConfigs( List<FormExportConfig> listExportConfigs, List<Question> listQuestions )
+    {
+        if ( listExportConfigs == null )
+        {
+            return 0;
+        }
+
+        Set<Integer> setQuestions = ids( orEmpty( listQuestions ), Question::getId );
+        int nSize = listExportConfigs.size( );
+        listExportConfigs.removeIf( config -> {
+            int nIdQuestion = NumberUtils.toInt( config.getField( ), -1 );
+            return nIdQuestion != -1 && !setQuestions.contains( nIdQuestion );
+        } );
+
+        return nSize - listExportConfigs.size( );
+    }
+
+    /**
+     * Checks the references of the data, once the controls and export columns that point outside it are left out
+     */
+    static void checkReferences( List<Step> listSteps, List<Group> listGroups, List<Transition> listTransitions, List<Question> listQuestions,
             List<FormDisplay> listDisplays, List<Control> listControls, List<ControlMapping> listMappings, List<ControlGroup> listControlGroups,
-            List<FormExportConfig> listExportConfigs )
+            List<FormExportConfig> listExportConfigs, Set<Integer> setQuestionsOfForm )
     {
         listGroups = orEmpty( listGroups );
         listTransitions = orEmpty( listTransitions );
@@ -117,6 +211,9 @@ final class JsonImportReferences
         Set<Integer> setDisplays = ids( listDisplays, FormDisplay::getId );
         Set<Integer> setControls = ids( listControls, Control::getId );
         Set<Integer> setControlGroups = ids( listControlGroups, ControlGroup::getId );
+        // a condition copied within its form may keep a question of another step of that form
+        Set<Integer> setKnownQuestions = new HashSet<>( setQuestions );
+        setKnownQuestions.addAll( orEmpty( setQuestionsOfForm ) );
 
         for ( Group group : listGroups )
         {
@@ -164,7 +261,7 @@ final class JsonImportReferences
 
             for ( Integer nIdQuestion : orEmpty( control.getListIdQuestion( ) ) )
             {
-                require( setQuestions, nIdQuestion, "question of a control" );
+                require( setKnownQuestions, nIdQuestion, "question of a control" );
             }
 
             if ( control.getIdControlGroup( ) != 0 )
@@ -176,7 +273,7 @@ final class JsonImportReferences
         for ( ControlMapping mapping : listMappings )
         {
             require( setControls, mapping.getIdControl( ), "control of a mapping" );
-            require( setQuestions, mapping.getIdQuestion( ), "question of a mapping" );
+            require( setKnownQuestions, mapping.getIdQuestion( ), "question of a mapping" );
         }
 
         for ( FormExportConfig config : listExportConfigs )

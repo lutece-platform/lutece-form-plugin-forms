@@ -54,6 +54,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
+import fr.paris.lutece.plugins.forms.service.json.ImportReport;
 import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.util.ReferenceItem;
 import jakarta.servlet.http.HttpServletResponse;
@@ -510,8 +511,10 @@ public class FormJspBean extends AbstractJspBean
             try
             {
                 String json = _formJsonService.jsonExportForm( nId );
-                _formJsonService.jsonImportForm( json, getLocale( ), nId );
+                ImportReport report = new ImportReport( getLocale( ) );
+                _formJsonService.jsonImportForm( json, nId, report );
                 addInfo( INFO_FORM_COPIED, getLocale( ) );
+                report.getMessages( ).forEach( this::addWarning );
             }
             catch( JsonProcessingException | FormJsonImportException e )
             {
@@ -1055,8 +1058,10 @@ public class FormJspBean extends AbstractJspBean
         MultipartItem fileItem = multipartRequest.getFile( PARAMETER_JSON_FILE );
         try
         {
-            _formJsonService.jsonImportForm( new String( fileItem.get( ), StandardCharsets.UTF_8 ), getLocale( ) );
+            ImportReport report = new ImportReport( getLocale( ) );
+            _formJsonService.jsonImportForm( new String( fileItem.get( ), StandardCharsets.UTF_8 ), FormsConstants.DEFAULT_ID_VALUE, report );
             addInfo( INFO_FORM_CREATED, getLocale( ) );
+            report.getMessages( ).forEach( this::addWarning );
         }
         catch( JsonProcessingException | FormJsonImportException e )
         {

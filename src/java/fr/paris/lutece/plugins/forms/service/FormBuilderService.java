@@ -45,6 +45,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import fr.paris.lutece.plugins.forms.service.json.ImportReport;
 import fr.paris.lutece.plugins.forms.util.FormsEntryUtils;
 import fr.paris.lutece.plugins.forms.business.CompositeDisplayType;
 import fr.paris.lutece.plugins.forms.business.Control;
@@ -509,12 +510,30 @@ public class FormBuilderService
     @Transactional
     public void duplicateStep( int nIdForm, int nIdStep, Locale locale ) throws FormBuilderException
     {
+        duplicateStep( nIdForm, nIdStep, new ImportReport( locale ) );
+    }
+
+    /**
+     * Duplicates a step in its form, reporting what the copy could not carry
+     *
+     * @param nIdForm
+     *            the form
+     * @param nIdStep
+     *            the step
+     * @param report
+     *            what the copy could not carry
+     * @throws FormBuilderException
+     *             if the step is not a step of this form, or cannot be exported
+     */
+    @Transactional
+    public void duplicateStep( int nIdForm, int nIdStep, ImportReport report ) throws FormBuilderException
+    {
         getStepOfForm( nIdForm, nIdStep );
         try
         {
             StepJsonData stepData = _formJsonService.readStepJson( _formJsonService.jsonExportStep( nIdForm, nIdStep ) );
             stepData.getStep( ).setInitial( false );
-            _formJsonService.jsonImportStep( nIdForm, stepData, locale );
+            _formJsonService.jsonImportStep( nIdForm, stepData, report );
         }
         catch( JsonProcessingException e )
         {
@@ -550,6 +569,29 @@ public class FormBuilderService
     @Transactional
     public int importStep( int nIdForm, String strStepJson, int nIdTemplate, int nIdStepAfter, Locale locale ) throws FormBuilderException
     {
+        return importStep( nIdForm, strStepJson, nIdTemplate, nIdStepAfter, new ImportReport( locale ) );
+    }
+
+    /**
+     * Imports a step, reporting what the import could not carry
+     *
+     * @param nIdForm
+     *            the form
+     * @param strStepJson
+     *            the JSON of the step, or blank to use a template
+     * @param nIdTemplate
+     *            the template, when no JSON is given
+     * @param nIdStepAfter
+     *            the step the imported one follows, 0 for none
+     * @param report
+     *            what the import could not carry
+     * @return the identifier of the imported step
+     * @throws FormBuilderException
+     *             if the step cannot be read or imported
+     */
+    @Transactional
+    public int importStep( int nIdForm, String strStepJson, int nIdTemplate, int nIdStepAfter, ImportReport report ) throws FormBuilderException
+    {
         if ( nIdStepAfter > 0 )
         {
             getStepOfForm( nIdForm, nIdStepAfter );
@@ -580,7 +622,7 @@ public class FormBuilderService
         stepData.getStep( ).setInitial( StepHome.getInitialStep( nIdForm ) == null );
         try
         {
-            _formJsonService.jsonImportStep( nIdForm, stepData, locale );
+            _formJsonService.jsonImportStep( nIdForm, stepData, report );
             int nIdStepImported = stepData.getStep( ).getId( );
 
             if ( nIdStepAfter > 0 )

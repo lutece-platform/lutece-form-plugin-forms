@@ -33,7 +33,9 @@
  */
 package fr.paris.lutece.plugins.forms.service.json;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -166,6 +168,132 @@ public class FormJsonServiceStepImportTest extends LuteceTestCase
             listDisplay.forEach( display -> FormDisplayHome.remove( display.getId( ) ) );
             listQuestion.forEach( question -> QuestionHome.remove( question.getId( ) ) );
             listIdEntry.forEach( EntryHome::remove );
+        }
+    }
+
+    /**
+     * A step copied within its form keeps a condition that depends on a question of another step of the form, and nothing is reported
+     *
+     * @throws Exception
+     *             if the step cannot be exported
+     */
+    @Test
+    public void testCopyWithinFormKeepsConditionOnAnotherStep( ) throws Exception
+    {
+        Step step1 = createStep( "Step 1", true );
+        Step step2 = createStep( "Step 2", false );
+        List<Integer> listIdEntry = new ArrayList<>( );
+        List<Question> listQuestion = new ArrayList<>( );
+        List<FormDisplay> listDisplay = new ArrayList<>( );
+        List<Control> listControl = new ArrayList<>( );
+        try
+        {
+            Question q1 = createQuestion( step1, listIdEntry, listQuestion );
+            Question d = createQuestion( step2, listIdEntry, listQuestion );
+            createDisplay( step1, q1, listDisplay );
+            FormDisplay displayD = createDisplay( step2, d, listDisplay );
+            createControl( ControlType.CONDITIONAL, displayD.getId( ), q1, listControl );
+
+            ImportReport report = new ImportReport( Locale.ENGLISH );
+            _formJsonService.jsonImportStep( _form.getId( ), _formJsonService.jsonExportStep( _form.getId( ), step2.getId( ) ), report );
+
+            assertEquals( List.of( ), report.getMessages( ) );
+            List<Control> listCopied = conditionsOfStepCopies( _form.getId( ), Set.of( step1.getId( ), step2.getId( ) ) );
+            assertEquals( 1, listCopied.size( ) );
+            assertEquals( Set.of( q1.getId( ) ), listCopied.get( 0 ).getListIdQuestion( ) );
+        }
+        finally
+        {
+            removeCopies( _form.getId( ), Set.of( step1.getId( ), step2.getId( ) ) );
+            listControl.forEach( control -> ControlHome.remove( control.getId( ) ) );
+            listDisplay.forEach( display -> FormDisplayHome.remove( display.getId( ) ) );
+            listQuestion.forEach( question -> QuestionHome.remove( question.getId( ) ) );
+            listIdEntry.forEach( EntryHome::remove );
+        }
+    }
+
+    /**
+     * A step imported into another form goes through without the condition that depends on a question of a step left behind, and the report names
+     * that condition with the titles of the form it came from
+     *
+     * @throws Exception
+     *             if the step cannot be exported
+     */
+    @Test
+    public void testImportIntoAnotherFormReportsConditionLeftOut( ) throws Exception
+    {
+        Form formOther = new Form( );
+        formOther.setTitle( "FormJsonServiceStepImportTest other" );
+        formOther.setBreadcrumbName( "forms.horizontalBreadcrumb" );
+        FormHome.create( formOther );
+        Step step1 = createStep( "Step 1", true );
+        Step step2 = createStep( "Step 2", false );
+        List<Integer> listIdEntry = new ArrayList<>( );
+        List<Question> listQuestion = new ArrayList<>( );
+        List<FormDisplay> listDisplay = new ArrayList<>( );
+        List<Control> listControl = new ArrayList<>( );
+        try
+        {
+            Question q1 = createQuestion( step1, listIdEntry, listQuestion );
+            Question d = createQuestion( step2, listIdEntry, listQuestion );
+            createDisplay( step1, q1, listDisplay );
+            FormDisplay displayD = createDisplay( step2, d, listDisplay );
+            createControl( ControlType.CONDITIONAL, displayD.getId( ), q1, listControl );
+
+            ImportReport report = new ImportReport( Locale.ENGLISH );
+            _formJsonService.jsonImportStep( formOther.getId( ), _formJsonService.jsonExportStep( _form.getId( ), step2.getId( ) ), report );
+
+            assertEquals( 1, StepHome.getStepsListByForm( formOther.getId( ) ).size( ) );
+            assertEquals( List.of( ), conditionsOfStepCopies( formOther.getId( ), Set.of( ) ) );
+            assertEquals( 1, report.getMessages( ).size( ) );
+            String strMessage = report.getMessages( ).get( 0 );
+            assertTrue( strMessage.contains( d.getTitle( ) ), strMessage );
+            assertTrue( strMessage.contains( q1.getTitle( ) ), strMessage );
+        }
+        finally
+        {
+            removeCopies( formOther.getId( ), Set.of( ) );
+            StepHome.getStepsListByForm( formOther.getId( ) ).forEach( step -> StepHome.remove( step.getId( ) ) );
+            FormHome.remove( formOther.getId( ) );
+            listControl.forEach( control -> ControlHome.remove( control.getId( ) ) );
+            listDisplay.forEach( display -> FormDisplayHome.remove( display.getId( ) ) );
+            listQuestion.forEach( question -> QuestionHome.remove( question.getId( ) ) );
+            listIdEntry.forEach( EntryHome::remove );
+        }
+    }
+
+    /**
+     * The conditions of the displays of the steps of a form that are not in the given steps, those created by an import
+     */
+    private static List<Control> conditionsOfStepCopies( int nIdForm, Set<Integer> setIdStepOriginal )
+    {
+        List<Control> listControl = new ArrayList<>( );
+        for ( FormDisplay display : FormDisplayHome.getFormDisplayByForm( nIdForm ) )
+        {
+            if ( !setIdStepOriginal.contains( display.getStepId( ) ) )
+            {
+                listControl.addAll( ControlHome.getControlByControlTargetAndType( display.getId( ), ControlType.CONDITIONAL ) );
+            }
+        }
+        return listControl;
+    }
+
+    /**
+     * Removes what an import created in a form: the conditions, displays and questions of the steps that are not in the given steps
+     */
+    private static void removeCopies( int nIdForm, Set<Integer> setIdStepOriginal )
+    {
+        for ( FormDisplay display : FormDisplayHome.getFormDisplayByForm( nIdForm ) )
+        {
+            if ( !setIdStepOriginal.contains( display.getStepId( ) ) )
+            {
+                ControlHome.removeByControlTarget( display.getId( ), ControlType.CONDITIONAL );
+                if ( CompositeDisplayType.QUESTION.getLabel( ).equals( display.getCompositeType( ) ) )
+                {
+                    QuestionHome.remove( display.getCompositeId( ) );
+                }
+                FormDisplayHome.remove( display.getId( ) );
+            }
         }
     }
 

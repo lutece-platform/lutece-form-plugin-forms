@@ -720,6 +720,8 @@ export default class FormBuilder {
         } else if (!silent && result.message) {
             this.toast(result.message, 'success');
         }
+        // what an import or a copy could not carry stays on screen until closed: it lists what has to be set again
+        (Array.isArray(result.warnings) ? result.warnings : []).forEach(warning => this.toast(warning, 'warning', true));
         return result;
     }
 
@@ -870,8 +872,9 @@ export default class FormBuilder {
      * Shows a Tabler toast.
      * @param {string} message
      * @param {string} type - danger, warning, success or info
+     * @param {boolean} persistent - stays until closed
      */
-    toast(message, type) {
+    toast(message, type, persistent) {
         if (!message) {
             return;
         }
@@ -896,10 +899,14 @@ export default class FormBuilder {
         container.append(toast);
         toast.addEventListener('hidden.bs.toast', () => toast.remove());
         if (window.bootstrap) {
-            window.bootstrap.Toast.getOrCreateInstance(toast, { delay: 4000 }).show();
+            window.bootstrap.Toast.getOrCreateInstance(toast, { delay: 4000, autohide: !persistent }).show();
         } else {
             toast.classList.add('show');
-            window.setTimeout(() => toast.remove(), 4000);
+            if (persistent) {
+                close.addEventListener('click', () => toast.remove());
+            } else {
+                window.setTimeout(() => toast.remove(), 4000);
+            }
         }
     }
 }
