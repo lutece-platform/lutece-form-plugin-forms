@@ -84,3 +84,137 @@ CREATE INDEX index_fgroup_id_step ON forms_group ( id_step );
 -- changeset forms:update_db_forms-4.0.2-4.1.0.sql-group-id-step-index-postgreSQL dbms:postgresql,hsqldb
 -- comment PostgreSQL and HSQLDB (database() does not exist there): index on forms_group.id_step, skipped where it already exists
 CREATE INDEX IF NOT EXISTS index_fgroup_id_step ON forms_group ( id_step );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-1
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- comment Workflow rows of responses that no longer exist, left by the removal of a form (it cleaned its current workflow only): rows written by a task for such a history go first, then the rows keyed by the response, then the history and the resource; each changeset runs only where its tables exist
+-- precondition-table-exists table:workflow_assignment_history
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_assignment_history WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-2
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_resource_user_history
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_resource_user_history WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-3
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_comment_value
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_comment_value WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-4
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:task_alert
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM task_alert WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-5
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_assign_user_information
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_assign_user_information WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-6
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_change_state_information
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_change_state_information WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-7
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_choose_state_information
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_choose_state_information WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-8
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_complete_response
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_complete_response WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-9
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_complete_response_history
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_complete_response_history WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-10
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_complete_response_value
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_complete_response_value WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-11
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_forms_editresponse_history
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_forms_editresponse_history WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-12
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_notify_gru_history
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_notify_gru_history WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-13
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_resubmit_response
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_resubmit_response WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-14
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_resubmit_response_history
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_resubmit_response_history WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-15
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_resubmit_response_value
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_resubmit_response_value WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-16
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_unittree_information
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_unittree_information WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-17
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_upload_files
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_upload_files WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-18
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_task_upload_history
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_task_upload_history WHERE id_history IN ( SELECT h.id_history FROM workflow_resource_history h WHERE h.resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = h.id_resource ) );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-19
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:unittree_unit_assignment
+DELETE FROM unittree_unit_assignment WHERE resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = unittree_unit_assignment.id_resource );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-20
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:userassignment_resource_user
+DELETE FROM userassignment_resource_user WHERE resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = userassignment_resource_user.id_resource );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-21
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_resource_workgroup
+DELETE FROM workflow_resource_workgroup WHERE resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = workflow_resource_workgroup.id_resource );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-22
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_resource_history
+DELETE FROM workflow_resource_history WHERE resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = workflow_resource_history.id_resource );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-workflow-orphans-23
+-- preconditions onFail:MARK_RAN onError:MARK_RAN
+-- precondition-table-exists table:workflow_resource_workflow
+DELETE FROM workflow_resource_workflow WHERE resource_type = 'FORMS_FORM_RESPONSE' AND NOT EXISTS ( SELECT 1 FROM forms_response r WHERE r.id_response = workflow_resource_workflow.id_resource );
