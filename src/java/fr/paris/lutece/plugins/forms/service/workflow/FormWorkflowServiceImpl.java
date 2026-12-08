@@ -43,9 +43,18 @@ import fr.paris.lutece.plugins.forms.business.FormResponse;
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.workflowcore.business.action.Action;
 import fr.paris.lutece.plugins.workflowcore.business.state.State;
+import fr.paris.lutece.plugins.workflowcore.business.workflow.Workflow;
+import fr.paris.lutece.plugins.workflowcore.business.workflow.WorkflowFilter;
+import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistoryService;
+import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceWorkflowService;
+import fr.paris.lutece.plugins.workflowcore.service.resource.ResourceHistoryService;
+import fr.paris.lutece.plugins.workflowcore.service.resource.ResourceWorkflowService;
+import fr.paris.lutece.plugins.workflowcore.service.workflow.IWorkflowService;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.workflow.WorkflowService;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.literal.NamedLiteral;
+import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
 
 /**
@@ -56,6 +65,7 @@ import jakarta.inject.Inject;
 public class FormWorkflowServiceImpl implements IFormWorkflowService
 {
     public static final String BEAN_NAME = "forms.formWorkflowService";
+    private static final int REMOVAL_CHUNK_SIZE = 1000;
 
     @Inject
     private WorkflowService _workflowService;
@@ -87,6 +97,46 @@ public class FormWorkflowServiceImpl implements IFormWorkflowService
                     (User) adminUser );
 
             _workflowService.doRemoveWorkFlowResourceByListId( listIdResources, FormResponse.RESOURCE_TYPE, nIdWorkflow );
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void removeResourcesOfResponses( int nIdForm, List<Integer> listIdFormResponse )
+    {
+        if ( !_workflowService.isAvailable( ) || listIdFormResponse.isEmpty( ) )
+        {
+            return;
+        }
+
+        // looked up here only : forms runs without the workflow plugin, and the services of the core list the enabled workflows only, while the
+        // former workflow of a form may be disabled
+        IWorkflowService workflowCoreService = CDI.current( ).select( IWorkflowService.class,
+                NamedLiteral.of( fr.paris.lutece.plugins.workflowcore.service.workflow.WorkflowService.BEAN_SERVICE ) ).get( );
+        IResourceWorkflowService resourceWorkflowService = CDI.current( ).select( IResourceWorkflowService.class,
+                NamedLiteral.of( ResourceWorkflowService.BEAN_SERVICE ) ).get( );
+        IResourceHistoryService resourceHistoryService = CDI.current( ).select( IResourceHistoryService.class,
+                NamedLiteral.of( ResourceHistoryService.BEAN_SERVICE ) ).get( );
+
+        for ( Workflow workflow : workflowCoreService.getListWorkflowsByFilter( new WorkflowFilter( ) ) )
+        {
+            // by chunks : some databases limit the number of parameters of a query
+            for ( int nStart = 0; nStart < listIdFormResponse.size( ); nStart += REMOVAL_CHUNK_SIZE )
+            {
+                List<Integer> listChunk = new ArrayList<>(
+                        listIdFormResponse.subList( nStart, Math.min( nStart + REMOVAL_CHUNK_SIZE, listIdFormResponse.size( ) ) ) );
+
+                // the removal loads every task of the workflow and visits each history : it only runs on a workflow that holds some of these
+                // responses, either as a resource or through a history left after the resource went
+                if ( !resourceWorkflowService.getListIdStateByListId( listChunk, workflow.getId( ), FormResponse.RESOURCE_TYPE, nIdForm ).isEmpty( )
+                        || !resourceHistoryService.getListHistoryIdByListIdResourceId( listChunk, FormResponse.RESOURCE_TYPE, workflow.getId( ) )
+                                .isEmpty( ) )
+                {
+                    _workflowService.doRemoveWorkFlowResourceByListId( listChunk, FormResponse.RESOURCE_TYPE, workflow.getId( ) );
+                }
+            }
         }
     }
 

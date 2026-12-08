@@ -552,7 +552,6 @@ public class FormService
         FormExportConfigHome.removeByForm( nIdForm );
 
         Form form = FormHome.findByPrimaryKey( nIdForm );
-        int nIdWorkflow = form.getIdWorkflow( );
         if ( form.getLogo( ) != null )
         {
             FileHome.remove( form.getLogo( ).getIdFile( ) );
@@ -561,7 +560,9 @@ public class FormService
         FormsListPortletHome.removeForm( nIdForm );
         FormHome.remove( nIdForm );
 
-        _formWorkflowService.removeResources( nIdWorkflow, nIdForm, adminUser );
+        // in every workflow, not only the current one of the form and its states this administrator can see : a response keeps its resources in
+        // the workflow it went through
+        _formWorkflowService.removeResourcesOfResponses( nIdForm, listFormResponse.stream( ).map( FormResponse::getId ).collect( Collectors.toList( ) ) );
 
         for ( FormResponse formResponse : listFormResponse )
         {

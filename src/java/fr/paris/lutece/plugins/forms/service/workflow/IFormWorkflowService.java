@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.forms.service.workflow;
 
+import java.util.List;
+
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
 import fr.paris.lutece.api.user.User;
@@ -67,6 +69,17 @@ public interface IFormWorkflowService
      *            the user performing the remove action
      */
     void removeResources( int nIdWorkflow, int nIdForm, AdminUser adminUser );
+
+    /**
+     * Removes the workflow resources of form responses in every workflow, enabled or not : a form whose workflow was changed keeps the resources of its
+     * responses in the former one, and the resources are removed whatever the states the administrator is allowed to see
+     *
+     * @param nIdForm
+     *            the identifier of the form the responses belong to
+     * @param listIdFormResponse
+     *            the identifiers of the form responses
+     */
+    void removeResourcesOfResponses( int nIdForm, List<Integer> listIdFormResponse );
 
     /**
      * Tells whether an action is one of the actions the current workflow of the form of a response offers on it to a user. A response keeps its
