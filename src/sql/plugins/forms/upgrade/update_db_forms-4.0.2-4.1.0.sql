@@ -74,3 +74,13 @@ UPDATE forms_group SET iteration_remove_label = REPLACE(REPLACE(REPLACE(REPLACE(
 UPDATE forms_control SET error_message = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(error_message, '&#39;', ''''), '&#x27;', ''''), '&#34;', '"'), '&quot;', '"'), '&#96;', '`'), '&#61;', '='), '&#64;', '@'), '&#43;', '+'), '&lt;', '<'), '&gt;', '>'), '&amp;', '&') WHERE error_message LIKE '%&%;%';
 UPDATE forms_message SET label_end_message_button = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(label_end_message_button, '&#39;', ''''), '&#x27;', ''''), '&#34;', '"'), '&quot;', '"'), '&#96;', '`'), '&#61;', '='), '&#64;', '@'), '&#43;', '+'), '&lt;', '<'), '&gt;', '>'), '&amp;', '&') WHERE label_end_message_button LIKE '%&%;%';
 UPDATE forms_category SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, '&#39;', ''''), '&#x27;', ''''), '&#34;', '"'), '&quot;', '"'), '&#96;', '`'), '&#61;', '='), '&#64;', '@'), '&#43;', '+'), '&lt;', '<'), '&gt;', '>'), '&amp;', '&') WHERE name LIKE '%&%;%';
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-group-id-step-index dbms:mariadb,mysql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment Index on forms_group.id_step: index_fg_id_step was declared on forms_question, so forms_group had none. A site upgraded from v7 may already have it
+-- precondition-sql-check expectedResult:0 SELECT COUNT(1) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA=database() AND TABLE_NAME='forms_group' AND INDEX_NAME='index_fgroup_id_step';
+CREATE INDEX index_fgroup_id_step ON forms_group ( id_step );
+
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-group-id-step-index-postgreSQL dbms:postgresql,hsqldb
+-- comment PostgreSQL and HSQLDB (database() does not exist there): index on forms_group.id_step, skipped where it already exists
+CREATE INDEX IF NOT EXISTS index_fgroup_id_step ON forms_group ( id_step );
