@@ -36,6 +36,7 @@ package fr.paris.lutece.plugins.forms.util;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import fr.paris.lutece.plugins.forms.service.FormsPlugin;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
@@ -50,6 +51,7 @@ import fr.paris.lutece.util.ReferenceList;
  */
 public final class FormsEntryUtils
 {
+    private static final String QUESTION_CODE_PREFIX = "question_";
 
     /**
      * FormsEntryUtils private constructor. DO not call
@@ -232,5 +234,28 @@ public final class FormsEntryUtils
         }
 
         return listResponses.get( 0 ).getResponseValue( );
+    }
+
+    /**
+     * Gives a technical code not used yet in a form : question_ followed by the entry identifier, with a suffix when that code is already taken
+     *
+     * @param nIdEntry
+     *            the identifier of the entry of the question
+     * @param setQuestionCodes
+     *            the codes already used in the form, the code returned is added to it
+     * @return an available question code
+     */
+    public static String generateAvailableQuestionCode( int nIdEntry, Set<String> setQuestionCodes )
+    {
+        String strBaseCode = QUESTION_CODE_PREFIX + nIdEntry;
+        String strCode = strBaseCode;
+        int nSuffix = 1;
+
+        while ( !setQuestionCodes.add( strCode ) )
+        {
+            strCode = strBaseCode + "_" + nSuffix++;
+        }
+
+        return strCode;
     }
 }

@@ -92,7 +92,6 @@ public abstract class AbstractFormJsonService
     private EntryServiceManager _entryServiceManager;
 
     private static final String PROPERTY_COPY_STEP_TITLE = "forms.copyStep.title";
-    private static final String QUESTION_CODE_PREFIX = "question_";
 
     protected final IFormDatabaseService _formDatabaseService;
     protected ObjectMapper _objectMapper;
@@ -455,15 +454,7 @@ public abstract class AbstractFormJsonService
      */
     private String generateAvailableQuestionCode( int nIdEntry, Set<String> setQuestionCodes )
     {
-        String strBaseCode = QUESTION_CODE_PREFIX + nIdEntry;
-        String strCode = strBaseCode;
-        int nSuffix = 1;
-
-        while ( !setQuestionCodes.add( strCode ) )
-        {
-            strCode = strBaseCode + "_" + nSuffix++;
-        }
-        return strCode;
+        return FormsEntryUtils.generateAvailableQuestionCode( nIdEntry, setQuestionCodes );
     }
 
     protected void importGroups( List<Group> groupList, List<FormDisplay> formDisplayList )

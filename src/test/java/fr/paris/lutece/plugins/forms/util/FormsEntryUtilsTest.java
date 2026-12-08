@@ -160,4 +160,17 @@ public class FormsEntryUtilsTest extends LuteceTestCase {
             }
         }
     }
+
+    /**
+     * The code of a copy is question_ followed by the entry identifier, with a suffix when that code is already taken in the form
+     */
+    @Test
+    public void testGenerateAvailableQuestionCode( )
+    {
+        java.util.Set<String> setCodes = new java.util.HashSet<>( List.of( "question_7", "question_7_1", "question_8" ) );
+
+        assertEquals( "question_9", FormsEntryUtils.generateAvailableQuestionCode( 9, setCodes ) );
+        assertEquals( "question_7_2", FormsEntryUtils.generateAvailableQuestionCode( 7, setCodes ) );
+        org.junit.jupiter.api.Assertions.assertTrue( setCodes.contains( "question_7_2" ), "the code given is reserved" );
+    }
 }

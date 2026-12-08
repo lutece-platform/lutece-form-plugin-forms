@@ -62,6 +62,9 @@ import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.plugins.forms.business.Transition;
 import fr.paris.lutece.plugins.forms.business.TransitionHome;
 import fr.paris.lutece.plugins.forms.service.json.FormJsonService;
+import fr.paris.lutece.plugins.genericattributes.business.Entry;
+import fr.paris.lutece.plugins.genericattributes.business.EntryHome;
+import fr.paris.lutece.plugins.genericattributes.business.EntryType;
 import fr.paris.lutece.test.LuteceTestCase;
 import jakarta.inject.Inject;
 
@@ -394,6 +397,64 @@ public class FormBuilderServiceTest extends LuteceTestCase
             ControlHome.remove( control.getId( ) );
             QuestionHome.remove( source.getCompositeId( ) );
             QuestionHome.remove( conditioned.getCompositeId( ) );
+        }
+    }
+
+    /**
+     * The copy of a question never takes a code already used in its form, even question_ followed by its own entry identifier
+     *
+     * @throws FormBuilderException
+     *             if the duplication is refused
+     */
+    @Test
+    public void testDuplicateQuestionGetsAFreeCode( ) throws FormBuilderException
+    {
+        Entry entry = new Entry( );
+        EntryType entryType = new EntryType( );
+        entryType.setIdType( 6 );
+        entry.setEntryType( entryType );
+        entry.setResourceType( Form.RESOURCE_TYPE );
+        entry.setIdResource( _form.getId( ) );
+        entry.setTitle( "source" );
+        EntryHome.create( entry );
+        FormDisplay source = createQuestionDisplay( _step1, 0, "source" );
+        Question questionSource = QuestionHome.findByPrimaryKey( source.getCompositeId( ) );
+        questionSource.setIdEntry( entry.getIdEntry( ) );
+        QuestionHome.update( questionSource );
+
+        // the codes a copy would be given by its entry identifier are already used, as after an import keeping the codes of another instance
+        List<FormDisplay> listOccupying = new ArrayList<>( );
+        for ( int nOffset = 1; nOffset <= 3; nOffset++ )
+        {
+            FormDisplay occupying = createQuestionDisplay( _step1, 0, "occupying" );
+            Question question = QuestionHome.findByPrimaryKey( occupying.getCompositeId( ) );
+            question.setCode( "question_" + ( entry.getIdEntry( ) + nOffset ) );
+            QuestionHome.update( question );
+            listOccupying.add( occupying );
+        }
+
+        int nIdCopy = -1;
+        try
+        {
+            nIdCopy = _formBuilderService.duplicateQuestion( _form.getId( ), source.getId( ), Locale.ENGLISH );
+            Question questionCopy = QuestionHome.findByPrimaryKey( FormDisplayHome.findByPrimaryKey( nIdCopy ).getCompositeId( ) );
+
+            List<String> listCodes = QuestionHome.getListQuestionByIdForm( _form.getId( ) ).stream( ).map( Question::getCode )
+                    .collect( Collectors.toList( ) );
+            assertEquals( listCodes.size( ), Set.copyOf( listCodes ).size( ), "codes of the form: " + listCodes );
+            assertEquals( questionCopy.getCode( ), EntryHome.findByPrimaryKey( questionCopy.getIdEntry( ) ).getCode( ) );
+        }
+        finally
+        {
+            if ( nIdCopy > 0 )
+            {
+                QuestionHome.remove( FormDisplayHome.findByPrimaryKey( nIdCopy ).getCompositeId( ) );
+            }
+            QuestionHome.remove( source.getCompositeId( ) );
+            for ( FormDisplay occupying : listOccupying )
+            {
+                QuestionHome.remove( occupying.getCompositeId( ) );
+            }
         }
     }
 

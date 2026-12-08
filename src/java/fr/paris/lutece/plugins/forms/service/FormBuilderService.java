@@ -38,12 +38,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import fr.paris.lutece.plugins.forms.util.FormsEntryUtils;
 import fr.paris.lutece.plugins.forms.business.CompositeDisplayType;
 import fr.paris.lutece.plugins.forms.business.Control;
 import fr.paris.lutece.plugins.forms.business.ControlHome;
@@ -89,7 +91,6 @@ public class FormBuilderService
     public static final String ERROR_STEP_NOT_IMPORTED = "forms.error.step.not.imported";
 
     private static final String PROPERTY_COPY_PREFIX = "forms.form_builder.copyOfPrefix";
-    private static final String CODE_PREFIX_QUESTION = "question_";
 
     @Inject
     private FormDisplayService _formDisplayService;
@@ -329,7 +330,10 @@ public class FormBuilderService
 
             Entry entryCopy = _formDatabaseService.copyEntry( question.getEntry( ) );
             entryCopy.setTitle( strCopyPrefix + entryCopy.getTitle( ) );
-            entryCopy.setCode( CODE_PREFIX_QUESTION + entryCopy.getIdEntry( ) );
+            // question_<entry id> may already be taken : a form imported from another instance keeps the codes of its source
+            Set<String> setQuestionCodes = _formDatabaseService.getListQuestionByForm( nIdForm ).stream( ).map( Question::getCode )
+                    .collect( Collectors.toSet( ) );
+            entryCopy.setCode( FormsEntryUtils.generateAvailableQuestionCode( entryCopy.getIdEntry( ), setQuestionCodes ) );
             _formDatabaseService.updateEntry( entryCopy );
 
             questionCopy.setEntry( entryCopy );
