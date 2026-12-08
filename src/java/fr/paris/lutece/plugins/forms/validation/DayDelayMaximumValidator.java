@@ -45,7 +45,7 @@ public class DayDelayMaximumValidator extends AbstractDayDistanceValidator
     private static final String TEMPLATE_JAVASCRIPT = "/skin/plugins/forms/validators/day_delay_maximum_javascript.html";
 
     /**
-     * Constructor of the AbstractValidator
+     * Constructor of the DayDelayMaximumValidator
      *
      * @param strValidatorName
      *         The validator bean name

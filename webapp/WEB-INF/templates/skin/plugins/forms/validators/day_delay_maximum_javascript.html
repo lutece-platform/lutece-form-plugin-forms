@@ -1,22 +1,4 @@
-function parseDay( value )
-{
-	if ( value === undefined || value === null )
-	{
-		return null;
-	}
-	const strValue = String( value ).trim( );
-	let match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec( strValue );
-	if ( match )
-	{
-		return new Date( match[1], match[2] - 1, match[3] ).getTime( );
-	}
-	match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec( strValue );
-	if ( match )
-	{
-		return new Date( match[3], match[2] - 1, match[1] ).getTime( );
-	}
-	return null;
-}
+<#include "/skin/plugins/forms/validators/parse_day_function.html" />
 
 const nDays = parseInt( controlValue, 10 );
 const listValues = Array.isArray( inputValue ) ? inputValue : [ inputValue ];
