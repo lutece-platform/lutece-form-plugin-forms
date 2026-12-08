@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.forms.web.builder;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * JSON answer of the form builder operations: the outcome, the refreshed fragments and the security token to send with the next operation
  */
@@ -49,6 +52,7 @@ public class FormBuilderResult
     private int _nIdDisplay;
     private int _nMaxIdDisplay;
     private String _strToken;
+    private List<String> _listWarnings = new ArrayList<>( );
 
     /**
      * Returns the outcome of the operation
@@ -216,5 +220,26 @@ public class FormBuilderResult
     public void setToken( String strToken )
     {
         _strToken = strToken;
+    }
+
+    /**
+     * Returns what the operation could not carry, for an import or a copy, shown to the administrator until closed
+     *
+     * @return the warnings
+     */
+    public List<String> getWarnings( )
+    {
+        return new ArrayList<>( _listWarnings );
+    }
+
+    /**
+     * Sets what the operation could not carry
+     *
+     * @param listWarnings
+     *            the warnings
+     */
+    public void setWarnings( List<String> listWarnings )
+    {
+        _listWarnings = ( listWarnings == null ) ? new ArrayList<>( ) : new ArrayList<>( listWarnings );
     }
 }

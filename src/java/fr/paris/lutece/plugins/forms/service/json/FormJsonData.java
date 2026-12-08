@@ -40,6 +40,7 @@ import fr.paris.lutece.plugins.forms.business.Control;
 import fr.paris.lutece.plugins.forms.business.ControlGroup;
 import fr.paris.lutece.plugins.forms.business.ControlMapping;
 import fr.paris.lutece.plugins.forms.business.Form;
+import fr.paris.lutece.plugins.forms.business.FormCategory;
 import fr.paris.lutece.plugins.forms.business.FormDisplay;
 import fr.paris.lutece.plugins.forms.business.FormMessage;
 import fr.paris.lutece.plugins.forms.business.Group;
@@ -62,6 +63,9 @@ public class FormJsonData
     private List<ControlGroup> _controlGroupList;
     private List<ControlMapping> _controlMappingList;
     private List<FormExportConfig> _formExportConfigList;
+    private List<ControlDescription> _controlDescriptionList = new ArrayList<>( );
+    private FormCategory _category;
+    private boolean _bLogoDropped;
 
     /**
      * @return the form
@@ -248,6 +252,57 @@ public class FormJsonData
     public void setFormExportConfigList( List<FormExportConfig> formExportConfigList )
     {
         _formExportConfigList = new ArrayList<>( formExportConfigList );
+    }
+
+    /**
+     * @return the descriptions of the conditions, with the titles they had in the exported form; empty for an export made before they were written
+     */
+    public List<ControlDescription> getControlDescriptionList( )
+    {
+        return new ArrayList<>( _controlDescriptionList );
+    }
+
+    /**
+     * @param controlDescriptionList
+     *            the descriptions of the conditions
+     */
+    public void setControlDescriptionList( List<ControlDescription> controlDescriptionList )
+    {
+        _controlDescriptionList = ( controlDescriptionList == null ) ? new ArrayList<>( ) : new ArrayList<>( controlDescriptionList );
+    }
+
+    /**
+     * @return the category the exported form was in, null when it was in none or when the export predates this field
+     */
+    public FormCategory getCategory( )
+    {
+        return _category;
+    }
+
+    /**
+     * @param category
+     *            the category the exported form was in
+     */
+    public void setCategory( FormCategory category )
+    {
+        _category = category;
+    }
+
+    /**
+     * @return true when the exported form had a logo: the logo is a file of its instance and is not exported
+     */
+    public boolean isLogoDropped( )
+    {
+        return _bLogoDropped;
+    }
+
+    /**
+     * @param bLogoDropped
+     *            true when the exported form had a logo
+     */
+    public void setLogoDropped( boolean bLogoDropped )
+    {
+        _bLogoDropped = bLogoDropped;
     }
 
     /**

@@ -80,6 +80,7 @@ import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.Field;
 import fr.paris.lutece.plugins.genericattributes.business.IMapProvider;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.DerivedEntryTypeService;
+import fr.paris.lutece.plugins.referencelist.business.ReferenceItem;
 import fr.paris.lutece.plugins.referencelist.business.ReferenceItemHome;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import jakarta.enterprise.inject.spi.CDI;
@@ -92,6 +93,18 @@ public abstract class AbstractFormJsonService
     private EntryServiceManager _entryServiceManager;
 
     private static final String PROPERTY_COPY_STEP_TITLE = "forms.copyStep.title";
+    /** {0} what the condition applies to, {1} the condition as it was in the exported form */
+    protected static final String MESSAGE_IMPORT_CONDITION_LEFT_OUT = "forms.import.report.conditionLeftOut";
+    /** {0} what the condition applies to */
+    protected static final String MESSAGE_IMPORT_CONDITION_LEFT_OUT_UNDESCRIBED = "forms.import.report.conditionLeftOutUndescribed";
+    /** {0} the title of the question, {1} how many of its answers lost their link */
+    protected static final String MESSAGE_IMPORT_REFERENCE_LIST_LOST = "forms.import.report.referenceListLost";
+    /** {0} the title of the question */
+    protected static final String MESSAGE_IMPORT_FILE_LOST = "forms.import.report.fileLost";
+    private static final String MESSAGE_TARGET_QUESTION = "forms.import.report.target.question";
+    private static final String MESSAGE_TARGET_GROUP = "forms.import.report.target.group";
+    private static final String MESSAGE_TARGET_TRANSITION = "forms.import.report.target.transition";
+    private static final String MESSAGE_OPERATOR_PREFIX = "forms.import.report.operator.";
 
     protected final IFormDatabaseService _formDatabaseService;
     protected ObjectMapper _objectMapper;
@@ -166,6 +179,19 @@ public abstract class AbstractFormJsonService
         Set<Integer> setIdQuestion = questionList.stream( ).map( Question::getId ).collect( Collectors.toSet( ) );
         Set<Integer> setIdDisplay = formDisplayList.stream( ).map( FormDisplay::getId ).collect( Collectors.toSet( ) );
         controlList.removeIf( control -> !isControlTargetInStep( control, setIdQuestion, setIdDisplay ) );
+        // a condition of a display of the step may depend on questions of other steps only: it is exported too, so that a copy within the form keeps
+        // it, and an import elsewhere reports it instead of losing it without a word
+        Set<Integer> setIdControl = controlList.stream( ).map( Control::getId ).collect( Collectors.toSet( ) );
+        for ( FormDisplay formDisplay : formDisplayList )
+        {
+            for ( Control control : _formDatabaseService.getConditionalControlsByTarget( formDisplay.getId( ) ) )
+            {
+                if ( setIdControl.add( control.getId( ) ) )
+                {
+                    controlList.add( control );
+                }
+            }
+        }
 
         List<ControlMapping> controlMappingList = new ArrayList<>( );
         for ( Control control : controlList )
@@ -182,8 +208,176 @@ public abstract class AbstractFormJsonService
         jsonData.setControlMappingList( controlMappingList );
 
         jsonData.setFormDisplayList( formDisplayList );
+        jsonData.setControlDescriptionList( describeControls( controlList ) );
 
         return jsonData;
+    }
+
+    /**
+     * Describes controls with the titles and labels of this form, for an import that would have to leave them out
+     *
+     * @param controlList
+     *            the exported controls
+     * @return their descriptions
+     */
+    protected List<ControlDescription> describeControls( List<Control> controlList )
+    {
+        List<ControlDescription> listDescriptions = new ArrayList<>( );
+
+        for ( Control control : controlList )
+        {
+            ControlDescription description = new ControlDescription( );
+            description.setIdControl( control.getId( ) );
+            description.setValidatorName( control.getValidatorName( ) );
+
+            List<String> listTitles = new ArrayList<>( );
+            String strValue = control.getValue( );
+
+            for ( Integer nIdQuestion : control.getListIdQuestion( ) == null ? Collections.<Integer> emptySet( ) : control.getListIdQuestion( ) )
+            {
+                Question question = _formDatabaseService.findQuestionByPrimaryKey( nIdQuestion );
+
+                if ( question != null )
+                {
+                    listTitles.add( question.getTitle( ) );
+                    strValue = labelOfAnswer( question, strValue );
+                }
+            }
+
+            description.setQuestionTitles( listTitles );
+            description.setValue( strValue );
+
+            if ( control.getIdControlGroup( ) > 0 )
+            {
+                ControlGroupHome.findByPrimaryKey( control.getIdControlGroup( ) ).map( ControlGroup::getLogicalOperator )
+                        .ifPresent( operator -> description.setLogicalOperator( operator.getLabel( ) ) );
+            }
+
+            listDescriptions.add( description );
+        }
+
+        return listDescriptions;
+    }
+
+    /**
+     * The title of the answer a control value designates, when the value is the identifier of an answer of the question
+     *
+     * @param question
+     *            the question checked
+     * @param strValue
+     *            the value of the control
+     * @return the title of the answer, or the value itself
+     */
+    private static String labelOfAnswer( Question question, String strValue )
+    {
+        if ( question.getEntry( ) == null || question.getEntry( ).getFields( ) == null || !NumberUtils.isDigits( strValue ) )
+        {
+            return strValue;
+        }
+
+        int nIdField = NumberUtils.toInt( strValue );
+
+        return question.getEntry( ).getFields( ).stream( ).filter( field -> field.getIdField( ) == nIdField ).map( Field::getTitle ).findFirst( )
+                .orElse( strValue );
+    }
+
+    /**
+     * Reports the controls an import left out, with the condition as it was in the exported form
+     *
+     * @param listLeftOut
+     *            the controls left out
+     * @param listDescriptions
+     *            the descriptions written by the export
+     * @param questionList
+     *            the questions of the data, for the title of what a condition applies to
+     * @param groupList
+     *            the groups of the data
+     * @param formDisplayList
+     *            the displays of the data
+     * @param report
+     *            the report
+     */
+    protected void reportControlsLeftOut( List<Control> listLeftOut, List<ControlDescription> listDescriptions, List<Question> questionList,
+            List<Group> groupList, List<FormDisplay> formDisplayList, ImportReport report )
+    {
+        for ( Control control : listLeftOut )
+        {
+            String strTarget = targetOf( control, questionList, groupList, formDisplayList, report.getLocale( ) );
+            ControlDescription description = listDescriptions.stream( ).filter( d -> d.getIdControl( ) == control.getId( ) ).findFirst( ).orElse( null );
+
+            if ( description == null || description.getQuestionTitles( ).isEmpty( ) )
+            {
+                report.add( MESSAGE_IMPORT_CONDITION_LEFT_OUT_UNDESCRIBED, strTarget );
+                continue;
+            }
+
+            report.add( MESSAGE_IMPORT_CONDITION_LEFT_OUT, strTarget, describe( description, report.getLocale( ) ) );
+        }
+    }
+
+    /**
+     * Writes a condition in the language of the administrator: the questions it checks, the rule and the value expected
+     */
+    private String describe( ControlDescription description, Locale locale )
+    {
+        StringBuilder sbCondition = new StringBuilder( );
+        sbCondition.append( description.getQuestionTitles( ).stream( ).map( strTitle -> "\u00ab " + strTitle + " \u00bb" ).collect( Collectors.joining( ", " ) ) );
+
+        IValidator validator = _entryServiceManager.getValidator( description.getValidatorName( ) );
+        String strRule = validator != null ? I18nService.getLocalizedString( validator.getValidatorDisplayName( ), locale ) : description.getValidatorName( );
+        sbCondition.append( " : " ).append( StringUtils.defaultString( strRule ) );
+
+        if ( StringUtils.isNotEmpty( description.getValue( ) ) )
+        {
+            sbCondition.append( " \u00ab " ).append( description.getValue( ) ).append( " \u00bb" );
+        }
+
+        if ( description.getLogicalOperator( ) != null )
+        {
+            sbCondition.append( " (" ).append( I18nService.getLocalizedString( MESSAGE_OPERATOR_PREFIX + description.getLogicalOperator( ), locale ) )
+                    .append( ")" );
+        }
+
+        return sbCondition.toString( );
+    }
+
+    /**
+     * What a control applies to, in words: the question or the group it shows, the question it validates, or a transition
+     */
+    private static String targetOf( Control control, List<Question> questionList, List<Group> groupList, List<FormDisplay> formDisplayList,
+            Locale locale )
+    {
+        if ( ControlType.VALIDATION.getLabel( ).equals( control.getControlType( ) ) )
+        {
+            return titleOfQuestion( questionList, control.getIdControlTarget( ), locale );
+        }
+
+        if ( ControlType.CONDITIONAL.getLabel( ).equals( control.getControlType( ) ) )
+        {
+            FormDisplay display = formDisplayList.stream( ).filter( fd -> fd.getId( ) == control.getIdControlTarget( ) ).findFirst( ).orElse( null );
+
+            if ( display != null && CompositeDisplayType.GROUP.getLabel( ).equals( display.getCompositeType( ) ) )
+            {
+                String strTitle = groupList.stream( ).filter( group -> group.getId( ) == display.getCompositeId( ) ).map( Group::getTitle ).findFirst( )
+                        .orElse( "" );
+                return I18nService.getLocalizedString( MESSAGE_TARGET_GROUP, new Object [ ] {
+                        strTitle
+                }, locale );
+            }
+
+            return titleOfQuestion( questionList, display != null ? display.getCompositeId( ) : -1, locale );
+        }
+
+        return I18nService.getLocalizedString( MESSAGE_TARGET_TRANSITION, locale );
+    }
+
+    private static String titleOfQuestion( List<Question> questionList, int nIdQuestion, Locale locale )
+    {
+        String strTitle = questionList.stream( ).filter( question -> question.getId( ) == nIdQuestion ).map( Question::getTitle ).findFirst( ).orElse( "" );
+
+        return I18nService.getLocalizedString( MESSAGE_TARGET_QUESTION, new Object [ ] {
+                strTitle
+        }, locale );
     }
 
     /**
@@ -246,9 +440,27 @@ public abstract class AbstractFormJsonService
     @Transactional
     public void jsonImportStep( int idForm, String json, Locale locale ) throws JsonProcessingException
     {
+        jsonImportStep( idForm, json, new ImportReport( locale ) );
+    }
+
+    /**
+     * Import the step from a Json Object, reporting what could not be carried
+     *
+     * @param idForm
+     *            the form imported into
+     * @param json
+     *            the JSON of the step
+     * @param report
+     *            what the import could not carry
+     * @throws JsonProcessingException
+     *             if the JSON is not a valid step export
+     */
+    @Transactional
+    public void jsonImportStep( int idForm, String json, ImportReport report ) throws JsonProcessingException
+    {
         StepJsonData jsonData = _objectMapper.readValue( json, StepJsonData.class );
 
-        jsonImportStep( idForm, jsonData, locale );
+        jsonImportStep( idForm, jsonData, report );
     }
 
     /**
@@ -260,13 +472,30 @@ public abstract class AbstractFormJsonService
     @Transactional
     public void jsonImportStep( int idForm, StepJsonData jsonData, Locale locale )
     {
+        jsonImportStep( idForm, jsonData, new ImportReport( locale ) );
+    }
+
+    /**
+     * Import the step from its JSON data, reporting what could not be carried
+     *
+     * @param idForm
+     *            the form imported into
+     * @param jsonData
+     *            the data of the step
+     * @param report
+     *            what the import could not carry
+     * @throws FormJsonImportException
+     *             if the JSON data lacks a key or is inconsistent
+     */
+    @Transactional
+    public void jsonImportStep( int idForm, StepJsonData jsonData, ImportReport report )
+    {
+        Locale locale = report.getLocale( );
         List<String> listMissingKeys = jsonData.findMissingKeys( );
         if ( !listMissingKeys.isEmpty( ) )
         {
             throw new FormJsonImportException( "Forms : the JSON data of the step lacks the keys " + listMissingKeys );
         }
-        // nothing is written if the file refers to an object of another form
-        JsonImportReferences.checkStep( jsonData );
 
         Step step = jsonData.getStep( );
         List<Group> groupList = jsonData.getGroupList( );
@@ -275,6 +504,16 @@ public abstract class AbstractFormJsonService
         List<ControlMapping> controlMappingList = jsonData.getControlMappingList( );
         List<ControlGroup> controlGroupList = jsonData.getControlGroupList( );
         List<FormDisplay> formDisplayList = jsonData.getFormDisplayList( );
+
+        // a condition may depend on a question of another step: copied within its form it keeps it, imported elsewhere it is left out and reported
+        Set<Integer> setQuestionsOfForm = _formDatabaseService.getListQuestionByForm( idForm ).stream( ).map( Question::getId )
+                .collect( Collectors.toSet( ) );
+        List<Control> listLeftOut = JsonImportReferences.pruneControls( controlList, controlMappingList, controlGroupList, questionList,
+                formDisplayList, Collections.emptyList( ), setQuestionsOfForm );
+        // nothing is written if the data is inconsistent in itself
+        JsonImportReferences.checkReferences( Collections.singletonList( step ), groupList, Collections.emptyList( ), questionList, formDisplayList,
+                controlList, controlMappingList, controlGroupList, Collections.emptyList( ), setQuestionsOfForm );
+        reportControlsLeftOut( listLeftOut, jsonData.getControlDescriptionList( ), questionList, groupList, formDisplayList, report );
 
         Object [ ] tabSTepTitleCopy = {
                 step.getTitle( ),
@@ -292,7 +531,7 @@ public abstract class AbstractFormJsonService
 
         importSteps( idForm, Collections.singletonList( step ), groupList, null, questionList, formDisplayList );
         // a step is copied or imported in its own form: the files of the questions of this form may be kept
-        importQuestions( idForm, questionList, controlList, controlMappingList, formDisplayList, null, idForm );
+        importQuestions( idForm, questionList, controlList, controlMappingList, formDisplayList, null, idForm, report );
         importGroups( groupList, formDisplayList );
         importFormDisplay( idForm, formDisplayList, controlList );
         importControls( controlList, controlMappingList, controlGroupList );
@@ -349,6 +588,32 @@ public abstract class AbstractFormJsonService
     protected void importQuestions( int newIdForm, List<Question> questionList, List<Control> controlList, List<ControlMapping> controlMappingList,
             List<FormDisplay> formDisplayList, List<FormExportConfig> formExportConfigList, int nIdSourceForm )
     {
+        importQuestions( newIdForm, questionList, controlList, controlMappingList, formDisplayList, formExportConfigList, nIdSourceForm, null );
+    }
+
+    /**
+     * Imports the questions, reporting what could not be carried
+     *
+     * @param newIdForm
+     *            the id of the form the questions are imported in
+     * @param questionList
+     *            the questions
+     * @param controlList
+     *            the controls
+     * @param controlMappingList
+     *            the control mappings
+     * @param formDisplayList
+     *            the displays
+     * @param formExportConfigList
+     *            the export configurations, or null
+     * @param nIdSourceForm
+     *            the form whose files the imported questions may keep (the form copied), or DEFAULT_ID_VALUE for none
+     * @param report
+     *            what the import could not carry, or null
+     */
+    protected void importQuestions( int newIdForm, List<Question> questionList, List<Control> controlList, List<ControlMapping> controlMappingList,
+            List<FormDisplay> formDisplayList, List<FormExportConfig> formExportConfigList, int nIdSourceForm, ImportReport report )
+    {
 
         Map<Integer, Integer> mapIdFields = new HashMap<>( );
 
@@ -374,6 +639,7 @@ public abstract class AbstractFormJsonService
             synchronizeQuestionCode( question, entry, setQuestionCodes );
 
             List<Field> fieldList = entry.getFields( );
+            int nLinkDropped = 0;
             for ( Field field : fieldList )
             {
                 int oldIdField = field.getIdField();
@@ -381,12 +647,28 @@ public abstract class AbstractFormJsonService
                 if ( !isImportableFileKey( field, nIdSourceForm ) )
                 {
                     AppLogService.info( "Forms JSON import: the file of the question {} is not imported (not a file of the form copied)", question.getCode( ) );
+                    if ( report != null && StringUtils.isNotEmpty( field.getValue( ) ) )
+                    {
+                        report.add( MESSAGE_IMPORT_FILE_LOST, question.getTitle( ) );
+                    }
                     continue;
+                }
+
+                // the link travels as the identifier the item had where the form was exported: elsewhere that number designates another item, or none
+                if ( field.getLinkedItem( ) != null && !isLinkedItemOfThisInstance( field.getLinkedItem( ) ) )
+                {
+                    field.setLinkedItem( null );
+                    nLinkDropped++;
                 }
 
                 field.setParentEntry( entry );
                 _formDatabaseService.createField( field );
                 mapIdFields.put( oldIdField, field.getIdField() );
+            }
+
+            if ( nLinkDropped > 0 && report != null )
+            {
+                report.add( MESSAGE_IMPORT_REFERENCE_LIST_LOST, question.getTitle( ), nLinkDropped );
             }
 
             _formDatabaseService.createQuestion( question );
@@ -410,6 +692,22 @@ public abstract class AbstractFormJsonService
      * @param entry the imported question entry
      * @param setQuestionCodes the codes already used in the target form
      */
+    /**
+     * Whether a reference item carried by an imported form is the one this instance holds under that identifier: same identifier, code and name.
+     * Importing into the instance the form came from, which is what a copy does, finds the very item exported.
+     *
+     * @param itemExported
+     *            the item as the exported form carries it
+     * @return true when this instance holds that same item
+     */
+    private static boolean isLinkedItemOfThisInstance( ReferenceItem itemExported )
+    {
+        ReferenceItem itemHere = ReferenceItemHome.findByPrimaryKey( itemExported.getId( ) );
+
+        return itemHere != null && StringUtils.equals( itemHere.getCode( ), itemExported.getCode( ) )
+                && StringUtils.equals( itemHere.getName( ), itemExported.getName( ) );
+    }
+
     /**
      * Tells whether a field of an imported question may be created: the downloadable file of a question is a key of the file store, kept only if
      * a question of the form copied already holds it (copy of a step or a form); a key coming from a file would designate any file of the store
@@ -579,7 +877,8 @@ public abstract class AbstractFormJsonService
 
             for ( Integer oldId : oldSetId )
             {
-                newSetId.add( mapIdQuestions.get( oldId ) );
+                // a question that is not imported is a question of the form imported into, which a condition copied within its form keeps
+                newSetId.add( mapIdQuestions.getOrDefault( oldId, oldId ) );
             }
             control.setListIdQuestion( newSetId );
 
@@ -599,7 +898,7 @@ public abstract class AbstractFormJsonService
         }
         for ( ControlMapping controlMapping : controlMappingList )
         {
-            controlMapping.setIdQuestion( mapIdQuestions.get( controlMapping.getIdQuestion( ) ) );
+            controlMapping.setIdQuestion( mapIdQuestions.getOrDefault( controlMapping.getIdQuestion( ), controlMapping.getIdQuestion( ) ) );
         }
     }
 

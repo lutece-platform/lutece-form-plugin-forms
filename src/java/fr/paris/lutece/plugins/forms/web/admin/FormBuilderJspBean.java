@@ -45,6 +45,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import fr.paris.lutece.plugins.forms.service.json.ImportReport;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.FormLayout;
@@ -312,7 +313,9 @@ public class FormBuilderJspBean extends AbstractJspBean
         }
         if ( OPERATION_DUPLICATE_STEP.equals( strOperation ) )
         {
-            _formBuilderService.duplicateStep( nIdForm, nIdStepTarget, locale );
+            ImportReport report = new ImportReport( locale );
+            _formBuilderService.duplicateStep( nIdForm, nIdStepTarget, report );
+            result.setWarnings( report.getMessages( ) );
             return MESSAGE_STEP_DUPLICATED;
         }
         if ( OPERATION_REMOVE_STEP.equals( strOperation ) )
@@ -322,9 +325,11 @@ public class FormBuilderJspBean extends AbstractJspBean
         }
         if ( OPERATION_IMPORT_STEP.equals( strOperation ) )
         {
+            ImportReport report = new ImportReport( locale );
             result.setIdStep( _formBuilderService.importStep( nIdForm, decodeBase64( request.getParameter( PARAMETER_STEP_JSON ) ),
                     NumberUtils.toInt( request.getParameter( PARAMETER_ID_TEMPLATE ), FormsConstants.DEFAULT_ID_VALUE ),
-                    NumberUtils.toInt( request.getParameter( PARAMETER_ID_STEP_AFTER ), 0 ), locale ) );
+                    NumberUtils.toInt( request.getParameter( PARAMETER_ID_STEP_AFTER ), 0 ), report ) );
+            result.setWarnings( report.getMessages( ) );
             return MESSAGE_STEP_IMPORTED;
         }
         throw new FormBuilderException( MESSAGE_UNKNOWN_OPERATION );

@@ -54,6 +54,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 
+import fr.paris.lutece.plugins.forms.service.json.ImportReport;
 import fr.paris.lutece.plugins.forms.business.ControlHome;
 import fr.paris.lutece.plugins.forms.business.ControlType;
 import fr.paris.lutece.plugins.forms.business.Form;
@@ -544,8 +545,10 @@ public class FormStepJspBean extends AbstractJspBean
                 try
                 {
                     String json = _formJsonService.jsonExportStep( nIdForm, nIdStep );
-                    _formJsonService.jsonImportStep( nIdForm, json, getLocale( ) );
+                    ImportReport report = new ImportReport( getLocale( ) );
+                    _formJsonService.jsonImportStep( nIdForm, json, report );
                     addInfo( INFO_STEP_COPIED, getLocale( ) );
+                    report.getMessages( ).forEach( this::addWarning );
                 }
                 catch( JsonProcessingException | FormJsonImportException e )
                 {
@@ -840,8 +843,10 @@ public class FormStepJspBean extends AbstractJspBean
             nIdForm = NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_FORM ), NumberUtils.INTEGER_MINUS_ONE );
             checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nIdForm ), FormsResourceIdService.PERMISSION_MODIFY, request, ACTION_CREATE_STEP );
             checkWorkgroupPermission(nIdForm, multipartRequest);
-            _formJsonService.jsonImportStep( nIdForm, new String( fileItem.get( ), StandardCharsets.UTF_8 ), getLocale( ) );
+            ImportReport report = new ImportReport( getLocale( ) );
+            _formJsonService.jsonImportStep( nIdForm, new String( fileItem.get( ), StandardCharsets.UTF_8 ), report );
             addInfo( INFO_STEP_CREATED, getLocale( ) );
+            report.getMessages( ).forEach( this::addWarning );
         }
         catch( JsonProcessingException | FormJsonImportException e )
         {
@@ -864,8 +869,10 @@ public class FormStepJspBean extends AbstractJspBean
         {
             try
             {
-                _formJsonService.jsonImportStep( nIdForm, template, getLocale( ) );
+                ImportReport report = new ImportReport( getLocale( ) );
+                _formJsonService.jsonImportStep( nIdForm, template, report );
                 addInfo( INFO_STEP_CREATED, getLocale( ) );
+                report.getMessages( ).forEach( this::addWarning );
             }
             catch( FormJsonImportException e )
             {
