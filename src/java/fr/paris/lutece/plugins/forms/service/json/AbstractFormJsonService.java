@@ -324,7 +324,8 @@ public abstract class AbstractFormJsonService
         sbCondition.append( description.getQuestionTitles( ).stream( ).map( strTitle -> "\u00ab " + strTitle + " \u00bb" ).collect( Collectors.joining( ", " ) ) );
 
         IValidator validator = _entryServiceManager.getValidator( description.getValidatorName( ) );
-        String strRule = validator != null ? I18nService.getLocalizedString( validator.getValidatorDisplayName( ), locale ) : description.getValidatorName( );
+        // the validator holds its name already localized: it is localized when the validator is built
+        String strRule = validator != null ? validator.getValidatorDisplayName( ) : description.getValidatorName( );
         sbCondition.append( " : " ).append( StringUtils.defaultString( strRule ) );
 
         if ( StringUtils.isNotEmpty( description.getValue( ) ) )
