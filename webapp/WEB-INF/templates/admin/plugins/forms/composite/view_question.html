@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', function() {
 	});
 	var displayField = document.querySelector('.display_field_${( question.id!'' )?js_string?no_esc}_${question.iterationNumber?js_string?no_esc}');
 	var bOtherStepValidated = true;
+	var bHasOtherStepControl = ${(other_step_validation??)?c};
 	<#if other_step_validation??>
 		<#if other_step_validation>
 			if (displayField) displayField.style.display = '';
@@ -82,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function() {
 					</#list>
 					var bIsQuestionDisplayed;
 					<#if logical_operator_label == 'or'>
-						bIsQuestionDisplayed = (nValidControlsCount > 0) || bOtherStepValidated;
+						bIsQuestionDisplayed = (nValidControlsCount > 0) || ( bHasOtherStepControl && bOtherStepValidated );
 					<#else>
 						bIsQuestionDisplayed = (nNotValidControlsCount == 0) && bOtherStepValidated;
 					</#if>
