@@ -33,8 +33,12 @@
  */
 package fr.paris.lutece.plugins.forms.export.csv;
 
+import fr.paris.lutece.plugins.forms.business.CompositeDisplayType;
+import fr.paris.lutece.plugins.forms.business.FormDisplay;
+import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
 import fr.paris.lutece.plugins.forms.business.Question;
+import fr.paris.lutece.plugins.forms.business.StepHome;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -42,6 +46,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
+import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 /**
  * This class represents a CSV header
@@ -115,21 +120,12 @@ public class CSVHeader
         {
             return listQuestionNameColumnToExport;
         }
-        for (int i = 0; i < listQuestions.size(); i++) {
-            Question question = listQuestions.get(i);
-            if ( question.isResponseExportable( ) ) {
-                int formQuestionResponseWithMaxIte = FormQuestionResponseHome.findMaxIterationNumber(question.getId());
-                if(formQuestionResponseWithMaxIte > 0)
-                {
-                    for (int j = 0; j < formQuestionResponseWithMaxIte + 1; j++) {
-                        listQuestionNameColumnToExport.add(CSVUtil.buildColumnName(question.getTitle(), j));
-                    }
-                }
-                else
-                {
-                    listQuestionNameColumnToExport.add(question.getTitle());
-                }
-            }
+        Map<Integer, Integer> mapIdParentDisplay = getParentDisplays( listQuestions );
+        Map<Integer, Integer> mapMaxIteration = getMaxIterations( listQuestions, mapIdParentDisplay );
+        for ( Question column : orderColumns( listQuestions, mapMaxIteration, mapIdParentDisplay ) )
+        {
+            listQuestionNameColumnToExport.add( mapMaxIteration.get( column.getId( ) ) > 0
+                    ? CSVUtil.buildColumnName( column.getTitle( ), column.getIterationNumber( ) ) : column.getTitle( ) );
         }
         return listQuestionNameColumnToExport;
     }
@@ -146,17 +142,66 @@ public class CSVHeader
         {
             return _mapQuestionAndIterationColumn;
         }
-        for (int i = 0; i < listQuestions.size(); i++) {
-            Question question = listQuestions.get(i);
-            if ( question.isResponseExportable( ) ) {
-                int formQuestionResponseWithMaxIte = FormQuestionResponseHome.findMaxIterationNumber(question.getId());
-                ArrayList<Integer> columnCountAndQuestionIteration = new ArrayList<>();
-                columnCountAndQuestionIteration.add(i);
-                columnCountAndQuestionIteration.add(formQuestionResponseWithMaxIte);
-                _mapQuestionAndIterationColumn.put(columnCountAndQuestionIteration, question);
-            }
+        Map<Integer, Integer> mapIdParentDisplay = getParentDisplays( listQuestions );
+        List<Question> listColumns = orderColumns( listQuestions, getMaxIterations( listQuestions, mapIdParentDisplay ), mapIdParentDisplay );
+        for ( int i = 0; i < listColumns.size( ); i++ )
+        {
+            _mapQuestionAndIterationColumn.put( new ArrayList<>( List.of( i, listColumns.get( i ).getIterationNumber( ) ) ), listColumns.get( i ) );
         }
         return _mapQuestionAndIterationColumn;
+    }
+
+    /**
+     * Orders the columns, the questions of a group iteration by iteration: q1 (1), q2 (1), q1 (2), q2 (2)
+     */
+    static List<Question> orderColumns( List<Question> listQuestions, Map<Integer, Integer> mapMaxIteration, Map<Integer, Integer> mapIdParentDisplay )
+    {
+        // no group: the question is its own group, with a negative id
+        ToIntFunction<Question> group = q -> mapIdParentDisplay.getOrDefault( q.getId( ), 0 ) != 0 ? mapIdParentDisplay.get( q.getId( ) ) : -q.getId( );
+        List<Question> listColumns = new ArrayList<>( );
+        for ( Question question : listQuestions )
+        {
+            for ( int i = 0; i <= mapMaxIteration.getOrDefault( question.getId( ), -1 ); i++ )
+            {
+                Question column = new Question( question );
+                column.setIterationNumber( i );
+                listColumns.add( column );
+            }
+        }
+        List<Integer> listGroups = listColumns.stream( ).map( group::applyAsInt ).distinct( ).collect( Collectors.toList( ) );
+        listColumns.sort( Comparator.comparingInt( ( Question c ) -> listGroups.indexOf( group.applyAsInt( c ) ) ).thenComparingInt( Question::getIterationNumber ) );
+        return listColumns;
+    }
+
+    // the questions of a group share its highest iteration number
+    private static Map<Integer, Integer> getMaxIterations( List<Question> listQuestions, Map<Integer, Integer> mapIdParentDisplay )
+    {
+        Map<Integer, Integer> mapMaxIteration = new HashMap<>( );
+        for ( Question question : listQuestions )
+        {
+            if ( question.isResponseExportable( ) )
+            {
+                mapMaxIteration.put( question.getId( ), Math.max( 0, FormQuestionResponseHome.findMaxIterationNumber( question.getId( ) ) ) );
+            }
+        }
+        Map<Integer, Integer> mapGroupMaxIteration = new HashMap<>( );
+        mapMaxIteration.forEach( ( id, max ) -> mapGroupMaxIteration.merge( mapIdParentDisplay.getOrDefault( id, 0 ), max, Math::max ) );
+        mapMaxIteration.replaceAll( ( id, max ) -> mapIdParentDisplay.getOrDefault( id, 0 ) != 0 ? mapGroupMaxIteration.get( mapIdParentDisplay.get( id ) ) : max );
+        return mapMaxIteration;
+    }
+
+    private static Map<Integer, Integer> getParentDisplays( List<Question> listQuestions )
+    {
+        Map<Integer, Integer> mapIdParentDisplay = new HashMap<>( );
+        int nIdForm = StepHome.findByPrimaryKey( listQuestions.get( 0 ).getIdStep( ) ).getIdForm( );
+        for ( FormDisplay formDisplay : FormDisplayHome.getFormDisplayByForm( nIdForm ) )
+        {
+            if ( CompositeDisplayType.QUESTION.getLabel( ).equals( formDisplay.getCompositeType( ) ) )
+            {
+                mapIdParentDisplay.put( formDisplay.getCompositeId( ), formDisplay.getParentId( ) );
+            }
+        }
+        return mapIdParentDisplay;
     }
 
     /**

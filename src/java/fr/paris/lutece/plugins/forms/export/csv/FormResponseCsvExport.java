@@ -118,23 +118,25 @@ public class FormResponseCsvExport
      */
     public Map<Integer, List<String>> buildMapQuestionDataToExport( FormResponse formResponse,  CSVDataLine csvDataLine)
     {
-        // one mapQuestionData item per Question containing a list of responses (one response per iteration)
+        // one item per question: the item i is the response of iteration i, empty if none
         Map<Integer, List<String>> mapQuestionData = new java.util.HashMap<>( );
-        for ( FormQuestionResponse formQuestionResponse : FormQuestionResponseHome.getFormQuestionResponseListByFormResponse( formResponse.getId( ))) {
-            if(formQuestionResponse != null && formQuestionResponse.getQuestion() != null) {
-                Integer questionId = formQuestionResponse.getQuestion().getId();
-                List<String> responseValue = csvDataLine.responseToIterationsStrings(formQuestionResponse);
-                if (responseValue != null && !responseValue.isEmpty()) {
-                    String responseValueString = String.join(" ", responseValue);
-                    if (mapQuestionData.containsKey(questionId)) {
-                        List<String> listResponse = mapQuestionData.get(questionId);
-                        listResponse.add(responseValueString);
-                        mapQuestionData.put(questionId, listResponse);
-                    } else {
-                        List<String> listResponse = new ArrayList<>();
-                        listResponse.add(responseValueString);
-                        mapQuestionData.put(questionId, listResponse);
+        for ( FormQuestionResponse formQuestionResponse : FormQuestionResponseHome.getFormQuestionResponseListByFormResponse( formResponse.getId( ) ) )
+        {
+            if ( formQuestionResponse != null && formQuestionResponse.getQuestion( ) != null )
+            {
+                Integer questionId = formQuestionResponse.getQuestion( ).getId( );
+                List<String> responseValue = csvDataLine.responseToIterationsStrings( formQuestionResponse );
+                if ( responseValue != null && !responseValue.isEmpty( ) )
+                {
+                    int nIteration = Math.max( 0, formQuestionResponse.getQuestion( ).getIterationNumber( ) );
+                    List<String> listResponse = mapQuestionData.computeIfAbsent( questionId, k -> new ArrayList<>( ) );
+                    while ( listResponse.size( ) <= nIteration )
+                    {
+                        listResponse.add( "" );
                     }
+                    String strPrevious = listResponse.get( nIteration );
+                    String strValue = String.join( " ", responseValue );
+                    listResponse.set( nIteration, strPrevious.isEmpty( ) ? strValue : strPrevious + " " + strValue );
                 }
             }
         }
@@ -153,16 +155,9 @@ public class FormResponseCsvExport
     {
         Integer questionID = mapQuestionAndIterationColumn.get(questionIterationKey).getId();
         List<String> listResponse = mapQuestionData.get(questionID);
-        int maxIterationNumber = questionIterationKey.get(1) + 1;
-        // check not null && not empty
-        for (int i = 0; i < maxIterationNumber; i++) {
-            // check if the question is in the mapQuestionData and if the size of the list(iteration for this response) is greater than the iteration number of the column
-            if (mapQuestionData.containsKey(questionID) && listResponse.size() > i) {
-                sbResponse.append(CSVUtil.safeString(listResponse.get(i))).append(_csvSeparator);
-            } else {
-                sbResponse.append(CSVUtil.safeString("")).append(_csvSeparator);
-            }
-        }
+        int nIteration = questionIterationKey.get( 1 );
+        String strResponse = listResponse != null && listResponse.size( ) > nIteration ? listResponse.get( nIteration ) : "";
+        sbResponse.append( CSVUtil.safeString( strResponse ) ).append( _csvSeparator );
     }
     /**
      * Build the CSV string for all data lines

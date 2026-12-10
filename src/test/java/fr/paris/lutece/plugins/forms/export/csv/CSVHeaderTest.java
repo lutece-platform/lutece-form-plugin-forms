@@ -34,6 +34,8 @@
 package fr.paris.lutece.plugins.forms.export.csv;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import fr.paris.lutece.plugins.forms.business.Question;
 import junit.framework.TestCase;
@@ -122,6 +124,19 @@ public class CSVHeaderTest extends TestCase
         assertEquals( q1_ter, questions.get( 1 ) );
         assertEquals( q1_bis, questions.get( 2 ) );
         assertEquals( q2, questions.get( 3 ) );
+    }
+
+    public void testOrderColumnsGroupIterationByIteration( )
+    {
+        // q1 alone, q2/q3 in the group of display 10 (3 iterations), q4 alone, q5 not exportable
+        List<Question> questions = List.of( getQuestion( 1, 0 ), getQuestion( 2, 0 ), getQuestion( 3, 0 ), getQuestion( 4, 0 ), getQuestion( 5, 0 ) );
+        Map<Integer, Integer> mapMaxIteration = Map.of( 1, 0, 2, 2, 3, 2, 4, 0 );
+        Map<Integer, Integer> mapIdParentDisplay = Map.of( 1, 0, 2, 10, 3, 10, 4, 0, 5, 0 );
+
+        List<String> columns = CSVHeader.orderColumns( questions, mapMaxIteration, mapIdParentDisplay ).stream( )
+                .map( q -> q.getId( ) + "-" + q.getIterationNumber( ) ).collect( Collectors.toList( ) );
+
+        assertEquals( List.of( "1-0", "2-0", "3-0", "2-1", "3-1", "2-2", "3-2", "4-0" ), columns );
     }
 
     private Question getQuestion( int nId, int nIterationNumber )
