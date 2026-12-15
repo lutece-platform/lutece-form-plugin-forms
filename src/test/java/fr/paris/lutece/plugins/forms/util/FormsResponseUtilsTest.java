@@ -497,6 +497,7 @@ public class FormsResponseUtilsTest extends LuteceTestCase
         Question question = new Question( );
         question.setTitle( "disabled" );
         question.setCode( "disabled" );
+        question.setColumnTitle( "disabled" );
         question.setIdEntry( entry.getIdEntry( ) );
         question.setEntry( entry );
         question.setIdStep( nIdStep );
