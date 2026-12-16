@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -50,6 +51,7 @@ import fr.paris.lutece.plugins.forms.service.EntryServiceManager;
 import fr.paris.lutece.plugins.forms.validation.IValidator;
 import fr.paris.lutece.plugins.forms.validation.ICustomImportableControl;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 
@@ -74,6 +76,10 @@ import fr.paris.lutece.plugins.forms.service.cache.FormsCacheService;
 import fr.paris.lutece.plugins.forms.service.IFormDatabaseService;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.Field;
+import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
+import fr.paris.lutece.plugins.forms.util.FormsEntryUtils;
+import fr.paris.lutece.plugins.referencelist.business.ReferenceHome;
+import fr.paris.lutece.plugins.referencelist.business.ReferenceItem;
 import fr.paris.lutece.plugins.referencelist.business.ReferenceItemHome;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.spring.SpringContextService;
@@ -83,8 +89,18 @@ import fr.paris.lutece.util.sql.TransactionManager;
 
 public abstract class AbstractFormJsonService
 {
+    /** {0} the title of the question, {1} how many of its answers lost their link */
+    protected static final String MESSAGE_IMPORT_REFERENCE_LIST_LOST = "forms.import.report.referenceListLost";
+    protected static final String MESSAGE_IMPORT_REFERENCE_LIST_UNBOUND = "forms.import.report.referenceListUnbound";
+    /** {0} the number of conditions and controls left out */
+    protected static final String MESSAGE_IMPORT_CONTROLS_LOST = "forms.import.report.controlsLost";
+    /** {0} the number of conditions and controls that lost some of their questions */
+    protected static final String MESSAGE_IMPORT_CONTROLS_NARROWED = "forms.import.report.controlsNarrowed";
+
     private static final String PROPERTY_COPY_STEP_TITLE = "forms.copyStep.title";
     private static final String QUESTION_CODE_PREFIX = "question_";
+    /** {0} the title of the question whose file was not carried over */
+    protected static final String MESSAGE_IMPORT_FILE_LOST = "forms.import.report.fileLost";
 
     protected final IFormDatabaseService _formDatabaseService;
     protected ObjectMapper _objectMapper;
@@ -155,6 +171,13 @@ public abstract class AbstractFormJsonService
         List<FormDisplay> formDisplayList = getAllFormDisplays( idForm, idStep );
         jsonData.setFormDisplayList( formDisplayList.stream( ).filter( fd -> fd.getStepId( ) == idStep ).collect( Collectors.toList( ) ) );
 
+        // the controls are gathered from the questions they depend on : a condition showing a display of this step that depends on questions of
+        // other steps only is not among them, and the import says so rather than giving an unconditional display without a word
+        Set<Integer> setIdControl = controlList.stream( ).map( Control::getId ).collect( Collectors.toSet( ) );
+        jsonData.setControlsLeftOut( (int) jsonData.getFormDisplayList( ).stream( )
+                .flatMap( fd -> _formDatabaseService.getConditionalControlsByTarget( fd.getId( ) ).stream( ) )
+                .filter( control -> setIdControl.add( control.getId( ) ) ).count( ) );
+
         return jsonData;
     }
 
@@ -163,15 +186,17 @@ public abstract class AbstractFormJsonService
      * 
      * @return
      */
-    public void jsonImportStep( int idForm, String json, Locale locale ) throws JsonProcessingException
+    public List<String> jsonImportStep( int idForm, String json, Locale locale ) throws JsonProcessingException
     {
         StepJsonData jsonData = _objectMapper.readValue( json, StepJsonData.class );
 
-        jsonImportStep( idForm, jsonData, locale );
+        return jsonImportStep( idForm, jsonData, locale );
     }
 
-    public void jsonImportStep( int idForm, StepJsonData jsonData, Locale locale )
+    public List<String> jsonImportStep( int idForm, StepJsonData jsonData, Locale locale )
     {
+        // what the import cannot carry, gathered as it runs and shown to whoever asked for it
+        List<String> listReport = new ArrayList<>( );
         Step step = jsonData.getStep( );
         List<Group> groupList = jsonData.getGroupList( );
         List<Question> questionList = jsonData.getQuestionList( );
@@ -179,6 +204,9 @@ public abstract class AbstractFormJsonService
         List<ControlMapping> controlMappingList = jsonData.getControlMappingList( );
         List<ControlGroup> controlGroupList = jsonData.getControlGroupList( );
         List<FormDisplay> formDisplayList = jsonData.getFormDisplayList( );
+
+        // every control the import does not create is reported : those the export already left out, and those dropped on the way
+        int nControls = controlList.size( ) + jsonData.getControlsLeftOut( );
 
         dropTransitionControls( controlList );
 
@@ -197,12 +225,15 @@ public abstract class AbstractFormJsonService
         try
         {
             importSteps( idForm, Collections.singletonList( step ), groupList, null, questionList, formDisplayList );
-            importQuestions( idForm, questionList, controlList, controlMappingList, formDisplayList, null );
+            importQuestions( idForm, questionList, controlList, controlMappingList, formDisplayList, null, locale, listReport );
             importGroups( groupList, formDisplayList );
             importFormDisplay( idForm, formDisplayList, controlList );
             importControls( controlList, controlMappingList, controlGroupList );
+            reportControlsLost( nControls - controlList.size( ), locale, listReport );
 
             TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
+
+            return listReport;
         }
         catch( Exception e )
         {
@@ -281,8 +312,51 @@ public abstract class AbstractFormJsonService
         updateFormDisplayWithNewStep( formDisplayList, mapIdSteps );
     }
 
+    /**
+     * Notes, in the administrator's language, one thing the import could not carry.
+     *
+     * @param listReport
+     *            what the import gathers as it runs, shown once it is over
+     * @param strKey
+     *            the message key
+     * @param locale
+     *            the administrator's locale
+     * @param args
+     *            what the message names
+     */
+    protected void report( List<String> listReport, String strKey, Locale locale, Object... args )
+    {
+        // the arguments come from the imported file, and the message is displayed as HTML
+        Object [ ] tabEscapedArgs = new Object [ args.length];
+
+        for ( int nIndex = 0; nIndex < args.length; nIndex++ )
+        {
+            tabEscapedArgs [nIndex] = ( args [nIndex] instanceof String ) ? StringEscapeUtils.escapeHtml4( (String) args [nIndex] ) : args [nIndex];
+        }
+
+        listReport.add( I18nService.getLocalizedString( strKey, tabEscapedArgs, locale ) );
+    }
+
+    /**
+     * Notes the conditions and controls the import left out, whose questions or display are not part of it.
+     *
+     * @param nControlsLost
+     *            the number of controls left out
+     * @param locale
+     *            the administrator's locale
+     * @param listReport
+     *            what the import gathers as it runs
+     */
+    protected void reportControlsLost( int nControlsLost, Locale locale, List<String> listReport )
+    {
+        if ( nControlsLost > 0 )
+        {
+            report( listReport, MESSAGE_IMPORT_CONTROLS_LOST, locale, nControlsLost );
+        }
+    }
+
     protected void importQuestions( int newIdForm, List<Question> questionList, List<Control> controlList, List<ControlMapping> controlMappingList,
-            List<FormDisplay> formDisplayList, List<FormExportConfig> formExportConfigList )
+            List<FormDisplay> formDisplayList, List<FormExportConfig> formExportConfigList, Locale locale, List<String> listReport )
     {
 
         Map<Integer, Integer> mapIdFields = new HashMap<>( );
@@ -302,14 +376,56 @@ public abstract class AbstractFormJsonService
             synchronizeQuestionCode( question, entry, setQuestionCodes );
 
             List<Field> fieldList = entry.getFields( );
+            int nLinkDropped = 0;
+            boolean bUnbound = unbindForeignReferenceList( fieldList );
+
             for ( Field field : fieldList )
             {
                 int oldIdField = field.getIdField();
 
                 field.setParentEntry( entry );
+
+                if ( field.getLinkedItem( ) != null && !isLinkedItemOfThisInstance( field.getLinkedItem( ) ) )
+                {
+                    field.setLinkedItem( null );
+                    nLinkDropped++;
+                }
+
+                if ( IEntryTypeService.FIELD_DOWNLOADABLE_FILE.equals( field.getCode( ) ) )
+                {
+                    // the imported field holds the key of the file it was exported with : the copy gets a file of its own, and a key designating
+                    // no such file here is not kept
+                    String strKeyCopy = FormsEntryUtils.copyDownloadableFile( field, true );
+
+                    if ( strKeyCopy == null )
+                    {
+                        report( listReport, MESSAGE_IMPORT_FILE_LOST, locale, question.getTitle( ) );
+
+                        continue;
+                    }
+
+                    field.setValue( strKeyCopy );
+                }
+
                 _formDatabaseService.createField( field );
                 mapIdFields.put( oldIdField, field.getIdField() );
             }
+
+            if ( bUnbound )
+            {
+                // the line on the binding says it all : the answers keep their text, and the list has to be bound again for them to follow it
+                AppLogService.error( "Forms import : the question {} was bound to a reference list this instance does not hold, the binding is removed",
+                        question.getCode( ) );
+                report( listReport, MESSAGE_IMPORT_REFERENCE_LIST_UNBOUND, locale, question.getTitle( ) );
+            }
+            else
+                if ( nLinkDropped > 0 )
+                {
+                    // one line for the question, not one per answer : a list of twenty choices would otherwise bury what it says
+                    AppLogService.error( "Forms import : the question {} loses the link of {} of its answers to a reference list, this instance holds "
+                            + "no such items. The list has to be bound again for them.", question.getCode( ), nLinkDropped );
+                    report( listReport, MESSAGE_IMPORT_REFERENCE_LIST_LOST, locale, question.getTitle( ), nLinkDropped );
+                }
 
             _formDatabaseService.createQuestion( question );
 
@@ -317,12 +433,75 @@ public abstract class AbstractFormJsonService
 
             mapIdQuestions.put( oldIdQuestion, newIdQuestion );
         }
-        updateControlWithNewQuestion( controlMappingList, controlList, mapIdQuestions, mapIdFields );
+        int nControlsNarrowed = updateControlWithNewQuestion( controlMappingList, controlList, mapIdQuestions, mapIdFields );
+
+        if ( nControlsNarrowed > 0 )
+        {
+            report( listReport, MESSAGE_IMPORT_CONTROLS_NARROWED, locale, nControlsNarrowed );
+        }
         updateFormDisplayWithNewQuestion( formDisplayList, mapIdQuestions );
         if ( CollectionUtils.isNotEmpty( formExportConfigList ) )
         {
             updateExportConfigWithNewQuestion( formExportConfigList, mapIdQuestions );
         }
+    }
+
+
+    /**
+     * Removes the binding of an imported question to a reference list this instance does not hold.
+     *
+     * The binding travels as the identifier the list had where the form was exported from, in the title of the field coded use_ref_list. Kept as
+     * it was, it designated no list here, the question showing a bound list whose choices never change, or another list under the same number,
+     * whose new items were then pushed into the question. It is kept when the list exists here and the items its answers are linked to are its
+     * own, which duplicating a form within its instance always finds.
+     *
+     * @param fieldList
+     *            the fields of the imported question, before they are created
+     * @return true when a binding was removed
+     */
+    private boolean unbindForeignReferenceList( List<Field> fieldList )
+    {
+        Field fieldRefList = fieldList.stream( ).filter( field -> IEntryTypeService.FIELD_USE_REF_LIST.equals( field.getCode( ) ) ).findFirst( )
+                .orElse( null );
+        int nIdList = ( fieldRefList == null ) ? -1 : NumberUtils.toInt( fieldRefList.getTitle( ), -1 );
+
+        if ( nIdList <= 0 )
+        {
+            return false;
+        }
+
+        boolean bListOfThisInstance = ReferenceHome.findByPrimaryKey( nIdList ) != null && fieldList.stream( ).map( Field::getLinkedItem )
+                .filter( Objects::nonNull ).allMatch( item -> isLinkedItemOfThisInstance( item ) && item.getIdreference( ) == nIdList );
+
+        if ( bListOfThisInstance )
+        {
+            return false;
+        }
+
+        fieldRefList.setTitle( String.valueOf( -1 ) );
+        fieldRefList.setValue( String.valueOf( false ) );
+
+        return true;
+    }
+
+    /**
+     * Whether a reference item carried by an imported form is the one this instance holds under that identifier.
+     *
+     * The link travels as the identifier the item had where the form was exported from, and nothing in genatt_referenceitem_field refuses an
+     * identifier designating nothing : importing a form into another instance used to bind its choices to whichever items happened to carry those
+     * numbers there, or to none, and the question then offered answers nobody chose, with nothing said. Importing a form into the instance it came
+     * from, which is what duplicating one does, finds the very item it exported, so the link is kept.
+     *
+     * @param itemExported
+     *            the item as the exported form carries it
+     * @return true when this instance holds that same item
+     */
+    private boolean isLinkedItemOfThisInstance( ReferenceItem itemExported )
+    {
+        ReferenceItem itemHere = ReferenceItemHome.findByPrimaryKey( itemExported.getId( ) );
+
+        return itemHere != null && StringUtils.equals( itemHere.getCode( ), itemExported.getCode( ) )
+                && StringUtils.equals( itemHere.getName( ), itemExported.getName( ) );
     }
 
     /**
@@ -544,10 +723,13 @@ public abstract class AbstractFormJsonService
         }
     }
 
-    private void updateControlWithNewQuestion( List<ControlMapping> controlMappingList, List<Control> controlList, Map<Integer, Integer> mapIdQuestions,
+    private int updateControlWithNewQuestion( List<ControlMapping> controlMappingList, List<Control> controlList, Map<Integer, Integer> mapIdQuestions,
                                                Map<Integer, Integer> mapIdFields)
     {
         controlList.removeIf( control -> isControlUnresolved( control, mapIdQuestions ) );
+
+        // a control kept with fewer questions than it had now checks only those, and may decide otherwise
+        int nControlsNarrowed = 0;
 
         for ( Control control : controlList )
         {
@@ -565,6 +747,11 @@ public abstract class AbstractFormJsonService
                 }
             }
             control.setListIdQuestion( newSetId );
+
+            if ( oldSetId != null && newSetId.size( ) < oldSetId.size( ) )
+            {
+                nControlsNarrowed++;
+            }
 
             if ( ControlType.VALIDATION.getLabel( ).equals( control.getControlType( ) ) )
             {
@@ -587,6 +774,8 @@ public abstract class AbstractFormJsonService
         {
             controlMapping.setIdQuestion( mapIdQuestions.get( controlMapping.getIdQuestion( ) ) );
         }
+
+        return nControlsNarrowed;
     }
 
     /**

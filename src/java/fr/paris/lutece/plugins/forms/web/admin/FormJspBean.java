@@ -471,9 +471,9 @@ public class FormJspBean extends AbstractJspBean
         {
             try
             {
-                String json = FormJsonService.getInstance( ).jsonExportForm( nId );
-                FormJsonService.getInstance( ).jsonImportForm( json, getLocale( ) );
+                List<String> listReport = FormJsonService.getInstance( ).jsonCopyForm( nId, getLocale( ) );
                 addInfo( INFO_FORM_COPIED, getLocale( ) );
+                listReport.forEach( this::addWarning );
             }
             catch( JsonProcessingException | AppException e )
             {
@@ -515,14 +515,15 @@ public class FormJspBean extends AbstractJspBean
         checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nId ), FormsResourceIdService.PERMISSION_DELETE, request, ACTION_REMOVE_FORM );
         checkWorkgroupPermission(nId, request);
 
-        if ( AccessControlService.getInstance( ).isAvailable( ) )
-        {
-            // This will delete the remove the link between resource & access control.
-            AccessControlService.getInstance( ).linkResourceToAccessControl( _form.getId( ), Form.RESOURCE_TYPE, -1 );
-        }
-
         FormService formService = SpringContextService.getBean( FormService.BEAN_NAME );
         formService.removeForm( nId, getUser( ) );
+
+        // only once the form is gone : unlinked first, a removal that failed left the form in place without its access control. The link belongs
+        // to the access control plugin, which the transaction of the removal does not cover. The form being removed, not the one kept in session
+        if ( AccessControlService.getInstance( ).isAvailable( ) )
+        {
+            AccessControlService.getInstance( ).linkResourceToAccessControl( nId, Form.RESOURCE_TYPE, -1 );
+        }
 
         addInfo( INFO_FORM_REMOVED, getLocale( ) );
 
@@ -915,12 +916,17 @@ public class FormJspBean extends AbstractJspBean
         FileItem fileItem = multipartRequest.getFile( PARAMETER_JSON_FILE );
         try
         {
-            FormJsonService.getInstance( ).jsonImportForm( new String( fileItem.get( ), StandardCharsets.UTF_8 ), getLocale( ) );
+            List<String> listReport = FormJsonService.getInstance( ).jsonImportForm( new String( fileItem.get( ), StandardCharsets.UTF_8 ),
+                    getLocale( ) );
             addInfo( INFO_FORM_CREATED, getLocale( ) );
+            // what the import could not carry : said here rather than only in the log, so whoever imported the form knows what is left to set
+            listReport.forEach( this::addWarning );
         }
-        catch( JsonProcessingException e )
+        catch( JsonProcessingException | RuntimeException e )
         {
-            AppLogService.error( e.getMessage( ) );
+            // the file is whatever the administrator chose : a failure inside the import is rolled back and rethrown as an AppException, and a file
+            // without the expected content fails before it starts, or no file at all. Each of them ended on the error page
+            AppLogService.error( "Forms : the import of a form failed", e );
             addError( ERROR_FORM_NOT_IMPORTED, getLocale( ) );
         }
         return redirectView( request, VIEW_MANAGE_FORMS );

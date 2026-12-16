@@ -38,6 +38,8 @@ import java.util.Set;
 
 import javax.validation.constraints.NotEmpty;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import fr.paris.lutece.portal.service.util.AppLogService;
 
 /**
@@ -63,6 +65,8 @@ public class Control implements Cloneable
     private int _nIdControlTarget;
     
     private int _nIdControlGroup;
+
+    private boolean _bActive = true;
 
     /**
      * @return the _nId
@@ -209,6 +213,27 @@ public class Control implements Cloneable
         }
 
         return _listIdQuestion.iterator( ).next( );
+    }
+
+    /**
+     * The state is inherited from the questions of the control, it is not stored : read from the database, never exported.
+     * 
+     * @return true if the control is active, false when one of its questions is disabled
+     */
+    @JsonIgnore
+    public boolean isActive( )
+    {
+        return _bActive;
+    }
+
+    /**
+     * @param bActive
+     *            true if the control is active
+     */
+    @JsonIgnore
+    public void setActive( boolean bActive )
+    {
+        _bActive = bActive;
     }
 
     /**

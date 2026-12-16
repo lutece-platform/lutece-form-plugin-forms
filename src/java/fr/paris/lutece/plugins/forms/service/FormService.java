@@ -126,6 +126,10 @@ public class FormService
 	        {
 	    		synchronized( FormsResponseUtils.getLockOnForm( form ) )
 	            {
+	    			// the lock of the form row makes the instances of a cluster take turns, each one counting the responses the others committed :
+	    			// taken first in the transaction, before any read, and always after the lock in memory, so that two requests never wait for each other
+	    			FormHome.lockForm( form.getId( ) );
+
 	            	if ( !(FormsResponseUtils.checkNumberMaxResponseForm( form ) ) )
 	                {
 	            		throw new MaxFormResponseException( "The maximum number of response has been reached for the form: "+ form.getTitle( ) );
@@ -135,10 +139,6 @@ public class FormService
 	            		throw new MaxFormResponseException( "The maximum number of response has been reached for the user with the guid: "+formResponse.getGuid() );    
 		            }
 	            	saveForm(formResponse );
-	                if (form.getMaxNumberResponse( ) != 0) 
-	                {
-	                	FormsResponseUtils.increaseNumberResponse( form );
-	                }
 	            }	        
 	        }
 	    	else
@@ -152,6 +152,7 @@ public class FormService
 	     catch( Exception e )
 	     {
 	    	 TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
+
 	         throw e ;
 	     }         
         
@@ -382,12 +383,15 @@ public class FormService
             stepService.removeStep( step.getId( ) );
         }
 
+        // read before the responses go : their workflow resources are removed in every workflow, not only the current one of the form
+        List<Integer> listIdFormResponse = FormResponseHome.selectAllFormResponsesUncompleteByIdForm( nIdForm ).stream( ).map( FormResponse::getId )
+                .collect( Collectors.toList( ) );
+
         FormResponseHome.removeByForm( nIdForm );
         FormMessageHome.removeByForm( nIdForm );
         FormExportConfigHome.removeByForm( nIdForm );
 
         Form form = FormHome.findByPrimaryKey( nIdForm );
-        int nIdWorkflow = form.getIdWorkflow( );
         if ( form.getLogo( ) != null )
         {
             FileHome.remove( form.getLogo( ).getIdFile( ) );
@@ -395,7 +399,7 @@ public class FormService
 
         FormHome.remove( nIdForm );
 
-        _formWorkflowService.removeResources( nIdWorkflow, nIdForm, adminUser );
+        _formWorkflowService.removeResourcesOfResponses( nIdForm, listIdFormResponse );
     }
 
     /**

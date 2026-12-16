@@ -255,11 +255,21 @@ public class CompositeQuestionDisplay implements ICompositeDisplay
                     if (nIdControlGroup == 0) {
                         nIdControlGroup = control.getIdControlGroup();
                     }
+                    // A condition on a disabled question cannot be met : evaluated server side, like the controls on another step
+                    if ( !control.isActive( ) )
+                    {
+                        nNotValidControlsCount++;
+                        listOtherStepControl.add( control );
+                        continue;
+                    }
                     final IValidator validator = EntryServiceManager.getInstance( ).getValidator( control.getValidatorName( ) );
                     if ( validator != null )
                     {
-                        mapControlValidator.put( control, validator );
-                        control.setValue( validator.getJavascriptControlValue( control ) );
+                        // the rendering value is written on a copy : getControlByControlTargetAndType hands out the cached instances,
+                        // and persisting that value later would store the javascript form of the control instead of its own
+                        final Control controlForDisplay = control.clone( );
+                        controlForDisplay.setValue( validator.getJavascriptControlValue( control ) );
+                        mapControlValidator.put( controlForDisplay, validator );
                     }
                     else
                     {
@@ -291,7 +301,9 @@ public class CompositeQuestionDisplay implements ICompositeDisplay
                     }
                 }
 
-                listOtherStepControl.forEach( mapControlValidator::remove );
+                // the map is keyed by the copies made for rendering, and a control has no equality of its own : they are matched by identifier
+                mapControlValidator.keySet( ).removeIf(
+                        controlForDisplay -> listOtherStepControl.stream( ).anyMatch( control -> control.getId( ) == controlForDisplay.getId( ) ) );
 
                 _model.put(FormsConstants.MARK_LIST_CONTROL, new ArrayList<>( mapControlValidator.keySet( ) ));
                 _model.put( FormsConstants.MARK_LIST_VALIDATOR, new ArrayList<>( mapControlValidator.values( ) ) );

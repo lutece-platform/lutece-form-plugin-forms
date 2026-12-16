@@ -124,6 +124,8 @@ public class FormResponseService
             throw new AppException( "Forms : the removal of the form response " + formResponse.getId( ) + " failed", e );
         }
 
+        // the responses of a form are counted in the database : the removal is seen as soon as it is committed, on every instance
+
         _formService.fireFormResponseEventDelete( formResponse );
     }
 }
