@@ -77,8 +77,10 @@ window.onload = function () {
             mapData.push(iterationData);
         }
         const L_tiles = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+        // crossOrigin: tiles requested in CORS mode, accepted by Cross-Origin-Embedder-Policy require-corp
         const L_options = {
             attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
+            crossOrigin: true,
             minZoom: 0,
             maxZoom: 18,
             ext: 'png'
