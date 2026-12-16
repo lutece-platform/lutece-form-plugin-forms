@@ -52,7 +52,7 @@ Snippet:
 		</#if>
 		<#if hasPreview>
 		<#local count = preview.questionCount />
-		<span class="badge bg-secondary-lt align-self-start">${count} <#if count gt 1>#i18n{forms.manage_steps.labelTemplateQuestions}<#else>#i18n{forms.manage_steps.labelTemplateQuestion}</#if></span>
+		<span class="badge bg-secondary-lt align-self-start"><#if count == 0>#i18n{forms.manage_steps.labelTemplateNoQuestion}<#elseif count == 1>${count} #i18n{forms.manage_steps.labelTemplateQuestion}<#else>${count} #i18n{forms.manage_steps.labelTemplateQuestions}</#if></span>
 		<#if preview.fields?has_content>
 		<span<#if idPrefix?has_content> id="${idPrefix}_fields_${item.code}"</#if> class="d-block small" role="list">
 			<#list preview.fields as field>
