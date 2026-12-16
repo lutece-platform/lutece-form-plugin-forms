@@ -927,8 +927,11 @@ public class FormXPage extends MVCApplication
      * Checks that the saved form response can be displayed to the current user
      *
      * @param request
+     *            The Http request
      * @param form
+     *            The Form
      * @param formResponse
+     *            The saved form response
      * @return true if the user can see the form response
      */
     private boolean canSeeFormResponse( HttpServletRequest request, Form form, FormResponse formResponse )

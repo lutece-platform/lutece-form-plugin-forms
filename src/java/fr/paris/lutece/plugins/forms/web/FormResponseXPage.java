@@ -371,8 +371,11 @@ public class FormResponseXPage extends MVCApplication
      * Returns the URL of the back button
      *
      * @param request
+     *            The Http request
      * @param formResponse
+     *            The form response
      * @param bActionSuccess
+     *            {@code true} if the form response has just been created, {@code false} otherwise
      * @return the back URL, or null if there is none
      */
     private String getBackUrl( HttpServletRequest request, FormResponse formResponse, boolean bActionSuccess )
@@ -401,7 +404,9 @@ public class FormResponseXPage extends MVCApplication
      * Builds the read-only HTML of each step of the form response
      *
      * @param request
+     *            The Http request
      * @param formResponse
+     *            The form response
      * @return the list of HTML
      */
     private List<String> buildStepsHtml( HttpServletRequest request, FormResponse formResponse )
