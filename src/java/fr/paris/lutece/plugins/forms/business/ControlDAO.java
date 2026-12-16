@@ -49,8 +49,11 @@ import fr.paris.lutece.util.sql.DAOUtil;
 public final class ControlDAO implements IControlDAO
 {
     // Constants
-    private static final String SQL_QUERY_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group FROM forms_control fc ";
-    private static final String SQL_QUERY_CONTROLQUESTIONS_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group FROM forms_control fc join forms_control_question fcq on(fcq.id_control = fc.id_control) ";
+    // A control is inherited inactive when one of its questions is disabled (field "disabled" of the entry)
+    private static final String SQL_COLUMN_IS_ACTIVE = "NOT EXISTS ( SELECT 1 FROM forms_control_question fcqa JOIN forms_question fqa ON fqa.id_question = fcqa.id_question"
+            + " JOIN genatt_field gfa ON gfa.id_entry = fqa.id_entry WHERE fcqa.id_control = fc.id_control AND gfa.code = 'disabled' AND gfa.value = 'true' ) AS is_active";
+    private static final String SQL_QUERY_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group, " + SQL_COLUMN_IS_ACTIVE + " FROM forms_control fc ";
+    private static final String SQL_QUERY_CONTROLQUESTIONS_SELECTALL = "SELECT fc.id_control, fc.value, fc.error_message, fc.validator_name, fc.control_type, fc.id_control_target, fc.id_control_group, " + SQL_COLUMN_IS_ACTIVE + " FROM forms_control fc join forms_control_question fcq on(fcq.id_control = fc.id_control) ";
 
     private static final String SQL_QUERY_SELECT = SQL_QUERY_SELECTALL + " WHERE fc.id_control = ?";
     private static final String SQL_QUERY_SELECT_BY_QUESTION = SQL_QUERY_CONTROLQUESTIONS_SELECTALL + "WHERE fcq.id_question = ?";
@@ -69,6 +72,7 @@ public final class ControlDAO implements IControlDAO
     private static final String SQL_QUERY_UPDATE = "UPDATE forms_control SET id_control = ?, value = ?, error_message = ?,  validator_name = ?, control_type = ?, id_control_target = ?, id_control_group = ? WHERE id_control = ?";
 
     private static final String SQL_QUERY_SELECTALL_ID = "SELECT id_control FROM forms_control";
+    private static final String SQL_QUERY_COUNT_BY_CONTROL_GROUP = "SELECT COUNT(*) FROM forms_control WHERE id_control_group = ?";
 
     private static final String SQL_QUERY_CONTROL_QUESTION_SELECTALL = "SELECT fcq.id_question FROM forms_control_question fcq where fcq.id_control= ? ";
     private static final String SQL_QUERY_CONTROL_MAPPING_BY_IDCONTROL = "SELECT id_question, value FROM forms_control_question_mapping  where id_control= ? ";
@@ -364,6 +368,7 @@ public final class ControlDAO implements IControlDAO
         control.setControlType( daoUtil.getString( "control_type" ) );
         control.setIdControlTarget( daoUtil.getInt( "id_control_target" ) );
         control.setIdControlGroup(daoUtil.getInt("id_control_group") ); 
+        control.setActive( daoUtil.getBoolean( "is_active" ) );
 
         return control;
     }
@@ -427,5 +432,26 @@ public final class ControlDAO implements IControlDAO
             }
         }
         return list;
+    }
+
+    /**
+     * {@inheritDoc }
+     */
+    @Override
+    public int selectControlCountByControlGroup( int nIdControlGroup, Plugin plugin )
+    {
+        int nCount = 0;
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_COUNT_BY_CONTROL_GROUP, plugin ) )
+        {
+            daoUtil.setInt( 1, nIdControlGroup );
+            daoUtil.executeQuery( );
+
+            if ( daoUtil.next( ) )
+            {
+                nCount = daoUtil.getInt( 1 );
+            }
+        }
+
+        return nCount;
     }
 }

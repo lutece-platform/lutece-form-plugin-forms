@@ -37,6 +37,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import org.apache.commons.lang3.math.NumberUtils;
+
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
@@ -154,6 +156,9 @@ public final class ExportServiceManager
     public List<FormExportConfig> createReferenceListExportConfig( Form form, Locale locale )
     {
         List<FormExportConfig> configList = FormExportConfigHome.findByForm( form.getId( ) );
+        // an entry whose question was removed before its entries were removed with it names nothing : it is left out
+        configList.removeIf( config -> !FORM_NAME_KEY.equals( config.getField( ) ) && !ID_TECH_KEY.equals( config.getField( ) )
+                && QuestionHome.findByPrimaryKey( NumberUtils.toInt( config.getField( ), -1 ) ) == null );
         for ( FormExportConfig config : configList )
         {
             if ( config.getField( ).equals( FORM_NAME_KEY ) )

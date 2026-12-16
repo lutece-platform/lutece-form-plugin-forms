@@ -36,10 +36,8 @@ package fr.paris.lutece.plugins.forms.util;
 import java.sql.Date;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -105,7 +103,6 @@ import fr.paris.lutece.util.url.UrlItem;
 public class FormsResponseUtils 
 {
     private static ConcurrentMap<Integer, Object> _lockFormId = new ConcurrentHashMap<>( );
-    private static Map<Integer, Integer> _responsePerFormMap = new HashMap<>( );
 
 	private FormsResponseUtils( )
 	{
@@ -477,6 +474,13 @@ public class FormsResponseUtils
         {
             nIdControlGroup = control.getIdControlGroup( );
 
+            // A condition on a disabled question cannot be met
+            if ( !control.isActive( ) )
+            {
+                nNotValidControlsCount++;
+                continue;
+            }
+
             IValidator validator = EntryServiceManager.getInstance( ).getValidator( control.getValidatorName( ) );
 
             if ( validator != null )
@@ -597,45 +601,47 @@ public class FormsResponseUtils
     } 
     /**
      * Increase the number of response of the Form
-     * 
-     * @param form
-     */
-    public static void increaseNumberResponse( Form form )
-    {        
-       if ( form.getMaxNumberResponse( ) != 0 )
-       {
-        	synchronized( FormsResponseUtils.getLockOnForm( form ) )
-             {
-        		int nNumberReponseForm = _responsePerFormMap.get( form.getId( ) );
-        		_responsePerFormMap.put( form.getId( ), nNumberReponseForm + 1 );
-              }
-        }
-        
-    }
-    
-    /**
-     * check if form is reached the number max of response
-     * 
+     *
      * @param form
      *            the form
-     * @param request
-     *            the request
-     * @throws SiteMessageException
-     *             the exception
+     * @deprecated the responses are counted in the database, where the instances of a cluster all see them : there is nothing left to increase
+     */
+    @Deprecated
+    public static void increaseNumberResponse( Form form )
+    {
+        // the count is read from the database by checkNumberMaxResponseForm
+    }
+
+    /**
+     * Take back a response that was counted for a form but never recorded.
+     *
+     * @param form
+     *            the form the response was counted for
+     * @deprecated the responses are counted in the database, where a rollback or a removal on any instance is seen : there is nothing left to take
+     *             back
+     */
+    @Deprecated
+    public static void decreaseNumberResponse( Form form )
+    {
+        // the count is read from the database by checkNumberMaxResponseForm
+    }
+
+    /**
+     * check if form is reached the number max of response
+     *
+     * The count was held in memory by each instance : a response recorded or removed on another instance of a cluster was not seen, so a form
+     * refused responses below its maximum or accepted some over it. It is now read from the database. Recording a response takes the lock of the
+     * form row first (see FormService.saveForm), so the count it reads cannot change before the response is committed.
+     *
+     * @param form
+     *            the form
+     * @return true when the form can still take a response
      */
     public static boolean checkNumberMaxResponseForm( Form form )
     {
-    	
-	    if ( form.getMaxNumberResponse( ) != 0 )
-	    {
-	      	synchronized( FormsResponseUtils.getLockOnForm( form ) )
-	        {
-	      		return ( _responsePerFormMap.computeIfAbsent( form.getId( ), FormHome::getNumberOfResponseForms ) < form.getMaxNumberResponse( ) );
-	        }
-	    }
-	    return true;
+        return form.getMaxNumberResponse( ) == 0 || FormHome.getNumberOfResponseForms( form.getId( ) ) < form.getMaxNumberResponse( );
     }
-    
+
     /**
      * check if user can answer the form again
      * 

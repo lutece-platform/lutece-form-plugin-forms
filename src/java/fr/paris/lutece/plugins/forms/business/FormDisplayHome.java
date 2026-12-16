@@ -113,11 +113,11 @@ public final class FormDisplayHome
         if ( formDisplay == null )
         {
             formDisplay = _dao.load( nKey, _plugin );
+            if ( formDisplay == null )
+            {
+                return null;
+            }
             _cache.putInCache( cacheKey, formDisplay );
-        }
-        if ( formDisplay == null )
-        {
-            return null;
         }
         // never alter the cached instance: work on a copy, the cache is reset on each write
         FormDisplay formDisplayCopy = new FormDisplay( formDisplay );
@@ -138,6 +138,21 @@ public final class FormDisplayHome
             initConditionalDisplayForFormDisplay( formDisplay );
         }
         return result;
+    }
+
+    /**
+     * The displays of a group read from the database rather than from the cache, for whatever reorders the group : the cache may not hold yet
+     * what another transaction just committed, and a sequence written from it leaves that display out.
+     *
+     * @param nIdStep
+     *            the step of the group
+     * @param nIdParent
+     *            the parent of the group
+     * @return the displays of the group, ordered by position
+     */
+    public static List<FormDisplay> readGroupFromDatabase( int nIdStep, int nIdParent )
+    {
+        return _dao.selectFormDisplayListByParent( nIdStep, nIdParent, _plugin );
     }
 
     /**
@@ -211,12 +226,21 @@ public final class FormDisplayHome
      */
     public static FormDisplay getFormDisplayByFormStepAndComposite( int nIdForm, int nIdStep, int nIdComposite )
     {
-        FormDisplay formDisplay = _dao.selectFormdisplayByFormStepAndComposite( nIdForm, nIdStep, nIdComposite, _plugin );
-        if ( formDisplay != null )
+        String cacheKey = _cache.getFormDisplayByFormStepAndCompositeKey( nIdForm, nIdStep, nIdComposite );
+        FormDisplay formDisplay = ( FormDisplay ) _cache.getFromCache( cacheKey );
+        if ( formDisplay == null )
         {
-            initConditionalDisplayForFormDisplay( formDisplay );
+            formDisplay = _dao.selectFormdisplayByFormStepAndComposite( nIdForm, nIdStep, nIdComposite, _plugin );
+            if ( formDisplay == null )
+            {
+                return null;
+            }
+            _cache.putInCache( cacheKey, formDisplay );
         }
-        return formDisplay;
+        // never alter the cached instance: work on a copy, the cache is reset on each write
+        FormDisplay formDisplayCopy = new FormDisplay( formDisplay );
+        initConditionalDisplayForFormDisplay( formDisplayCopy );
+        return formDisplayCopy;
     }
 
     /**

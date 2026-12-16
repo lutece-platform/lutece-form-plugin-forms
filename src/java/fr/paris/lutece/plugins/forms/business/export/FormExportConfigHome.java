@@ -97,6 +97,40 @@ public class FormExportConfigHome
     }
 
     /**
+     * Delete the config entries of a question
+     * 
+     * @param idForm
+     *            the form of the question
+     * @param idQuestion
+     *            the question
+     */
+    public static void removeByQuestion( int idForm, int idQuestion )
+    {
+        // a question is stored by its identifier, the other fields by a key that is never a number. The remaining entries are renumbered, as
+        // the removal of an entry from the export screen does : the move buttons rely on a sequence without gaps
+        String strField = String.valueOf( idQuestion );
+        List<FormExportConfig> listConfig = _dao.loadByForm( idForm, _plugin );
+
+        if ( listConfig.stream( ).noneMatch( config -> strField.equals( config.getField( ) ) ) )
+        {
+            return;
+        }
+
+        _dao.deleteByForm( idForm, _plugin );
+
+        int nOrder = 0;
+
+        for ( FormExportConfig config : listConfig )
+        {
+            if ( !strField.equals( config.getField( ) ) )
+            {
+                config.setOrder( ++nOrder );
+                _dao.insert( config, _plugin );
+            }
+        }
+    }
+
+    /**
      * Find All config for a give form
      * 
      * @param idForm

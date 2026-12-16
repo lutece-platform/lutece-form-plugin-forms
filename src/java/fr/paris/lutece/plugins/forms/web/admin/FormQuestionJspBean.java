@@ -47,20 +47,25 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
 
 import fr.paris.lutece.plugins.forms.business.CompositeDisplayType;
+import fr.paris.lutece.plugins.forms.business.Control;
 import fr.paris.lutece.plugins.forms.business.ControlHome;
 import fr.paris.lutece.plugins.forms.business.ControlType;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormDisplay;
 import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.FormHome;
+import fr.paris.lutece.plugins.forms.business.Question;
+import fr.paris.lutece.plugins.forms.business.QuestionHome;
 import fr.paris.lutece.plugins.forms.business.Step;
 import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.plugins.forms.service.FormDatabaseService;
 import fr.paris.lutece.plugins.forms.service.FormDisplayService;
 import fr.paris.lutece.plugins.forms.service.FormService;
 import fr.paris.lutece.plugins.forms.service.FormsResourceIdService;
+import fr.paris.lutece.plugins.forms.service.FormsPlugin;
 import fr.paris.lutece.plugins.forms.service.IFormDatabaseService;
 import fr.paris.lutece.plugins.forms.service.IFormDisplayService;
+import fr.paris.lutece.plugins.forms.service.cache.FormsCacheService;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.forms.util.FormsEntryUtils;
 import fr.paris.lutece.plugins.forms.web.ICompositeDisplay;
@@ -73,6 +78,7 @@ import fr.paris.lutece.plugins.genericattributes.service.entrytype.EntryTypeServ
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.file.FileServiceException;
+import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.image.ImageResourceManager;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
@@ -80,12 +86,14 @@ import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import fr.paris.lutece.util.url.UrlItem;
+import fr.paris.lutece.util.sql.TransactionManager;
 
 /**
  * This class provides the user interface to manage Form features ( manage, create, modify, remove )
@@ -101,6 +109,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
     private static final String TEMPLATE_CREATE_GROUP = "/admin/plugins/forms/create_group.html";
     private static final String TEMPLATE_MODIFY_GROUP = "/admin/plugins/forms/modify_group.html";
     private static final String TEMPLATE_MOVE_COMPOSITE = "/admin/plugins/forms/move_composite.html";
+    private static final String TEMPLATE_DUPLICATE_QUESTION = "/admin/plugins/forms/duplicate_question.html";
     private static final String TEMPLATE_CREATE_QUESTION = "/admin/plugins/forms/create_question.html";
     private static final String TEMPLATE_MODIFY_QUESTION = "/admin/plugins/forms/modify_question.html";
     private static final String TEMPLATE_BREADCRUMBS = "/admin/plugins/forms/entries/all_entry_breadcrumbs.html";
@@ -121,6 +130,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
     private static final String MESSAGE_CANT_REMOVE_ENTRY_RESOURCES_ATTACHED = "forms.message.cantRemoveEntry.resourceAttached";
     private static final String MESSAGE_CANT_REMOVE_GROUP_RESOURCES_ATTACHED = "forms.message.cantRemoveGroup.resourceAttached";
     private static final String MESSAGE_CANT_REMOVE_ENTRY_CONDITION_ATTACHED = "forms.message.cantRemoveEntry.conditionAttached";
+    private static final String MESSAGE_DEPENDENT_QUESTIONS_WARNING = "forms.modifyEntry.dependentQuestionsWarning";
 
     // Warning messages
     private static final String WARNING_CONFIRM_REMOVE_QUESTION_FORM_ACTIVE = "forms.warning.deleteComposite.confirmRemoveQuestion.formActive";
@@ -128,6 +138,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
     private static final String WARNING_INSUFFICIENT_MODIFY_PERMISSION_TO_DELETE_COMPOSITE = "forms.warning.deleteComposite.insufficientModifyPermission";
     // Markers
     private static final String MARK_FIELDS_LIST_BY_ID_ENTRIES = "fields_list_by_id_entries";
+    private static final String MARK_DEPENDENT_QUESTIONS_WARNING = "dependent_questions_warning";
 
     // Constants
     private static final String PUBLIC_IMAGE_RESOURCE = "public_image_resource";
@@ -414,6 +425,15 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         
         model.put( MARK_FIELDS_LIST_BY_ID_ENTRIES, fieldsList );
 
+        // The target of a conditional control is the display of the question (or group) which depends on this question
+        long nDependentQuestions = ControlHome.getControlByQuestionAndType( _question.getId( ), ControlType.CONDITIONAL.getLabel( ) ).stream( )
+                .map( Control::getIdControlTarget ).distinct( ).count( );
+        if ( nDependentQuestions > 0 )
+        {
+            model.put( MARK_DEPENDENT_QUESTIONS_WARNING,
+                    I18nService.getLocalizedString( MESSAGE_DEPENDENT_QUESTIONS_WARNING, new Object [ ] { nDependentQuestions }, getLocale( ) ) );
+        }
+
         IEntryTypeService entryTypeService = EntryTypeServiceManager.getEntryTypeService( _entry );
         HtmlTemplate template = AppTemplateService.getTemplate( entryTypeService.getTemplateModify( _entry, false ), getLocale( ), model );
         return getAdminPage( template.getHtml( ) );
@@ -536,7 +556,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( stepTarget.getIdForm( ) ), FormsResourceIdService.PERMISSION_MODIFY, request, null );
         checkWorkgroupPermission( stepTarget.getIdForm( ), request );
 
-        String strReturnUrl = processQuestionDuplication( request );
+        String strReturnUrl = processQuestionDuplication( request, QuestionDuplicationOptions.fromRequest( request ) );
 
         if ( strReturnUrl != null )
         {
@@ -728,11 +748,35 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( _formDisplay.getFormId( ) ), FormsResourceIdService.PERMISSION_MODIFY,
                 request, null );
 
+        // committed on its own, before the siblings are renumbered : the writes that renumber them then empty the cache after the removal is
+        // visible, so that a page read while it was running cannot keep in cache a display whose question is gone
         getFormDisplayService( ).deleteDisplayAndDescendants( nIdDisplay );
 
-        List<FormDisplay> listFormDisplaySibling = getFormDatabaseService( ).getFormDisplayListByParent( _formDisplay.getStepId( ),
-                _formDisplay.getParentId( ) );
-        getFormDisplayService( ).rebuildDisplayPositionSequence( listFormDisplaySibling );
+        TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
+
+        try
+        {
+            // the siblings are renumbered from the database under the lock of the step, like a move or a duplication into it : read from the
+            // cache, two removals in one group each wrote the positions of a group the other had already changed
+            getFormDatabaseService( ).lockStepForUpdate( _formDisplay.getStepId( ) );
+
+            List<FormDisplay> listFormDisplaySibling = getFormDatabaseService( ).readFormDisplayListByParentFromDatabase( _formDisplay.getStepId( ),
+                    _formDisplay.getParentId( ) );
+            getFormDisplayService( ).rebuildDisplayPositionSequence( listFormDisplaySibling );
+
+            TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
+        }
+        catch( Exception e )
+        {
+            TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
+            throw new AppException( "Forms : the positions of the step " + _formDisplay.getStepId( ) + " could not be renumbered after a removal", e );
+        }
+        finally
+        {
+            // a reader may have cached the positions read before the commit, or rows the rollback has undone
+            SpringContextService.<FormsCacheService> getBean( FormsCacheService.BEAN_NAME ).resetCache( );
+        }
+
         addInfo( INFO_DELETE_COMPOSITE_SUCCESSFUL, getLocale( ) );
         return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
     }
@@ -758,6 +802,42 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         model.put( FormsConstants.MARK_LIST_STEPS, listFormSteps );
 
         HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_MOVE_COMPOSITE, getLocale( ), model );
+        return getAdminPage( template.getHtml( ) );
+    }
+
+    /**
+     * Returns the form asking what the copy of a question has to inherit from it
+     *
+     * @param request
+     *            The Http request
+     * @return The html code of the duplication form
+     * @throws AccessDeniedException
+     *             if the user may not modify the form the question belongs to
+     */
+    @View( value = VIEW_DUPLICATE_QUESTION )
+    public String getDuplicateQuestion( HttpServletRequest request ) throws AccessDeniedException
+    {
+        int nIdStep = NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_STEP ), FormsConstants.DEFAULT_ID_VALUE );
+        int nIdQuestion = NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_TARGET ), FormsConstants.DEFAULT_ID_VALUE );
+
+        Step step = StepHome.findByPrimaryKey( nIdStep );
+        Question question = QuestionHome.findByPrimaryKey( nIdQuestion );
+
+        if ( step == null || question == null )
+        {
+            return redirectToViewManageForm( request );
+        }
+
+        checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( step.getIdForm( ) ), FormsResourceIdService.PERMISSION_MODIFY, request, null );
+        checkWorkgroupPermission( step.getIdForm( ), request );
+
+        Map<String, Object> model = getModel( );
+        model.put( FormsConstants.MARK_STEP, step );
+        model.put( FormsConstants.MARK_QUESTION, question );
+        model.put( SecurityTokenService.MARK_TOKEN, SecurityTokenService.getInstance( ).getToken( request, ACTION_SAVE_QUESTION ) );
+
+        HtmlTemplate template = AppTemplateService.getTemplate( TEMPLATE_DUPLICATE_QUESTION, getLocale( ), model );
+
         return getAdminPage( template.getHtml( ) );
     }
 
@@ -831,7 +911,17 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
             return redirect( request, VIEW_MOVE_COMPOSITE, FormsConstants.PARAMETER_ID_DISPLAY, nIdDisplay );
         }
 
-        moveDisplay( _formDisplay, nIdStepTarget, nIdParentTarget, nDisplayOrderTarget );
+        try
+        {
+            moveDisplay( _formDisplay, nIdStepTarget, nIdParentTarget, nDisplayOrderTarget );
+        }
+        catch( AppException e )
+        {
+            AppLogService.error( e.getMessage( ), e );
+            addError( ERROR_OCCURED_MOVING_COMPOSITE, getLocale( ) );
+
+            return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
+        }
 
         addInfo( INFO_MOVE_COMPOSITE_SUCCESSFUL, getLocale( ) );
 

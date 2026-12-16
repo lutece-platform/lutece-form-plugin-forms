@@ -170,7 +170,19 @@ public final class FormHome
      */
     public static int getNumberOfResponseForms( int nIdFormm )
     {
-        return _dao.countNumberOfResponseForms( nIdFormm );
+        return _dao.countNumberOfResponseForms( nIdFormm, _plugin );
+    }
+
+    /**
+     * Locks the row of a form until the running transaction of the plugin ends : the instances of a cluster recording a response to it then take
+     * turns, each one counting what the others committed
+     *
+     * @param nIdForm
+     *            id of form
+     */
+    public static void lockForm( int nIdForm )
+    {
+        _dao.lockForm( nIdForm, _plugin );
     }
 
     /**
