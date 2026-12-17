@@ -60,7 +60,7 @@ public abstract class AbstractDayDistanceValidator extends AbstractValidator
     private static final String MARK_HELP = "help_key";
 
     /**
-     * Constructor of the AbstractValidator
+     * Constructor of the AbstractDayDistanceValidator
      *
      * @param strValidatorName
      *         The validator bean name

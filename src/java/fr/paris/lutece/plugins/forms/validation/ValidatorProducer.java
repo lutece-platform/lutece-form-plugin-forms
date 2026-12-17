@@ -178,6 +178,17 @@ public class ValidatorProducer
 
 	@Produces
 	@ApplicationScoped
+	@Named( "forms.dayDelayMaximumValidator" )
+	public IValidator produceDayDelayMaximumValidator(
+	        @ConfigProperty( name = "forms.dayDelayMaximumValidator.beanName" ) String strBeanName,
+	        @ConfigProperty( name = "forms.dayDelayMaximumValidator.displayName" ) String strDisplayName,
+	        @ConfigProperty( name = "forms.dayDelayMaximumValidator.availableEntryTypeItems" ) String strAvailableEntryTypeItems )
+	{
+	    return new DayDelayMaximumValidator( strBeanName, strDisplayName, convertStringToList( strAvailableEntryTypeItems ) );
+	}
+
+	@Produces
+	@ApplicationScoped
 	@Named( "forms.geolocationAddressPatternValidator" )
 	public IValidator produceGeolocationAddressPatternValidator(
 	        @ConfigProperty( name = "forms.geolocationAddressPatternValidator.beanName" ) String strBeanName,

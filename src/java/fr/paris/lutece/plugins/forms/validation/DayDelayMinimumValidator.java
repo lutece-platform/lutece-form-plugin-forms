@@ -46,7 +46,7 @@ public class DayDelayMinimumValidator extends AbstractDayDistanceValidator
     private static final String TEMPLATE_JAVASCRIPT = "/skin/plugins/forms/validators/day_delay_minimum_javascript.html";
 
     /**
-     * Constructor of the AbstractValidator
+     * Constructor of the DayDelayMinimumValidator
      *
      * @param strValidatorName
      *         The validator bean name
