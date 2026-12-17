@@ -57,6 +57,9 @@ import fr.paris.lutece.plugins.forms.exception.FormJsonImportException;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.EntryHome;
 import fr.paris.lutece.plugins.genericattributes.business.EntryType;
+import fr.paris.lutece.plugins.forms.service.EntryServiceManager;
+import jakarta.enterprise.inject.spi.CDI;
+import org.apache.commons.lang3.StringUtils;
 import fr.paris.lutece.test.LuteceTestCase;
 import jakarta.inject.Inject;
 import java.util.ArrayList;
@@ -238,7 +241,10 @@ public class FormJsonServiceStepImportTest extends LuteceTestCase
             Question d = createQuestion( step2, listIdEntry, listQuestion );
             createDisplay( step1, q1, listDisplay );
             FormDisplay displayD = createDisplay( step2, d, listDisplay );
-            createControl( ControlType.CONDITIONAL, displayD.getId( ), q1, listControl );
+            Control condition = createControl( ControlType.CONDITIONAL, displayD.getId( ), q1, listControl );
+            // a validator the application knows: its name is part of what the report gives to set the condition again
+            condition.setValidatorName( "forms.listValueValidator" );
+            ControlHome.update( condition );
 
             ImportReport report = new ImportReport( Locale.ENGLISH );
             _formJsonService.jsonImportStep( formOther.getId( ), _formJsonService.jsonExportStep( _form.getId( ), step2.getId( ) ), report );
@@ -249,6 +255,8 @@ public class FormJsonServiceStepImportTest extends LuteceTestCase
             String strMessage = report.getMessages( ).get( 0 );
             assertTrue( strMessage.contains( d.getTitle( ) ), strMessage );
             assertTrue( strMessage.contains( q1.getTitle( ) ), strMessage );
+            String strRule = CDI.current( ).select( EntryServiceManager.class ).get( ).getValidator( "forms.listValueValidator" ).getValidatorDisplayName( );
+            assertTrue( StringUtils.isNotBlank( strRule ) && strMessage.contains( strRule ), strMessage );
         }
         finally
         {
