@@ -363,12 +363,10 @@ public final class FormQuestionResponseDAO implements IFormQuestionResponseDAO
 
             while ( daoUtil.next( ) )
             {
-                FormQuestionResponse formQuestionResponse = dataToObject( daoUtil );
-                completeWithEntryResponses( formQuestionResponse, plugin );
-
-                listFormQuestionResponse.add( formQuestionResponse );
+                listFormQuestionResponse.add( dataToObject( daoUtil ) );
             }
         }
+        completeWithEntryResponses( listFormQuestionResponse, plugin );
 
         return listFormQuestionResponse;
     }
@@ -557,8 +555,12 @@ public final class FormQuestionResponseDAO implements IFormQuestionResponseDAO
 
                 while ( daoUtil.next( ) )
                 {
-                    listFormQuestionEntryResponse.add( dataToObject( daoUtil ) );
+                    listFormQuestionEntryResponse.add( dataToObjectWithoutResponse( daoUtil ) );
                 }
+            }
+            for ( FormQuestionEntryResponse formQuestionEntryResponse : listFormQuestionEntryResponse )
+            {
+                completeWithResponse( formQuestionEntryResponse );
             }
             return listFormQuestionEntryResponse;
 
@@ -628,8 +630,12 @@ public final class FormQuestionResponseDAO implements IFormQuestionResponseDAO
 
                 if ( daoUtil.next( ) )
                 {
-                    res = dataToObject( daoUtil );
+                    res = dataToObjectWithoutResponse( daoUtil );
                 }
+            }
+            if ( res != null )
+            {
+                completeWithResponse( res );
             }
 
             return res;
@@ -680,20 +686,15 @@ public final class FormQuestionResponseDAO implements IFormQuestionResponseDAO
         }
 
         /**
-         * Creates a form question entry response from the specified {@code DAOUtil} object
+         * Loads the entry response of the specified form question entry response, read by {@link #dataToObjectWithoutResponse(DAOUtil)}. It must be called
+         * once the DAOUtil is closed: loading the response inside the result loop takes a second pool connection for each row.
          * 
-         * @param daoUtil
-         *            The {@code DAOUtil} object
-         * @return The created form question entry response
+         * @param formQuestionEntryResponse
+         *            The form question entry response
          */
-        private FormQuestionEntryResponse dataToObject( DAOUtil daoUtil )
+        private void completeWithResponse( FormQuestionEntryResponse formQuestionEntryResponse )
         {
-            FormQuestionEntryResponse formQuestionEntryResponse = new FormQuestionEntryResponse( );
-            formQuestionEntryResponse._nId = daoUtil.getInt( PARAMETER_QUESTION_ENTRY_RESPONSE_ID );
-            formQuestionEntryResponse._nIdQuestionResponse = daoUtil.getInt( PARAMETER_QUESTION_RESPONSE_ID );
-            formQuestionEntryResponse._response = ResponseHome.findByPrimaryKey( daoUtil.getInt( PARAMETER_ENTRY_RESPONSE ) );
-
-            return formQuestionEntryResponse;
+            formQuestionEntryResponse._response = ResponseHome.findByPrimaryKey( formQuestionEntryResponse._response.getIdResponse( ) );
         }
 
         /**

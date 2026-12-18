@@ -35,7 +35,9 @@ package fr.paris.lutece.plugins.forms.business;
 
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -105,26 +107,24 @@ public final class QuestionDAO implements IQuestionDAO
     @Override
     public Question load( int nKey, Plugin plugin )
     {
+        Question question = null;
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT, plugin ) )
         {
-
             daoUtil.setInt( 1, nKey );
             daoUtil.executeQuery( );
-            Question question = null;
 
             if ( daoUtil.next( ) )
             {
                 question = dataToObject( daoUtil );
             }
-
-            if ( question != null )
-            {
-
-                question.setEntry( getQuestionEntry( question.getIdEntry( ) ) );
-            }
-
-            return question;
         }
+
+        if ( question != null )
+        {
+            completeWithStepAndEntry( List.of( question ) );
+        }
+
+        return question;
     }
 
     /**
@@ -141,12 +141,11 @@ public final class QuestionDAO implements IQuestionDAO
 
             while ( daoUtil.next( ) )
             {
-                Question question = dataToObject( daoUtil );
-                question.setEntry( getQuestionEntry( question.getIdEntry( ) ) );
-                questionList.add( question );
+                questionList.add( dataToObject( daoUtil ) );
             }
-            return questionList;
         }
+        completeWithStepAndEntry( questionList );
+        return questionList;
     }
 
     @Override
@@ -162,8 +161,11 @@ public final class QuestionDAO implements IQuestionDAO
             if ( daoUtil.next( ) )
             {
                 question = dataToObject( daoUtil );
-                question.setEntry( getQuestionEntry( question.getIdEntry( ) ) );
             }
+        }
+        if ( question != null )
+        {
+            completeWithStepAndEntry( List.of( question ) );
         }
         return question;
     }
@@ -227,11 +229,7 @@ public final class QuestionDAO implements IQuestionDAO
                 questionList.add( dataToObject( daoUtil ) );
             }
         }
-
-        for ( Question quest : questionList )
-        {
-            quest.setEntry( getQuestionEntry( quest.getIdEntry( ) ) );
-        }
+        completeWithStepAndEntry( questionList );
         return questionList;
     }
 
@@ -252,10 +250,7 @@ public final class QuestionDAO implements IQuestionDAO
                 questionList.add( dataToObject( daoUtil ) );
             }
         }
-        for ( Question quest : questionList )
-        {
-            quest.setEntry( getQuestionEntry( quest.getIdEntry( ) ) );
-        }
+        completeWithStepAndEntry( questionList );
         return questionList;
     }
 
@@ -288,7 +283,7 @@ public final class QuestionDAO implements IQuestionDAO
 
             while ( daoUtil.next( ) )
             {
-                questionList.add( dataToObjectWithoutStepEntry( daoUtil ) );
+                questionList.add( dataToObject( daoUtil ) );
             }
         }
         return questionList;
@@ -326,13 +321,8 @@ public final class QuestionDAO implements IQuestionDAO
             {
                 questionList.add( dataToObject( daoUtil ) );
             }
-            for ( Question quest : questionList )
-            {
-
-                quest.setEntry( getQuestionEntry( quest.getIdEntry( ) ) );
-
-            }
         }
+        completeWithStepAndEntry( questionList );
         return questionList;
 
     }
@@ -348,7 +338,7 @@ public final class QuestionDAO implements IQuestionDAO
 
             while ( daoUtil.next( ) )
             {
-                questionList.add( dataToObjectWithoutStepEntry( daoUtil ) );
+                questionList.add( dataToObject( daoUtil ) );
             }
         }
         return questionList;
@@ -385,13 +375,21 @@ public final class QuestionDAO implements IQuestionDAO
     }
 
     /**
-     * @param nIdStep
-     *            the step primary key
-     * @return the Step
+     * Loads the step and the entry of the questions. It must be called once the DAOUtil of the questions is closed: loading them inside the result loop
+     * takes a second pool connection for each row while the first one is still held, and concurrent calls (form duplications, exports) exhaust the pool.
+     * 
+     * @param listQuestions
+     *            the questions, read without their step and entry
      */
-    private Step getQuestionStep( int nIdStep )
+    private void completeWithStepAndEntry( List<Question> listQuestions )
     {
-        return StepHome.findByPrimaryKey( nIdStep );
+        Map<Integer, Step> mapSteps = new HashMap<>( );
+
+        for ( Question question : listQuestions )
+        {
+            question.setStep( mapSteps.computeIfAbsent( question.getIdStep( ), StepHome::findByPrimaryKey ) );
+            question.setEntry( getQuestionEntry( question.getIdEntry( ) ) );
+        }
     }
 
     /**
@@ -417,7 +415,6 @@ public final class QuestionDAO implements IQuestionDAO
         question.setFiltrableMultiviewFormSelected( daoUtil.getBoolean( "is_filterable_multiview_form_selected" ) );
         question.setMultiviewColumnOrder( daoUtil.getInt( "multiview_column_order" ) );
         question.setExportDisplayOrder( daoUtil.getInt( "export_display_order" ) );
-        question.setStep( getQuestionStep( question.getIdStep( ) ) );
 
         return question;
     }
@@ -442,37 +439,11 @@ public final class QuestionDAO implements IQuestionDAO
 
             while ( daoUtil.next( ) )
             {
-                list.add( dataToObjectWithoutStepEntry( daoUtil ) );
+                list.add( dataToObject( daoUtil ) );
             }
         }
         return list;
     }
 
-    /**
-     * 
-     * @param daoUtil
-     *            The daoutil
-     * @return The populated Question object
-     */
-    private Question dataToObjectWithoutStepEntry( DAOUtil daoUtil )
-    {
-        Question question = new Question( );
-
-        question.setId( daoUtil.getInt( "id_question" ) );
-        question.setTitle( daoUtil.getString( "title" ) );
-        question.setCode( daoUtil.getString( "code" ) );
-        question.setDescription( daoUtil.getString( "description" ) );
-        question.setIdEntry( daoUtil.getInt( "id_entry" ) );
-        question.setIdStep( daoUtil.getInt( "id_step" ) );
-        question.setVisibleMultiviewGlobal( daoUtil.getBoolean( "is_visible_multiview_global" ) );
-        question.setVisibleMultiviewFormSelected( daoUtil.getBoolean( "is_visible_multiview_form_selected" ) );
-        question.setColumnTitle( daoUtil.getString( "column_title" ) );
-        question.setFiltrableMultiviewGlobal( daoUtil.getBoolean( "is_filterable_multiview_global" ) );
-        question.setFiltrableMultiviewFormSelected( daoUtil.getBoolean( "is_filterable_multiview_form_selected" ) );
-        question.setMultiviewColumnOrder( daoUtil.getInt( "multiview_column_order" ) );
-        question.setExportDisplayOrder( daoUtil.getInt( "export_display_order" ) );
-
-        return question;
-    }
  
 }
