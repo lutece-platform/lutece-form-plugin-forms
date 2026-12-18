@@ -49,6 +49,13 @@ ALTER TABLE forms_lucene_lock ALTER COLUMN instance_name TYPE VARCHAR(255);
 ALTER TABLE forms_lucene_lock ALTER COLUMN index_name TYPE VARCHAR(255);
 ALTER TABLE forms_lucene_lock ALTER COLUMN uuid TYPE VARCHAR(255);
 
+-- changeset forms:update_db_forms-4.0.2-4.1.0.sql-lucene-lock-is-locked-postgreSQL dbms:postgresql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment LUT-36237 : on PostgreSQL, update_db_forms-3.1.1-3.1.2.sql created is_locked as boolean and the 4.0.2 changeset skips an existing table, so LockDAO (is_locked=1 / 0) fails. Converts it to smallint as in create_db_forms.sql, keeping the lock row (true becomes 1, false and null become 0); skipped where the column is not boolean
+-- precondition-sql-check expectedResult:1 SELECT COUNT(1) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=current_schema() AND TABLE_NAME='forms_lucene_lock' AND COLUMN_NAME='is_locked' AND DATA_TYPE='boolean';
+ALTER TABLE forms_lucene_lock ALTER COLUMN is_locked DROP DEFAULT;
+ALTER TABLE forms_lucene_lock ALTER COLUMN is_locked TYPE smallint USING ( CASE WHEN is_locked THEN 1 ELSE 0 END );
+
 -- changeset forms:update_db_forms-4.0.2-4.1.0.sql-admin-right-group
 -- preconditions onFail:MARK_RAN onError:WARN
 -- comment Feature group of the forms rights (moved from update_db_forms-4.0.1-4.0.2.sql for the same reason); no right is granted
