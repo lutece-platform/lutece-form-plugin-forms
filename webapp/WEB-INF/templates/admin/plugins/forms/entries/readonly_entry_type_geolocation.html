@@ -30,7 +30,7 @@
         <#assign viewNumberValue = "1">
         <#assign viewNumberValue = getFieldValueByCode( entry, "viewNumber" )>
         <#if entry.mapProvider?? &&  entry.mapProvider.key='openstreetmap'>
-        <div id="${idName}_gmap" data-map="${iterationNumber}" class="col-md-5" style="height:300px; border:1px solid black;margin:5px 0;"></div>
+        <div id="${idName}_gmap" data-map="${iterationNumber}" data-tiles-url="${(entry.mapProvider.tilesUrl)!}" class="col-md-5" style="height:300px; border:1px solid black;margin:5px 0;"></div>
         <input type="hidden" name="leafletMap"/>
         </#if>
         </#if>
@@ -89,7 +89,8 @@ window.onload = function () {
             const id = parseInt(mapElement.dataset.map);
             const data = mapData[id];
             const map = L.map(mapElement).setView(data.center, data.zoom);
-            L.tileLayer(L_tiles, L_options).addTo(map);
+            // tiles URL configured in module-genericattributes-openstreetmap (genericattributes-openstreetmap.tiles.url)
+            L.tileLayer(mapElement.dataset.tilesUrl || L_tiles, L_options).addTo(map);
             if (data.hasMarker) {
                 L.marker(data.center).addTo(map);
 
