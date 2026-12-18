@@ -40,6 +40,7 @@ import org.apache.commons.collections.CollectionUtils;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.plugins.forms.service.FormsPlugin;
+import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.test.LuteceTestCase;
 
 public class GlobalFormsActionBusinessTest extends LuteceTestCase
@@ -64,5 +65,20 @@ public class GlobalFormsActionBusinessTest extends LuteceTestCase
         assertEquals( action.getResourceId( ), loaded.getResourceId( ) );
         assertEquals( action.getResourceTypeCode( ), loaded.getResourceTypeCode( ) );
         assertEquals( action.getUrl( ), loaded.getUrl( ) );
+    }
+
+    /**
+     * LUT-36264 : the codes of the constants are the codes stored by the scripts, case included. HSQLDB, like PostgreSQL, compares
+     * them case-sensitively (MariaDB does not).
+     */
+    @Test
+    public void testConstantsFindTheStoredActions( )
+    {
+        for ( String strCode : new String [ ] { FormsConstants.ACTION_FORMS_MANAGE_MULTIVIEW_CONFIG, FormsConstants.ACTION_FORMS_EXPORT_RESPONSES } )
+        {
+            GlobalFormsAction action = GlobalFormsActionHome.selectGlobalFormActionByCode( strCode, FormsPlugin.getPlugin( ), Locale.getDefault( ) );
+            assertNotNull( action, strCode );
+            assertEquals( strCode, action.getResourceId( ) );
+        }
     }
 }

@@ -245,7 +245,7 @@ public final class FormsConstants
     public static final String DS_KEY_FORM_ID_FILE_TEMPLATE_PDF = "forms.display.form.idFile.template.pdf";
 
     // Actions forms
-    public static final String ACTION_FORMS_MANAGE_MULTIVIEW_CONFIG = "multiviewConfig";
+    public static final String ACTION_FORMS_MANAGE_MULTIVIEW_CONFIG = "multiviewconfig";
     public static final String ACTION_FORMS_EXPORT_RESPONSES = "multiviewExport";
     public static final String VAL_REMOVE_QUESTION = "removeQuestion";
     public static final String VALIDATE_STEP = "validateStep";
