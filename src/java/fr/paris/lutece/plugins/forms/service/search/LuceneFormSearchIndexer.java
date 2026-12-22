@@ -148,6 +148,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
      */
     private final AtomicBoolean _abortCurrentRun = new AtomicBoolean( false );
     private volatile long _runStartTimeMs;
+    /** {@code true} between the start and the end of a full or incremental indexing run */
+    private volatile boolean _bRunInProgress;
 
     /**
      * Constructor required by CDI: Weld checks that a normal-scoped bean is proxyable when it re-creates the client proxy of a session read on
@@ -233,6 +235,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             {
                 stopLockHeartbeat( heartbeat );
                 closeIndexing();
+                endRun( );
                 _lockManager.releaseLock( lockResult );
             }
 
@@ -270,6 +273,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             } finally {
                 stopLockHeartbeat( heartbeat );
                 closeIndexing();
+                endRun( );
                 _lockManager.releaseLock(lockResult);
             }
 
@@ -324,6 +328,20 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         _abortCurrentRun.set( false );
         _abortReason = null;
         _runStartTimeMs = System.currentTimeMillis( );
+        _bRunInProgress = true;
+    }
+
+    private void endRun( )
+    {
+        _bRunInProgress = false;
+    }
+
+    /**
+     * @return {@code true} while a full or incremental indexing run is in progress
+     */
+    boolean isRunInProgress( )
+    {
+        return _bRunInProgress;
     }
 
     /**
@@ -346,10 +364,31 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
 
     private void signalAbort( String reason )
     {
+        signalAbort( reason, true );
+    }
+
+    /**
+     * Raises the abort flag of the current run
+     *
+     * @param reason
+     *            the reason, shown in the log and on the indexing screen
+     * @param bError
+     *            {@code true} to log at ERROR (lock lost, maximum duration exceeded), {@code false} to log at INFO (a normal stop of the application; AppLogService has no WARN level)
+     */
+    private void signalAbort( String reason, boolean bError )
+    {
         if ( _abortCurrentRun.compareAndSet( false, true ) )
         {
             _abortReason = reason;
-            AppLogService.error( "[forms] indexing aborted: {} — partial writes will be dropped to keep the shared index consistent", reason );
+            String strMessage = "[forms] indexing aborted: {} — partial writes will be dropped to keep the shared index consistent";
+            if ( bError )
+            {
+                AppLogService.error( strMessage, reason );
+            }
+            else
+            {
+                AppLogService.info( strMessage, reason );
+            }
         }
     }
 
@@ -382,7 +421,11 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
      */
     void onBeforeShutdown( @Observes @BeforeDestroyed( ApplicationScoped.class ) Object event )
     {
-        signalAbort( "application shutdown" );
+        // A stop is a normal event: nothing to abort and nothing to log when no indexing runs (LUT-36320)
+        if ( _bRunInProgress )
+        {
+            signalAbort( "application shutdown", false );
+        }
     }
 
     /**
