@@ -63,6 +63,7 @@ import fr.paris.lutece.plugins.forms.business.Group;
 import fr.paris.lutece.plugins.forms.business.GroupHome;
 import fr.paris.lutece.plugins.forms.business.Step;
 import fr.paris.lutece.plugins.forms.business.StepHome;
+import fr.paris.lutece.plugins.forms.service.FormBuilderException;
 import fr.paris.lutece.plugins.forms.service.FormDatabaseService;
 import fr.paris.lutece.plugins.forms.service.FormDisplayService;
 import fr.paris.lutece.plugins.forms.service.FormService;
@@ -768,11 +769,22 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
                     getJspManageQuestions( request, _formDisplay.getStepId( ) ) ) );
         }
 
-        getFormDisplayService( ).deleteDisplayAndDescendants( nIdDisplay );
-
-        List<FormDisplay> listFormDisplaySibling = getFormDatabaseService( ).getFormDisplayListByParent( _formDisplay.getStepId( ),
-                _formDisplay.getParentId( ) );
-        getFormDisplayService( ).rebuildDisplayPositionSequence( listFormDisplaySibling );
+        try
+        {
+            FormDisplay displayToRemove = _formDisplay;
+            // the siblings are renumbered under the lock of the step, from the database: a change of the same step running meanwhile is not lost
+            _formBuilderService.runOnLockedSteps( ( ) -> {
+                getFormDisplayService( ).deleteDisplayAndDescendants( nIdDisplay );
+                getFormDisplayService( ).rebuildDisplayPositionSequence(
+                        getFormDatabaseService( ).getFormDisplayListByParent( displayToRemove.getStepId( ), displayToRemove.getParentId( ) ) );
+                return null;
+            }, displayToRemove.getStepId( ) );
+        }
+        catch( FormBuilderException e )
+        {
+            addError( e.getMessageKey( ), getLocale( ) );
+            return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
+        }
         addInfo( INFO_DELETE_COMPOSITE_SUCCESSFUL, getLocale( ) );
         return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
     }
@@ -906,7 +918,10 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
             return redirect( request, VIEW_MOVE_COMPOSITE, FormsConstants.PARAMETER_ID_DISPLAY, nIdDisplay );
         }
 
-        moveDisplay( _formDisplay, nIdStepTarget, nIdParentTarget, nColumnTarget, nDisplayOrderTarget );
+        if ( !moveDisplay( _formDisplay, nIdStepTarget, nIdParentTarget, nColumnTarget, nDisplayOrderTarget ) )
+        {
+            return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
+        }
 
         addInfo( INFO_MOVE_COMPOSITE_SUCCESSFUL, getLocale( ) );
 

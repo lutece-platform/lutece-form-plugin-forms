@@ -158,6 +158,18 @@ public interface IFormDisplayDAO
     int selectMaxIdDisplayByForm( int nIdForm, Plugin plugin );
 
     /**
+     * Locks the row of a step until the end of the current transaction: the positions of the displays of a step are computed and renumbered under
+     * this lock, so that two changes of the same step never compute them from the same state
+     *
+     * @param nIdStep
+     *            the step
+     * @param plugin
+     *            the plugin to use
+     * @return false if the step does not exist (anymore): nothing is locked
+     */
+    boolean lockStep( int nIdStep, Plugin plugin );
+
+    /**
      * Loads the displays of a parent display of a step, in the export order: a question display by the export_display_order of its question, a
      * group display by the lowest export_display_order of the questions it holds; equal orders by display_order, a group without question last.
      *

@@ -55,6 +55,7 @@ import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.FormLayout;
 import fr.paris.lutece.plugins.forms.business.Group;
 import fr.paris.lutece.plugins.forms.business.GroupHome;
+import fr.paris.lutece.plugins.forms.business.IFormDisplayDAO;
 import fr.paris.lutece.plugins.forms.business.Question;
 import fr.paris.lutece.plugins.forms.business.QuestionHome;
 import fr.paris.lutece.plugins.forms.business.Step;
@@ -66,6 +67,7 @@ import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.EntryHome;
 import fr.paris.lutece.plugins.genericattributes.business.EntryType;
 import fr.paris.lutece.test.LuteceTestCase;
+import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Inject;
 
 /**
@@ -456,6 +458,84 @@ public class FormBuilderServiceTest extends LuteceTestCase
                 QuestionHome.remove( occupying.getCompositeId( ) );
             }
         }
+    }
+
+    /**
+     * A move decided on a display read before another user moved it is refused once the step is locked: the lock serializes the decisions, not only
+     * the writes (LUT-35992)
+     *
+     * @throws FormBuilderException
+     *             if the move of the other user is refused
+     */
+    @Test
+    public void testMoveRefusedWhenTheDisplayWasMovedMeanwhile( ) throws FormBuilderException
+    {
+        FormDisplay group = createGroupDisplay( _step1, 0, "G" );
+        FormDisplay a = createGroupDisplay( _step1, 0, "A" );
+        FormDisplay b = createGroupDisplay( _step1, 0, "B" );
+
+        // another user puts A into G
+        _formBuilderService.moveDisplay( _form.getId( ), a.getId( ), _step1.getId( ), group.getId( ), 1 );
+
+        // this user, from the A read before, moves it to the first position of the root
+        FormBuilderException e = assertThrows( FormBuilderException.class, ( ) -> _formBuilderService.moveDisplayUnderLock( a, _step1.getId( ), 0,
+                FormLayout.FIRST_COLUMN, 1, CDI.current( ).select( FormDatabaseService.class ).get( ),
+                CDI.current( ).select( FormDisplayService.class ).get( ) ) );
+
+        assertEquals( FormBuilderService.ERROR_CHANGED_MEANWHILE, e.getMessageKey( ) );
+        assertEquals( List.of( group.getId( ), b.getId( ) ), childrenIds( _step1, 0 ) );
+        assertEquals( List.of( a.getId( ) ), childrenIds( _step1, group.getId( ) ) );
+    }
+
+    /**
+     * The siblings are renumbered from the database, never from a list the cache holds from before the last change committed: otherwise a display
+     * another user put in a group meanwhile is written back at the root with its former parent (LUT-35992)
+     *
+     * @throws FormBuilderException
+     *             if the move is refused
+     */
+    @Test
+    public void testRenumberingReadsTheDatabaseNotTheCache( ) throws FormBuilderException
+    {
+        FormDisplay group = createGroupDisplay( _step1, 0, "G" );
+        FormDisplay a = createGroupDisplay( _step1, 0, "A" );
+        FormDisplay b = createGroupDisplay( _step1, 0, "B" );
+        // the cache holds [G, A, B] for the root
+        assertEquals( List.of( group.getId( ), a.getId( ), b.getId( ) ), childrenIds( _step1, 0 ) );
+
+        // another user put B into G: committed, but the cache of this instance still holds the former root
+        FormDisplay bMoved = FormDisplayHome.findByPrimaryKeyFromDatabase( b.getId( ) );
+        bMoved.setParentId( group.getId( ) );
+        bMoved.setDisplayOrder( 1 );
+        CDI.current( ).select( IFormDisplayDAO.class ).get( ).store( bMoved, FormsPlugin.getPlugin( ) );
+
+        _formBuilderService.moveDisplay( _form.getId( ), a.getId( ), _step1.getId( ), 0, 1 );
+
+        assertEquals( List.of( a.getId( ), group.getId( ) ), childrenIds( _step1, 0 ) );
+        assertEquals( List.of( 1, 2 ), childrenOrders( _step1, 0 ) );
+        assertEquals( List.of( b.getId( ) ), childrenIds( _step1, group.getId( ) ) );
+    }
+
+    /**
+     * A change refused under the lock is rolled back and the lock released: the step can be changed again at once
+     *
+     * @throws FormBuilderException
+     *             if the move is refused
+     */
+    @Test
+    public void testRefusedChangeIsRolledBack( ) throws FormBuilderException
+    {
+        FormDisplay a = createGroupDisplay( _step1, 0, "A" );
+        FormDisplay b = createGroupDisplay( _step1, 0, "B" );
+
+        assertThrows( FormBuilderException.class, ( ) -> _formBuilderService.runOnLockedSteps( ( ) -> {
+            _formBuilderService.moveDisplay( FormDisplayHome.findByPrimaryKeyFromDatabase( b.getId( ) ), _step1.getId( ), 0, FormLayout.FIRST_COLUMN, 1 );
+            throw new FormBuilderException( FormBuilderService.ERROR_CHANGED_MEANWHILE );
+        }, _step1.getId( ) ) );
+        assertEquals( List.of( a.getId( ), b.getId( ) ), childrenIds( _step1, 0 ) );
+
+        _formBuilderService.moveDisplay( _form.getId( ), b.getId( ), _step1.getId( ), 0, 1 );
+        assertEquals( List.of( b.getId( ), a.getId( ) ), childrenIds( _step1, 0 ) );
     }
 
     /**

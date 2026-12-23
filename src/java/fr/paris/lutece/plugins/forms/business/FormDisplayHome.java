@@ -40,6 +40,7 @@ import fr.paris.lutece.plugins.forms.service.cache.FormsCacheService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.util.ReferenceList;
+import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
@@ -273,5 +274,53 @@ public final class FormDisplayHome
     public static int getMaxIdDisplayByForm( int nIdForm )
     {
         return _dao.selectMaxIdDisplayByForm( nIdForm, _plugin );
+    }
+
+    /**
+     * Loads the displays of a parent display of a step from the database, never through the cache: for the code that computes or renumbers the
+     * positions. The cache may hold an order older than the last change committed, and a list read inside a transaction must not be put in the
+     * shared cache.
+     *
+     * @param nIdStep
+     *            the step
+     * @param nIdParent
+     *            the parent display, 0 for the root of the step
+     * @return the displays, ordered by position
+     */
+    public static List<FormDisplay> getFormDisplayListByParentFromDatabase( int nIdStep, int nIdParent )
+    {
+        List<FormDisplay> listDisplay = _dao.selectFormDisplayListByParent( nIdStep, nIdParent, _plugin );
+        listDisplay.forEach( FormDisplayHome::initConditionalDisplayForFormDisplay );
+        return listDisplay;
+    }
+
+    /**
+     * Loads a display from the database, never through the cache: to check, under the lock of its step, that it was not moved or removed meanwhile
+     *
+     * @param nKey
+     *            the display
+     * @return the display, null if it does not exist
+     */
+    public static FormDisplay findByPrimaryKeyFromDatabase( int nKey )
+    {
+        return _dao.load( nKey, _plugin );
+    }
+
+    /**
+     * Locks a step until the end of the current transaction
+     *
+     * @param nIdStep
+     *            the step
+     * @throws IllegalStateException
+     *             if no transaction is in progress: the lock would be released at once
+     * @return false if the step does not exist (anymore): nothing is locked
+     */
+    public static boolean lockStep( int nIdStep )
+    {
+        if ( !TransactionManager.isTransactionInProgress( _plugin ) )
+        {
+            throw new IllegalStateException( "The step " + nIdStep + " can only be locked in a transaction" );
+        }
+        return _dao.lockStep( nIdStep, _plugin );
     }
 }

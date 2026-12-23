@@ -160,7 +160,8 @@ public class FormDatabaseService implements IFormDatabaseService
     @Override
     public List<FormDisplay> getFormDisplayListByParent( int nIdStep, int nIdParent )
     {
-        return FormDisplayHome.getFormDisplayListByParent( nIdStep, nIdParent );
+        // read by the code that computes and renumbers the positions: from the database, never an order the cache may hold from before the last change
+        return FormDisplayHome.getFormDisplayListByParentFromDatabase( nIdStep, nIdParent );
     }
 
     @Override

@@ -38,6 +38,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 
 import org.apache.commons.collections.CollectionUtils;
@@ -90,6 +92,7 @@ public class FormBuilderService
     public static final String ERROR_REMOVE_LAST_FINAL_STEP = "forms.error.step.remove.lastFinal";
     public static final String ERROR_STEP_NOT_COPIED = "forms.error.step.not.copied";
     public static final String ERROR_STEP_NOT_IMPORTED = "forms.error.step.not.imported";
+    public static final String ERROR_CHANGED_MEANWHILE = "forms.form_builder.message.error.changedMeanwhile";
 
     private static final String PROPERTY_COPY_PREFIX = "forms.form_builder.copyOfPrefix";
 
@@ -162,18 +165,129 @@ public class FormBuilderService
             checkNoConditionLeavesStep( display );
         }
 
+        runOnLockedSteps( ( ) -> {
+            // what was checked above was read before the lock: another user may have moved or removed the display or the target parent meanwhile
+            FormDisplay displayLocked = checkUnchangedSinceRead( display );
+            checkTargetParent( nIdForm, displayLocked, nIdStepTarget, nIdParentTarget, FormDisplayHome::findByPrimaryKeyFromDatabase );
+            moveDisplay( displayLocked, nIdStepTarget, nIdParentTarget, nColumn, nPosition );
+            return null;
+        }, display.getStepId( ), nIdStepTarget );
+    }
+
+    /**
+     * A change of the displays run under the lock of their steps
+     *
+     * @param <T>
+     *            the type of the result
+     */
+    @FunctionalInterface
+    public interface LockedStepsWork<T>
+    {
+        /**
+         * Runs the change
+         *
+         * @return the result
+         * @throws FormBuilderException
+         *             if the change is refused: the transaction is rolled back
+         */
+        T run( ) throws FormBuilderException;
+    }
+
+    /**
+     * Runs a change of the displays of some steps in one transaction, under the lock of these steps (their row in forms_step): two changes of the same
+     * step never compute the positions from the same state. The steps are locked in the order of their identifiers, so that two changes of the same
+     * two steps never wait for each other. The forms cache is emptied once the change is over, committed or rolled back: a reader may have put the
+     * former order in it meanwhile. In a transaction already opened by the caller, the lock is held until the caller ends it; under JTA the cache
+     * is then emptied once that transaction is over.
+     *
+     * @param <T>
+     *            the type of the result
+     * @param work
+     *            the change, which reads what it decides on from the database, never from the cache
+     * @param nIdSteps
+     *            the steps changed
+     * @return the result of the change
+     * @throws FormBuilderException
+     *             if the change is refused
+     */
+    public <T> T runOnLockedSteps( LockedStepsWork<T> work, int... nIdSteps ) throws FormBuilderException
+    {
         TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
         try
         {
-            moveDisplay( display, nIdStepTarget, nIdParentTarget, nColumn, nPosition );
+            for ( int nIdStep : IntStream.of( nIdSteps ).filter( id -> id > 0 ).distinct( ).sorted( ).toArray( ) )
+            {
+                if ( !FormDisplayHome.lockStep( nIdStep ) )
+                {
+                    // removed by another user meanwhile
+                    throw new FormBuilderException( ERROR_STEP_NOT_FOUND );
+                }
+            }
+            T result = work.run( );
             TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
+            return result;
         }
-        catch( RuntimeException e )
+        catch( FormBuilderException | RuntimeException e )
         {
             TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
-            _formsCacheService.resetCache( );
             throw e;
         }
+        finally
+        {
+            _formsCacheService.resetCache( );
+        }
+    }
+
+    /**
+     * Reads again from the database, under the lock of its step, a display read before the lock, and refuses the change when another user moved or
+     * removed it meanwhile
+     *
+     * @param displayRead
+     *            the display as read before the lock
+     * @return the display as stored
+     * @throws FormBuilderException
+     *             if the display was removed, or moved to another step or parent
+     */
+    private static FormDisplay checkUnchangedSinceRead( FormDisplay displayRead ) throws FormBuilderException
+    {
+        FormDisplay displayStored = FormDisplayHome.findByPrimaryKeyFromDatabase( displayRead.getId( ) );
+        if ( displayStored == null || displayStored.getStepId( ) != displayRead.getStepId( ) || displayStored.getParentId( ) != displayRead.getParentId( ) )
+        {
+            throw new FormBuilderException( ERROR_CHANGED_MEANWHILE );
+        }
+        return displayStored;
+    }
+
+    /**
+     * Moves a display in one transaction under the lock of the origin and target steps, reading and writing through the given services. Used by the
+     * historical move screen, which validates its input itself, from a display it read before.
+     *
+     * @param display
+     *            the display to move, as read by the screen
+     * @param nIdStepTarget
+     *            the target step
+     * @param nIdParentTarget
+     *            the target parent display, 0 for the root of the step
+     * @param nColumn
+     *            the target column, starting at 1
+     * @param nPosition
+     *            the target position within the column, starting at 1, clamped to the available positions
+     * @param formDatabaseService
+     *            the service reading the displays
+     * @param formDisplayService
+     *            the service updating the displays
+     * @throws FormBuilderException
+     *             if another user moved or removed the display, or removed the target parent, meanwhile
+     */
+    public void moveDisplayUnderLock( FormDisplay display, int nIdStepTarget, int nIdParentTarget, int nColumn, int nPosition,
+            IFormDatabaseService formDatabaseService, IFormDisplayService formDisplayService ) throws FormBuilderException
+    {
+        runOnLockedSteps( ( ) -> {
+            FormDisplay displayLocked = checkUnchangedSinceRead( display );
+            checkTargetParent( displayLocked.getFormId( ), displayLocked, nIdStepTarget, nIdParentTarget, FormDisplayHome::findByPrimaryKeyFromDatabase );
+            moveDisplay( displayLocked, nIdStepTarget, nIdParentTarget, nColumn, nPosition, formDatabaseService, formDisplayService );
+            return null;
+        }, display.getStepId( ), nIdStepTarget );
     }
 
     /**
@@ -323,9 +437,8 @@ public class FormBuilderService
 
         String strCopyPrefix = I18nService.getLocalizedString( PROPERTY_COPY_PREFIX, locale );
 
-        TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
-        try
-        {
+        return runOnLockedSteps( ( ) -> {
+            FormDisplay displayOriginLocked = checkUnchangedSinceRead( displayOrigin );
             Question question = _formDatabaseService.findQuestionByPrimaryKey( displayOrigin.getCompositeId( ) );
             Question questionCopy = new Question( question );
 
@@ -364,18 +477,12 @@ public class FormBuilderService
             displayCopy.setDepth( displayOrigin.getDepth( ) );
             _formDatabaseService.createFormDisplay( displayCopy );
 
-            moveDisplay( _formDatabaseService.findDisplayByPrimaryKey( displayCopy.getId( ) ), displayOrigin.getStepId( ), displayOrigin.getParentId( ),
-                    displayOrigin.getDisplayColumn( ), _formDisplayService.getPositionInColumn( displayOrigin ) + 1 );
+            moveDisplay( FormDisplayHome.findByPrimaryKeyFromDatabase( displayCopy.getId( ) ), displayOriginLocked.getStepId( ),
+                    displayOriginLocked.getParentId( ), displayOriginLocked.getDisplayColumn( ),
+                    _formDisplayService.getPositionInColumn( displayOriginLocked ) + 1 );
 
-            TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
             return displayCopy.getId( );
-        }
-        catch( RuntimeException e )
-        {
-            TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
-            _formsCacheService.resetCache( );
-            throw e;
-        }
+        }, displayOrigin.getStepId( ) );
     }
 
     /**
@@ -411,20 +518,13 @@ public class FormBuilderService
             }
         }
 
-        TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
-        try
-        {
+        runOnLockedSteps( ( ) -> {
+            checkUnchangedSinceRead( display );
             _formDisplayService.deleteDisplayAndDescendants( nIdDisplay );
             _formDisplayService.rebuildDisplayPositionSequence(
                     new ArrayList<>( _formDatabaseService.getFormDisplayListByParent( display.getStepId( ), display.getParentId( ) ) ) );
-            TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
-        }
-        catch( RuntimeException e )
-        {
-            TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
-            _formsCacheService.resetCache( );
-            throw e;
-        }
+            return null;
+        }, display.getStepId( ) );
     }
 
     /**
@@ -531,6 +631,11 @@ public class FormBuilderService
         getStepOfForm( nIdForm, nIdStep );
         try
         {
+            // the source step does not change while it is copied: a copy taken during a move would hold positions in double or missing
+            if ( TransactionManager.isTransactionInProgress( FormsPlugin.getPlugin( ) ) )
+            {
+                FormDisplayHome.lockStep( nIdStep );
+            }
             StepJsonData stepData = _formJsonService.readStepJson( _formJsonService.jsonExportStep( nIdForm, nIdStep ) );
             stepData.getStep( ).setInitial( false );
             _formJsonService.jsonImportStep( nIdForm, stepData, report );
@@ -670,8 +775,12 @@ public class FormBuilderService
             throw new FormBuilderException( ERROR_REMOVE_LAST_FINAL_STEP );
         }
 
-        _stepService.removeStep( nIdStep );
-        FormResponseStepHome.removeByStep( nIdStep );
+        // under the lock of the step: a move or a creation into it waits for the removal, then finds no step
+        runOnLockedSteps( ( ) -> {
+            _stepService.removeStep( nIdStep );
+            FormResponseStepHome.removeByStep( nIdStep );
+            return null;
+        }, nIdStep );
         _formService.removeBackupsByForm( nIdForm );
     }
 
@@ -734,12 +843,34 @@ public class FormBuilderService
      */
     private void checkTargetParent( int nIdForm, FormDisplay display, int nIdStepTarget, int nIdParentTarget ) throws FormBuilderException
     {
+        checkTargetParent( nIdForm, display, nIdStepTarget, nIdParentTarget, _formDatabaseService::findDisplayByPrimaryKey );
+    }
+
+    /**
+     * Checks the target parent of a move, reading the displays through the given loader
+     *
+     * @param nIdForm
+     *            the form
+     * @param display
+     *            the display to move
+     * @param nIdStepTarget
+     *            the target step
+     * @param nIdParentTarget
+     *            the target parent display, 0 for the root of the step
+     * @param displayLoader
+     *            reads a display by its identifier
+     * @throws FormBuilderException
+     *             if the parent is not a group of the target step, or is the display itself or one of its descendants
+     */
+    private static void checkTargetParent( int nIdForm, FormDisplay display, int nIdStepTarget, int nIdParentTarget, IntFunction<FormDisplay> displayLoader )
+            throws FormBuilderException
+    {
         if ( nIdParentTarget == 0 )
         {
             return;
         }
 
-        FormDisplay parent = _formDatabaseService.findDisplayByPrimaryKey( nIdParentTarget );
+        FormDisplay parent = displayLoader.apply( nIdParentTarget );
         if ( parent == null || parent.getFormId( ) != nIdForm || parent.getStepId( ) != nIdStepTarget
                 || !CompositeDisplayType.GROUP.getLabel( ).equalsIgnoreCase( parent.getCompositeType( ) ) )
         {
@@ -753,7 +884,7 @@ public class FormBuilderService
             {
                 throw new FormBuilderException( ERROR_GROUP_INTO_ITSELF );
             }
-            ancestor = ancestor.getParentId( ) > 0 ? _formDatabaseService.findDisplayByPrimaryKey( ancestor.getParentId( ) ) : null;
+            ancestor = ancestor.getParentId( ) > 0 ? displayLoader.apply( ancestor.getParentId( ) ) : null;
         }
     }
 }

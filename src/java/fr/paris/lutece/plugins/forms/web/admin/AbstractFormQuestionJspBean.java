@@ -177,7 +177,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
     protected IFileStoreServiceProvider _fileStoreProvider;
 
     @Inject
-    private FormBuilderService _formBuilderService;
+    protected FormBuilderService _formBuilderService;
 
     private IFormDatabaseService _formDatabaseService;
     private IFormDisplayService _formDisplayService;
@@ -294,8 +294,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
             formDisplay.setCompositeId( _question.getId( ) );
             formDisplay.setCompositeType( CompositeDisplayType.QUESTION.getLabel( ) );
             formDisplay.setDepth( nDisplayDepth );
-            getFormDatabaseService( ).createFormDisplay( formDisplay );
-            applyColumnChoice( request, formDisplay );
+            createDisplayUnderStepLock( request, formDisplay );
         }
         return null;
     }
@@ -378,7 +377,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         int nStoredMultiviewOrder = ( storedQuestion != null ) ? storedQuestion.getMultiviewColumnOrder( ) : _question.getMultiviewColumnOrder( );
         _question.setMultiviewColumnOrder( NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_MULTIVIEW_ORDER ), nStoredMultiviewOrder ) );
         getFormDatabaseService( ).updateQuestion( _question );
-        applyColumnChoice( request, findDisplayOfComposite( _step.getIdForm( ), _question.getId( ), CompositeDisplayType.QUESTION ) );
+        applyColumnChoiceUnderStepLock( request, findDisplayOfComposite( _step.getIdForm( ), _question.getId( ), CompositeDisplayType.QUESTION ) );
         return null;
 
     }
@@ -434,15 +433,11 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
             templateDisplay.setCompositeId( _group.getId( ) );
             templateDisplay.setCompositeType( CompositeDisplayType.GROUP.getLabel( ) );
             templateDisplay.setDepth( nDisplayDepth );
-            getFormDatabaseService( ).createFormDisplay( templateDisplay );
+            boolean bCreated = createDisplayUnderStepLock( request, templateDisplay );
 
-            if ( templateDisplay.getId( ) == INTEGER_MINUS_ONE )
+            if ( !bCreated || templateDisplay.getId( ) == INTEGER_MINUS_ONE )
             {
                 addError( ERROR_GROUP_NOT_CREATED, getLocale( ) );
-            }
-            else
-            {
-                applyColumnChoice( request, templateDisplay );
             }
         }
         else
@@ -497,7 +492,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         }
         else
         {
-            applyColumnChoice( request, findDisplayOfComposite( _step.getIdForm( ), _group.getId( ), CompositeDisplayType.GROUP ) );
+            applyColumnChoiceUnderStepLock( request, findDisplayOfComposite( _step.getIdForm( ), _group.getId( ), CompositeDisplayType.GROUP ) );
             addInfo( INFO_GROUP_UPDATED, getLocale( ) );
         }
 
@@ -913,8 +908,68 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
     }
 
     /**
+     * Creates the display of a question or of a group just created, then places it in the column chosen on the creation screen, in one transaction
+     * under the lock of its step
+     *
+     * @param request
+     *            the request
+     * @param display
+     *            the display to create
+     * @return true if the display was created
+     */
+    private boolean createDisplayUnderStepLock( HttpServletRequest request, FormDisplay display )
+    {
+        try
+        {
+            // the position of the new display is the next one of its parent: computed under the lock of the step, so that a creation, a move or a
+            // duplication of the same step running meanwhile never ends at the same position
+            _formBuilderService.runOnLockedSteps( ( ) -> {
+                getFormDatabaseService( ).createFormDisplay( display );
+                if ( display.getId( ) != INTEGER_MINUS_ONE )
+                {
+                    applyColumnChoice( request, display );
+                }
+                return null;
+            }, display.getStepId( ) );
+            return true;
+        }
+        catch( FormBuilderException e )
+        {
+            addError( e.getMessageKey( ), getLocale( ) );
+            return false;
+        }
+    }
+
+    /**
+     * Moves a question or a group to the end of the column chosen on its modification screen, in one transaction under the lock of its step
+     *
+     * @param request
+     *            the request
+     * @param display
+     *            the display of the question or of the group, may be null
+     */
+    private void applyColumnChoiceUnderStepLock( HttpServletRequest request, FormDisplay display )
+    {
+        if ( display == null )
+        {
+            return;
+        }
+        try
+        {
+            _formBuilderService.runOnLockedSteps( ( ) -> {
+                applyColumnChoice( request, display );
+                return null;
+            }, display.getStepId( ) );
+        }
+        catch( FormBuilderException e )
+        {
+            addError( e.getMessageKey( ), getLocale( ) );
+        }
+    }
+
+    /**
      * Moves a question or a group to the end of the column chosen on its creation or modification screen, when that column is not the one it is in.
-     * Nothing changes when the screen posted no column (its step or group has one column).
+     * Nothing changes when the screen posted no column (its step or group has one column). To be run under the lock of the step of the display.
      *
      * @param request
      *            the request
@@ -933,8 +988,9 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         int nColumn = FormLayout.normalizeColumn( NumberUtils.toInt( strColumn, FormLayout.FIRST_COLUMN ), nLayout );
         if ( nColumn != FormLayout.normalizeColumn( display.getDisplayColumn( ), nLayout ) )
         {
-            FormDisplay displayStored = getFormDatabaseService( ).findDisplayByPrimaryKey( display.getId( ) );
-            moveDisplay( displayStored, displayStored.getStepId( ), displayStored.getParentId( ), nColumn, Integer.MAX_VALUE );
+            FormDisplay displayStored = FormDisplayHome.findByPrimaryKeyFromDatabase( display.getId( ) );
+            _formBuilderService.moveDisplay( displayStored, displayStored.getStepId( ), displayStored.getParentId( ), nColumn, Integer.MAX_VALUE,
+                    getFormDatabaseService( ), getFormDisplayService( ) );
         }
     }
 
@@ -999,11 +1055,21 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
      *
      * @param nDisplayOrderTarget
      *            the target position within the column
+     * @return true if the display was moved; false if another user moved or removed it meanwhile, an error being added
      */
-    protected void moveDisplay( FormDisplay formDisplayToMove, int nIdStepTarget, int nIdParentTarget, int nColumnTarget, int nDisplayOrderTarget )
+    protected boolean moveDisplay( FormDisplay formDisplayToMove, int nIdStepTarget, int nIdParentTarget, int nColumnTarget, int nDisplayOrderTarget )
     {
-        _formBuilderService.moveDisplay( formDisplayToMove, nIdStepTarget, nIdParentTarget, nColumnTarget, nDisplayOrderTarget, getFormDatabaseService( ),
-                getFormDisplayService( ) );
+        try
+        {
+            _formBuilderService.moveDisplayUnderLock( formDisplayToMove, nIdStepTarget, nIdParentTarget, nColumnTarget, nDisplayOrderTarget,
+                    getFormDatabaseService( ), getFormDisplayService( ) );
+            return true;
+        }
+        catch( FormBuilderException e )
+        {
+            addError( e.getMessageKey( ), getLocale( ) );
+            return false;
+        }
     }
 
     /**
