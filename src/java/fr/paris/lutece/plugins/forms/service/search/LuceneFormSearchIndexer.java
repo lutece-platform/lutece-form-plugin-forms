@@ -36,6 +36,7 @@ package fr.paris.lutece.plugins.forms.service.search;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +80,7 @@ import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponseHome;
 import fr.paris.lutece.plugins.forms.business.FormResponseStep;
+import fr.paris.lutece.plugins.forms.business.Question;
 import fr.paris.lutece.plugins.forms.business.form.search.FormResponseSearchItem;
 import fr.paris.lutece.plugins.forms.business.form.search.IndexerAction;
 import fr.paris.lutece.plugins.forms.business.form.search.IndexerActionHome;
@@ -1080,7 +1082,65 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             }
         }
 
+        addEmptyIterations( doc, formResponse, setFieldNameBuilderUsed );
+
         return doc;
+    }
+
+    /**
+     * Adds a stored field with an empty value for a question of a repeatable group left empty in an iteration. The values of a question
+     * are listed by iteration in the multiview cells: without it, an empty iteration left no trace, and the n-th value of two columns of the
+     * same group no longer belonged to the same iteration. The field is stored only (not indexed, no doc values): searches, filters and
+     * sorts are unchanged. A question that has a single iteration in the response gets nothing.
+     *
+     * @param doc
+     *            the Lucene document of the response
+     * @param formResponse
+     *            the form response
+     * @param setFieldNameUsed
+     *            the names of the fields already written in the document
+     */
+    static void addEmptyIterations( Document doc, FormResponse formResponse, Set<String> setFieldNameUsed )
+    {
+        Map<String, Set<Integer>> mapIterationsByCode = new HashMap<>( );
+        Map<String, Set<Integer>> mapEmptyIterationsByCode = new HashMap<>( );
+
+        for ( FormResponseStep formResponseStep : formResponse.getSteps( ) )
+        {
+            for ( FormQuestionResponse formQuestionResponse : formResponseStep.getQuestions( ) )
+            {
+                Question question = formQuestionResponse.getQuestion( );
+                if ( question == null || StringUtils.isEmpty( question.getCode( ) ) )
+                {
+                    continue;
+                }
+                int nIteration = Math.max( question.getIterationNumber( ), 0 );
+                mapIterationsByCode.computeIfAbsent( question.getCode( ), k -> new HashSet<>( ) ).add( nIteration );
+
+                boolean bEmpty = formQuestionResponse.getEntryResponse( ) == null
+                        || formQuestionResponse.getEntryResponse( ).stream( ).allMatch( r -> StringUtils.isEmpty( r.getResponseValue( ) ) );
+                if ( bEmpty )
+                {
+                    mapEmptyIterationsByCode.computeIfAbsent( question.getCode( ), k -> new HashSet<>( ) ).add( nIteration );
+                }
+            }
+        }
+
+        for ( Map.Entry<String, Set<Integer>> entry : mapEmptyIterationsByCode.entrySet( ) )
+        {
+            if ( mapIterationsByCode.get( entry.getKey( ) ).size( ) < 2 )
+            {
+                continue;
+            }
+            for ( Integer nIteration : entry.getValue( ) )
+            {
+                String strFieldName = LuceneUtils.createLuceneEntryKey( entry.getKey( ), nIteration );
+                if ( setFieldNameUsed.add( strFieldName ) )
+                {
+                    doc.add( new StoredField( strFieldName, StringUtils.EMPTY ) );
+                }
+            }
+        }
     }
 
     /**

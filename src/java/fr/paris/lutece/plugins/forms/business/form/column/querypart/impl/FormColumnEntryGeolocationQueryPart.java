@@ -38,6 +38,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
+
 import fr.paris.lutece.plugins.forms.business.form.column.IFormColumn;
 import fr.paris.lutece.plugins.forms.business.form.column.impl.FormColumnEntryGeolocation;
 import fr.paris.lutece.plugins.forms.business.form.search.FormResponseSearchItem;
@@ -73,6 +75,11 @@ public class FormColumnEntryGeolocationQueryPart extends AbstractFormColumnQuery
             Map<String, String> listFields = getEntryCodeFields( strFormColumnEntryCode, formResponseSearchItem );
             for ( Map.Entry<String, String> field : listFields.entrySet( ) )
             {
+                if ( StringUtils.isEmpty( field.getValue( ) ) )
+                {
+                    // an iteration of a repeatable group left empty: no field of the entry, nothing to show
+                    continue;
+                }
                 String [ ] splits = field.getKey( ).split( "_" );
                 String strIdField = splits [splits.length - 1];
                 int nIdField = Integer.parseInt( strIdField );
