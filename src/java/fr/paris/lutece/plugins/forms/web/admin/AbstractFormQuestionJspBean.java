@@ -226,10 +226,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         {
             // the caller redirects to the returned URL: back to the questions of the step
             addError( ERROR_QUESTION_NOT_CREATED, getLocale( ) );
-            // an absolute URL: a relative one is resolved by the browser against the path of the controller (path doubled, 404)
-            UrlItem url = new UrlItem( AppPathService.getBaseUrl( request ) + getViewFullUrl( viewManageQuestions ) );
-            url.addParameter( FormsConstants.PARAMETER_ID_STEP, nIdStep );
-            return url.getUrl( );
+            return getManageQuestionsUrl( request, viewManageQuestions, nIdStep );
         }
 
         String strError = EntryTypeServiceManager.getEntryTypeService( _entry ).getRequestData( _entry, request, getLocale( ), errorReturnUrl );
@@ -248,6 +245,34 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
             throw new CodeAlreadyExistsException( _entry.getCode( ) );
         }
 
+        // The entry, its fields, the question and its display are created in one transaction under the lock of the step: when the step is removed
+        // meanwhile (with its form) the creation is refused and nothing is left behind
+        try
+        {
+            FormDisplay display = createUnderStepLock( request, nIdStep, ( ) -> createQuestionAndDisplay( nIdStep, nParentGroup ) );
+            if ( display == null )
+            {
+                return getManageQuestionsUrl( request, viewManageQuestions, nIdStep );
+            }
+        }
+        catch( CodeAlreadyExistsRuntimeException e )
+        {
+            throw (CodeAlreadyExistsException) e.getCause( );
+        }
+        return null;
+    }
+
+    /**
+     * Creates the entry, its fields, the question and returns the display to create for it. To be run under the lock of the step.
+     *
+     * @param nIdStep
+     *            the step of the question
+     * @param nParentGroup
+     *            the parent display of the question
+     * @return the display of the question, null if the question was not created
+     */
+    private FormDisplay createQuestionAndDisplay( int nIdStep, int nParentGroup )
+    {
         getFormDatabaseService( ).createEntry( _entry );
 
         // If the entry code is empty, provide a new one
@@ -258,7 +283,8 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
 
         if ( checkCodeAlreadyExists( _entry.getCode( ), _step.getIdForm( ), _entry.getIdEntry( ) ) )
         {
-            throw new CodeAlreadyExistsException( _entry.getCode( ) );
+            // rolls the creation back
+            throw new CodeAlreadyExistsRuntimeException( new CodeAlreadyExistsException( _entry.getCode( ) ) );
         }
 
         getFormDatabaseService( ).updateEntry( _entry );
@@ -283,20 +309,37 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
 
         getFormDatabaseService( ).createQuestion( _question );
 
-        int nDisplayDepth = getFormDisplayService( ).getDisplayDepthFromParent( nParentGroup );
-
-        if ( _question.getId( ) != INTEGER_MINUS_ONE )
+        if ( _question.getId( ) == INTEGER_MINUS_ONE )
         {
-            FormDisplay formDisplay = new FormDisplay( );
-            formDisplay.setFormId( _step.getIdForm( ) );
-            formDisplay.setStepId( nIdStep );
-            formDisplay.setParentId( nParentGroup );
-            formDisplay.setCompositeId( _question.getId( ) );
-            formDisplay.setCompositeType( CompositeDisplayType.QUESTION.getLabel( ) );
-            formDisplay.setDepth( nDisplayDepth );
-            createDisplayUnderStepLock( request, formDisplay );
+            return null;
         }
-        return null;
+        FormDisplay formDisplay = new FormDisplay( );
+        formDisplay.setFormId( _step.getIdForm( ) );
+        formDisplay.setStepId( nIdStep );
+        formDisplay.setParentId( nParentGroup );
+        formDisplay.setCompositeId( _question.getId( ) );
+        formDisplay.setCompositeType( CompositeDisplayType.QUESTION.getLabel( ) );
+        formDisplay.setDepth( getFormDisplayService( ).getDisplayDepthFromParent( nParentGroup ) );
+        return formDisplay;
+    }
+
+    /**
+     * The URL of the questions of a step
+     *
+     * @param request
+     *            the request
+     * @param viewManageQuestions
+     *            the view of the questions
+     * @param nIdStep
+     *            the step
+     * @return the absolute URL
+     */
+    private String getManageQuestionsUrl( HttpServletRequest request, String viewManageQuestions, int nIdStep )
+    {
+        // an absolute URL: a relative one is resolved by the browser against the path of the controller (path doubled, 404)
+        UrlItem url = new UrlItem( AppPathService.getBaseUrl( request ) + getViewFullUrl( viewManageQuestions ) );
+        url.addParameter( FormsConstants.PARAMETER_ID_STEP, nIdStep );
+        return url.getUrl( );
     }
 
     /**
@@ -420,32 +463,32 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
             return redirect( request, VIEW_CREATE_GROUP, FormsConstants.PARAMETER_ID_DISPLAY_PARENT, nParentGroup );
         }
 
-        getFormDatabaseService( ).createGroup( _group );
-
-        int nDisplayDepth = getFormDisplayService( ).getDisplayDepthFromParent( nParentGroup );
-
-        if ( _group.getId( ) != INTEGER_MINUS_ONE )
-        {
-            FormDisplay templateDisplay = new FormDisplay( );
-            templateDisplay.setFormId( _step.getIdForm( ) );
-            templateDisplay.setStepId( nIdStep );
-            templateDisplay.setParentId( nParentGroup );
-            templateDisplay.setCompositeId( _group.getId( ) );
-            templateDisplay.setCompositeType( CompositeDisplayType.GROUP.getLabel( ) );
-            templateDisplay.setDepth( nDisplayDepth );
-            boolean bCreated = createDisplayUnderStepLock( request, templateDisplay );
-
-            if ( !bCreated || templateDisplay.getId( ) == INTEGER_MINUS_ONE )
+        // The group and its display are created in one transaction under the lock of the step: when the step is removed meanwhile (with its form)
+        // the creation is refused and no group is left behind
+        FormDisplay templateDisplay = createUnderStepLock( request, nIdStep, ( ) -> {
+            getFormDatabaseService( ).createGroup( _group );
+            if ( _group.getId( ) == INTEGER_MINUS_ONE )
             {
-                addError( ERROR_GROUP_NOT_CREATED, getLocale( ) );
+                return null;
             }
-        }
-        else
+            FormDisplay display = new FormDisplay( );
+            display.setFormId( _step.getIdForm( ) );
+            display.setStepId( nIdStep );
+            display.setParentId( nParentGroup );
+            display.setCompositeId( _group.getId( ) );
+            display.setCompositeType( CompositeDisplayType.GROUP.getLabel( ) );
+            display.setDepth( getFormDisplayService( ).getDisplayDepthFromParent( nParentGroup ) );
+            return display;
+        } );
+
+        if ( templateDisplay == null || templateDisplay.getId( ) == INTEGER_MINUS_ONE )
         {
             addError( ERROR_GROUP_NOT_CREATED, getLocale( ) );
         }
-
-        addInfo( INFO_GROUP_CREATED, getLocale( ) );
+        else
+        {
+            addInfo( INFO_GROUP_CREATED, getLocale( ) );
+        }
         return redirect( request, viewReturnOk, FormsConstants.PARAMETER_ID_STEP, _step.getId( ) );
     }
 
@@ -908,35 +951,53 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
     }
 
     /**
-     * Creates the display of a question or of a group just created, then places it in the column chosen on the creation screen, in one transaction
-     * under the lock of its step
+     * Creates a question or a group with its display, then places the display in the column chosen on the creation screen, in one transaction under
+     * the lock of the step: a refusal (step removed meanwhile) or an error rolls everything back
      *
      * @param request
      *            the request
-     * @param display
-     *            the display to create
-     * @return true if the display was created
+     * @param nIdStep
+     *            the step of the new display
+     * @param creation
+     *            creates the question or the group and returns its display to create, or null if it was not created
+     * @return the display created, null if the creation was refused (the error is added) or did not happen
      */
-    private boolean createDisplayUnderStepLock( HttpServletRequest request, FormDisplay display )
+    private FormDisplay createUnderStepLock( HttpServletRequest request, int nIdStep, FormBuilderService.LockedStepsWork<FormDisplay> creation )
     {
         try
         {
             // the position of the new display is the next one of its parent: computed under the lock of the step, so that a creation, a move or a
             // duplication of the same step running meanwhile never ends at the same position
-            _formBuilderService.runOnLockedSteps( ( ) -> {
-                getFormDatabaseService( ).createFormDisplay( display );
-                if ( display.getId( ) != INTEGER_MINUS_ONE )
+            return _formBuilderService.runOnLockedSteps( ( ) -> {
+                FormDisplay display = creation.run( );
+                if ( display != null )
                 {
-                    applyColumnChoice( request, display );
+                    getFormDatabaseService( ).createFormDisplay( display );
+                    if ( display.getId( ) != INTEGER_MINUS_ONE )
+                    {
+                        applyColumnChoice( request, display );
+                    }
                 }
-                return null;
-            }, display.getStepId( ) );
-            return true;
+                return display;
+            }, nIdStep );
         }
         catch( FormBuilderException e )
         {
             addError( e.getMessageKey( ), getLocale( ) );
-            return false;
+            return null;
+        }
+    }
+
+    /**
+     * Carries a code already used out of a creation under the lock of the step, so that the creation is rolled back
+     */
+    private static final class CodeAlreadyExistsRuntimeException extends RuntimeException
+    {
+        private static final long serialVersionUID = 1L;
+
+        CodeAlreadyExistsRuntimeException( CodeAlreadyExistsException cause )
+        {
+            super( cause );
         }
     }
 

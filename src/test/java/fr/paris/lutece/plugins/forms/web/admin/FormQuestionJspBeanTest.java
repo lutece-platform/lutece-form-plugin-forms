@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.forms.web.admin;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Locale;
 
@@ -48,6 +49,8 @@ import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormDisplay;
 import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.FormHome;
+import fr.paris.lutece.plugins.forms.business.Group;
+import fr.paris.lutece.plugins.forms.business.GroupHome;
 import fr.paris.lutece.plugins.forms.business.Question;
 import fr.paris.lutece.plugins.forms.business.QuestionHome;
 import fr.paris.lutece.plugins.forms.business.Step;
@@ -223,6 +226,109 @@ public class FormQuestionJspBeanTest extends LuteceTestCase
         assertEquals( 1, FormDisplayHome.findByPrimaryKey( _formDisplay.getId( ) ).getDepth( ) );
         String strLocation = response.getRedirectLocation( );
         assertTrue( strLocation.contains( "view=manageQuestions" ), strLocation );
+    }
+
+    /**
+     * A group created on a step removed meanwhile (with its form): the creation is refused and no group is left behind (it was inserted before the
+     * lock of the step)
+     */
+    @Test
+    public void testCreationOnARemovedStepLeavesNoGroup( ) throws ReflectiveOperationException
+    {
+        Step stepRemoved = new Step( );
+        stepRemoved.setTitle( "Step removed meanwhile" );
+        stepRemoved.setDescription( "" );
+        stepRemoved.setIdForm( _form.getId( ) );
+        StepHome.create( stepRemoved );
+        StepHome.remove( stepRemoved.getId( ) );
+        int nGroupsBefore = GroupHome.getIdGroupsList( ).size( );
+
+        FormQuestionJspBean bean = createBeanReadyToMove( new RedirectCapturingResponse( ) );
+        FormDisplay display = createGroupUnderStepLock( bean, stepRemoved.getId( ), false );
+
+        assertNull( display );
+        assertEquals( nGroupsBefore, GroupHome.getIdGroupsList( ).size( ) );
+    }
+
+    /**
+     * A creation that fails after having inserted its group (a code already used for a question) is rolled back with it
+     */
+    @Test
+    public void testFailedCreationIsRolledBack( ) throws ReflectiveOperationException
+    {
+        int nGroupsBefore = GroupHome.getIdGroupsList( ).size( );
+        int nDisplaysBefore = FormDisplayHome.getFormDisplayListByParent( _step.getId( ), 0 ).size( );
+
+        FormQuestionJspBean bean = createBeanReadyToMove( new RedirectCapturingResponse( ) );
+        try
+        {
+            createGroupUnderStepLock( bean, _step.getId( ), true );
+            fail( "the failure of the creation must reach the caller" );
+        }
+        catch( java.lang.reflect.InvocationTargetException e )
+        {
+            assertTrue( e.getCause( ) instanceof IllegalStateException, String.valueOf( e.getCause( ) ) );
+        }
+
+        assertEquals( nGroupsBefore, GroupHome.getIdGroupsList( ).size( ) );
+        assertEquals( nDisplaysBefore, FormDisplayHome.getFormDisplayListByParent( _step.getId( ), 0 ).size( ) );
+    }
+
+    /**
+     * On a step that exists, the group and its display are created, the display at the end of the step
+     */
+    @Test
+    public void testCreationUnderStepLock( ) throws ReflectiveOperationException
+    {
+        FormQuestionJspBean bean = createBeanReadyToMove( new RedirectCapturingResponse( ) );
+        FormDisplay display = createGroupUnderStepLock( bean, _step.getId( ), false );
+
+        try
+        {
+            assertNotNull( display );
+            assertNotNull( GroupHome.findByPrimaryKey( display.getCompositeId( ) ) );
+            FormDisplay displayStored = FormDisplayHome.findByPrimaryKey( display.getId( ) );
+            assertEquals( _step.getId( ), displayStored.getStepId( ) );
+            assertEquals( 3, displayStored.getDisplayOrder( ) );
+        }
+        finally
+        {
+            if ( display != null )
+            {
+                FormDisplayHome.remove( display.getId( ) );
+                GroupHome.remove( display.getCompositeId( ) );
+            }
+        }
+    }
+
+    /**
+     * Creates a group and its display through the creation under the lock of the step of the bean, as the group creation does
+     *
+     * @param bFailAfterInsert
+     *            true to fail once the group is inserted
+     */
+    private FormDisplay createGroupUnderStepLock( FormQuestionJspBean bean, int nIdStep, boolean bFailAfterInsert ) throws ReflectiveOperationException
+    {
+        Method method = AbstractFormQuestionJspBean.class.getDeclaredMethod( "createUnderStepLock", jakarta.servlet.http.HttpServletRequest.class, int.class,
+                FormBuilderService.LockedStepsWork.class );
+        method.setAccessible( true );
+        FormBuilderService.LockedStepsWork<FormDisplay> creation = ( ) -> {
+            Group group = new Group( );
+            group.setTitle( "Group created under the lock" );
+            group.setIdStep( nIdStep );
+            GroupHome.create( group );
+            if ( bFailAfterInsert )
+            {
+                throw new IllegalStateException( "failure after the insert of the group" );
+            }
+            FormDisplay display = new FormDisplay( );
+            display.setFormId( _form.getId( ) );
+            display.setStepId( nIdStep );
+            display.setCompositeId( group.getId( ) );
+            display.setCompositeType( CompositeDisplayType.GROUP.getLabel( ) );
+            return display;
+        };
+        return (FormDisplay) method.invoke( bean, new MockHttpServletRequest( ), nIdStep, creation );
     }
 
     /**
