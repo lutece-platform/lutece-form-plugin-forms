@@ -51,6 +51,7 @@ import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.api.user.User;
+import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.CompositeDisplayType;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormDisplay;
@@ -541,6 +542,13 @@ public class FormService
     {
         List<Step> listStep = StepHome.getStepsListByForm( nIdForm );
         List<FormResponse> listFormResponse = FormResponseHome.selectAllFormResponsesUncompleteByIdForm( nIdForm );
+
+        // the steps are locked as the form builder locks them (by increasing id): a display created or moved meanwhile in one of them is never left
+        // behind the removal
+        if ( TransactionManager.isTransactionInProgress( FormsPlugin.getPlugin( ) ) )
+        {
+            listStep.stream( ).mapToInt( Step::getId ).sorted( ).forEach( FormDisplayHome::lockStep );
+        }
 
         for ( Step step : listStep )
         {

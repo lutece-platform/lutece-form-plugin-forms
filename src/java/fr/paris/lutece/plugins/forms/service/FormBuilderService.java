@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.forms.service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -68,6 +69,8 @@ import fr.paris.lutece.plugins.forms.service.json.FormJsonService;
 import fr.paris.lutece.plugins.forms.service.json.StepJsonData;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.portal.service.i18n.I18nService;
+import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.util.sql.MultiPluginTransaction;
 import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -212,6 +215,13 @@ public class FormBuilderService
      */
     public <T> T runOnLockedSteps( LockedStepsWork<T> work, int... nIdSteps ) throws FormBuilderException
     {
+        MultiPluginTransaction transactionOuter = TransactionManager.getCurrentTransaction( FormsPlugin.getPlugin( ) );
+        if ( transactionOuter != null && transactionOuter.getNbTransactionsOpened( ) > 0 )
+        {
+            // the commit below does not end the transaction: the locks are held, and the cache may be filled again, until the caller ends it
+            AppLogService.getLogger( ).warn( "The displays of the steps {} are changed in a transaction opened by the caller: the forms cache is emptied before it is committed",
+                    Arrays.toString( nIdSteps ) );
+        }
         TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
         try
         {
