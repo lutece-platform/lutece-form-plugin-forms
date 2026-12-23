@@ -34,7 +34,7 @@
 package fr.paris.lutece.plugins.forms.business.form.column.querypart.impl;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -54,7 +54,7 @@ public class FormColumnEntryQueryPart extends AbstractFormColumnQueryPart
     @Override
     protected Map<String, Object> getMapFormColumnValues( FormResponseSearchItem formResponseSearchItem )
     {
-        Map<String, Object> mapFormColumnValues = new HashMap<>( );
+        Map<String, Object> mapFormColumnValues = new LinkedHashMap<>( );
 
         for ( String strFormColumnEntryCode : getListEntryCode( getFormColumn( ) ) )
         {

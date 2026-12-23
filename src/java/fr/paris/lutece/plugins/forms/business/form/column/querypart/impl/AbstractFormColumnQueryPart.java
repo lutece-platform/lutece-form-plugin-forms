@@ -37,8 +37,10 @@ import fr.paris.lutece.plugins.forms.business.form.column.FormColumnCell;
 import fr.paris.lutece.plugins.forms.business.form.column.IFormColumn;
 import fr.paris.lutece.plugins.forms.business.form.column.querypart.IFormColumnQueryPart;
 import fr.paris.lutece.plugins.forms.business.form.search.FormResponseSearchItem;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -104,16 +106,47 @@ public abstract class AbstractFormColumnQueryPart implements IFormColumnQueryPar
      */
     protected Map<String, String> getEntryCodeFields( String strEntryCode, FormResponseSearchItem formResponseSearchItem )
     {
-        Map<String, String> listFields = new HashMap<>( );
+        String strFieldSuffixEntryCode = FormResponseSearchItem.FIELD_ENTRY_CODE_SUFFIX + strEntryCode + FormResponseSearchItem.FIELD_RESPONSE_FIELD_ITER;
+        List<Map.Entry<String, String>> listEntries = new ArrayList<>( );
         for ( Map.Entry<String, String> entry : formResponseSearchItem.getMapEntryCodeFieldsValue( ).entrySet( ) )
         {
-            String strFieldSuffixEntryCode = FormResponseSearchItem.FIELD_ENTRY_CODE_SUFFIX + strEntryCode + FormResponseSearchItem.FIELD_RESPONSE_FIELD_ITER;
-
             if ( entry.getKey( ).startsWith( strFieldSuffixEntryCode ) )
             {
-                listFields.put( entry.getKey( ), entry.getValue( ) );
+                listEntries.add( entry );
             }
         }
+        // the values of a repeatable group are listed in iteration order, whatever the order of the map they come from
+        listEntries.sort( Comparator.comparingInt( ( Map.Entry<String, String> entry ) -> getIterationNumber( entry.getKey( ), strFieldSuffixEntryCode ) )
+                .thenComparing( Map.Entry::getKey ) );
+
+        Map<String, String> listFields = new LinkedHashMap<>( );
+        for ( Map.Entry<String, String> entry : listEntries )
+        {
+            listFields.put( entry.getKey( ), entry.getValue( ) );
+        }
         return listFields;
+    }
+
+    /**
+     * Get the iteration number of a Lucene field name: the digits that follow the prefix entry_code_&lt;code&gt;_iter_
+     * 
+     * @param strFieldName
+     *            the field name
+     * @param strPrefix
+     *            the prefix of the field name, ending with _iter_
+     * @return the iteration number, or 0 if the field name has none
+     */
+    private static int getIterationNumber( String strFieldName, String strPrefix )
+    {
+        int nEnd = strPrefix.length( );
+        while ( nEnd < strFieldName.length( ) && Character.isDigit( strFieldName.charAt( nEnd ) ) )
+        {
+            nEnd++;
+        }
+        if ( nEnd == strPrefix.length( ) || nEnd - strPrefix.length( ) > 9 )
+        {
+            return 0;
+        }
+        return Integer.parseInt( strFieldName.substring( strPrefix.length( ), nEnd ) );
     }
 }
