@@ -102,6 +102,7 @@ import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -219,6 +220,7 @@ public class FormJspBean extends AbstractJspBean
     private static final String INFO_FORM_COPIED = "forms.info.form.copied";
     private static final String ERROR_FORM_NOT_COPIED = "forms.error.form.not.copied";
     private static final String ERROR_FORM_NOT_IMPORTED = "forms.error.form.not.imported";
+    private static final String ERROR_FORM_IMPORT_FAILED = "forms.error.form.import.failed";
 
     // Errors
     private static final String ERROR_FORM_NOT_UPDATED = "forms.error.form.notUpdated";
@@ -518,6 +520,12 @@ public class FormJspBean extends AbstractJspBean
             catch( JsonProcessingException | FormJsonImportException e )
             {
                 AppLogService.error( "Forms : the form {} could not be copied", nId, e );
+                addError( ERROR_FORM_NOT_COPIED, getLocale( ) );
+            }
+            catch( AppException e )
+            {
+                // the copy is rolled back as a whole; the stack trace is already logged by AppException
+                AppLogService.error( "Forms : the form {} could not be copied, nothing has been saved: {}", nId, e.getMessage( ) );
                 addError( ERROR_FORM_NOT_COPIED, getLocale( ) );
             }
         }
@@ -1063,6 +1071,13 @@ public class FormJspBean extends AbstractJspBean
         {
             AppLogService.error( "Forms : the form could not be imported", e );
             addError( ERROR_FORM_NOT_IMPORTED, getLocale( ) );
+        }
+        catch( AppException e )
+        {
+            // an error of the database (a derived entry type created at the same time by another import, for instance): the import is rolled back as a
+            // whole and the stack trace is already logged by AppException
+            AppLogService.error( "Forms : the form could not be imported, nothing has been saved: {}", e.getMessage( ) );
+            addError( ERROR_FORM_IMPORT_FAILED, getLocale( ) );
         }
         return redirectView( request, VIEW_MANAGE_FORMS );
     }

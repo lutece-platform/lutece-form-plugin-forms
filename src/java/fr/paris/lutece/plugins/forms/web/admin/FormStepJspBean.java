@@ -79,6 +79,7 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -171,6 +172,7 @@ public class FormStepJspBean extends AbstractJspBean
     private static final String ERROR_STEP_NOT_UPDATED = "forms.error.form.notUpdated";
     private static final String ERROR_STEP_NOT_COPIED = "forms.error.step.not.copied";
     private static final String ERROR_STEP_NOT_IMPORTED = "forms.error.step.not.imported";
+    private static final String ERROR_STEP_IMPORT_FAILED = "forms.error.step.import.failed";
     private static final String ERROR_NO_FINAL_STEP = "forms.error.step.missing.final";
     private static final String ERROR_NO_INIT_STEP = "forms.error.step.missing.initial";
     private static final String ERROR_SINGLE_STEP = "forms.error.step.locked.initial";
@@ -554,6 +556,12 @@ public class FormStepJspBean extends AbstractJspBean
                     AppLogService.error( "Forms : the step {} could not be copied", nIdStep, e );
                     addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
                 }
+                catch( AppException e )
+                {
+                    // the copy is rolled back as a whole; the stack trace is already logged by AppException
+                    AppLogService.error( "Forms : the step {} could not be copied, nothing has been saved: {}", nIdStep, e.getMessage( ) );
+                    addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
+                }
             }
         }
         return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
@@ -849,6 +857,13 @@ public class FormStepJspBean extends AbstractJspBean
             AppLogService.error( "Forms : the step could not be imported into the form {}", nIdForm, e );
             addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
         }
+        catch( AppException e )
+        {
+            // an error of the database (a derived entry type created at the same time by another import, for instance): the import is rolled back as a
+            // whole and the stack trace is already logged by AppException
+            AppLogService.error( "Forms : the step could not be imported into the form {}, nothing has been saved: {}", nIdForm, e.getMessage( ) );
+            addError( ERROR_STEP_IMPORT_FAILED, getLocale( ) );
+        }
         return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
     }
 
@@ -874,6 +889,13 @@ public class FormStepJspBean extends AbstractJspBean
             {
                 AppLogService.error( "Forms : the step template {} could not be imported into the form {}", nIdTemplate, nIdForm, e );
                 addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
+            }
+            catch( AppException e )
+            {
+                // the import is rolled back as a whole; the stack trace is already logged by AppException
+                AppLogService.error( "Forms : the step template {} could not be imported into the form {}, nothing has been saved: {}", nIdTemplate, nIdForm,
+                        e.getMessage( ) );
+                addError( ERROR_STEP_IMPORT_FAILED, getLocale( ) );
             }
         }
         return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
