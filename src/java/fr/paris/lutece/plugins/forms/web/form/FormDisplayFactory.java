@@ -36,6 +36,7 @@ package fr.paris.lutece.plugins.forms.web.form;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
@@ -148,7 +149,6 @@ public class FormDisplayFactory
             IFormPanelDisplay activeFormPanelDisplay )
     {
         List<IFormPanelDisplay> listFormPanelDisplay = new ArrayList<>( );
-        boolean bIsFirst = true;
         for ( FormPanel formPanel : listFormPanel )
         {
             if ( formPanel.getFormPanelConfiguration( ) != null )
@@ -156,14 +156,21 @@ public class FormDisplayFactory
                 IFormPanelDisplay formPanelDisplay = formPanel.getFormPanelConfiguration( ).getFormPanelDisplay( formPanel );
                 if ( formPanelDisplay != null )
                 {
-                    configureFormPanelDisplay( request, formPanelDisplay, activeFormPanelDisplay, bIsFirst );
-                    bIsFirst = false;
                     listFormPanelDisplay.add( formPanelDisplay );
                 }
             }
         }
-        // Sort the list by the position of each elements
-        Collections.sort( listFormPanelDisplay, new FormListPositionComparator( ) );
+        // Sort the list by the position of each elements before choosing the panel opened by default: the panels come in the order of the CDI
+        // discovery, which may change from an instance or a start to another. Panels of the same position are ordered by their technical code.
+        Comparator<IFormPanelDisplay> comparatorPosition = new FormListPositionComparator( )::compare;
+        listFormPanelDisplay.sort( comparatorPosition.thenComparing( IFormPanelDisplay::getTechnicalCode, Comparator.nullsLast( Comparator.naturalOrder( ) ) ) );
+
+        boolean bIsFirst = true;
+        for ( IFormPanelDisplay formPanelDisplay : listFormPanelDisplay )
+        {
+            configureFormPanelDisplay( request, formPanelDisplay, activeFormPanelDisplay, bIsFirst );
+            bIsFirst = false;
+        }
 
         // Manage the active FormDisplayPanel of the list
         manageActiveFormPanelDisplay( listFormPanelDisplay );
