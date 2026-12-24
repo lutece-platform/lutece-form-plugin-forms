@@ -117,8 +117,7 @@ public class CSVFileGenerator extends AbstractFileGenerator
         try ( BufferedWriter bos = Files.newBufferedWriter( tempFile, StandardCharsets.UTF_8 ) )
         {
             bos.write( UTF8_BOM );
-            List<FormResponseItem> listFormResponseItems = MultiviewFormService.getInstance( ).searchAllListFormResponseItem( _formPanel, _listFormColumn,
-                    _listFormFilter, _sortConfig );
+            List<FormResponseItem> listFormResponseItems = searchFormResponseItems( );
             List<FormResponse> formResponseList = FormResponseCsvExport.getFormResponseFromItemList(listFormResponseItems);
             if(formResponseList != null && !formResponseList.isEmpty()) {
                 int idForm = formResponseList.get(0).getFormId();
@@ -143,6 +142,16 @@ public class CSVFileGenerator extends AbstractFileGenerator
             AppLogService.error( "Error during the CSV export of the responses of the multiview", e );
             throw new IOException( "Error during the CSV export of the responses of the multiview", e );
           }
+    }
+
+    /**
+     * Gives the responses to export: those of the multiview, with its filters and its sort
+     *
+     * @return the items of the responses to export
+     */
+    List<FormResponseItem> searchFormResponseItems( )
+    {
+        return MultiviewFormService.getInstance( ).searchAllListFormResponseItem( _formPanel, _listFormColumn, _listFormFilter, _sortConfig );
     }
 
     private String findWorkflowState( FormResponseItem formResponseItem )
