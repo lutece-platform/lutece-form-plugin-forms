@@ -34,7 +34,6 @@
 package fr.paris.lutece.plugins.forms.web.admin;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -819,10 +818,7 @@ public class FormStepJspBean extends AbstractJspBean
             checkWorkgroupPermission( step.getIdForm( ), request );
             String content = _formJsonService.jsonExportStep( step.getIdForm( ), step.getId( ) );
             MVCUtils.addDownloadHeaderToResponse( response, FileUtil.normalizeFileName( step.getTitle( ) ) + ".json", "application/json" );
-            try ( PrintWriter writer = response.getWriter( ) )
-            {
-                writer.write( content );
-            }
+            ResponseBodyWriter.write( response, content );
         }
         catch( IOException e )
         {

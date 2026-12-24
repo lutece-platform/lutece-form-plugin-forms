@@ -34,7 +34,6 @@
 package fr.paris.lutece.plugins.forms.web.admin;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Collections;
@@ -511,10 +510,9 @@ public class FormBuilderJspBean extends AbstractJspBean
     {
         HttpServletResponse response = LocalVariables.getResponse( );
         response.setContentType( JsonUtil.CONTENT_TYPE_JSON );
-        response.setCharacterEncoding( "UTF-8" );
-        try ( PrintWriter writer = response.getWriter( ) )
+        try
         {
-            writer.write( JsonUtil.serialize( result ) );
+            ResponseBodyWriter.write( response, JsonUtil.serialize( result ) );
         }
         catch( JsonProcessingException e )
         {

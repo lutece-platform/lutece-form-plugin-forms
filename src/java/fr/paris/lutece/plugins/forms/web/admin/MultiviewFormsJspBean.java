@@ -37,7 +37,6 @@ import static fr.paris.lutece.plugins.forms.util.FormsConstants.MARK_ID_FORM;
 import static fr.paris.lutece.plugins.forms.util.FormsConstants.PARAMETER_ID_FORM;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
@@ -917,10 +916,9 @@ public class MultiviewFormsJspBean extends AbstractJspBean
     {
         HttpServletResponse response = LocalVariables.getResponse( );
         response.setContentType( JsonUtil.CONTENT_TYPE_JSON );
-        response.setCharacterEncoding( StandardCharsets.UTF_8.name( ) );
-        try ( PrintWriter writer = response.getWriter( ) )
+        try
         {
-            writer.write( JsonUtil.buildJsonResponse( new JsonResponse( result ) ) );
+            ResponseBodyWriter.write( response, JsonUtil.buildJsonResponse( new JsonResponse( result ) ) );
         }
         catch( IOException e )
         {

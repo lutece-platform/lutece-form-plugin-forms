@@ -34,7 +34,6 @@
 package fr.paris.lutece.plugins.forms.web.admin;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
@@ -1038,10 +1037,7 @@ public class FormJspBean extends AbstractJspBean
             content = _formJsonService.jsonExportForm( nId );
             Form form = FormHome.findByPrimaryKey( nId );
             MVCUtils.addDownloadHeaderToResponse( response, FileUtil.normalizeFileName( form.getTitle( ) ) + ".json", "application/json" );
-            try ( PrintWriter writer = response.getWriter( ) )
-            {
-                writer.write( content );
-            }
+            ResponseBodyWriter.write( response, content );
         }
         catch( IOException e )
         {
