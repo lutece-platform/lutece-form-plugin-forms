@@ -102,7 +102,7 @@ public class FormFilterDisplayForms extends AbstractFormFilterDisplay
         Map<String, Object> mapFilterNameValues = new LinkedHashMap<>( );
 
         String strIdForm = request.getParameter( FormMultiviewFormsNameConstants.PARAMETER_ID_FORM );
-        if ( StringUtils.isNotBlank( strIdForm ) )
+        if ( StringUtils.isNotBlank( strIdForm ) && !DEFAULT_ID_FORM.equals( strIdForm.trim( ) ) )
         {
             // The value is kept in session: a value that is not an integer is ignored (no filter on the form)
             int nIdForm = NumberUtils.toInt( strIdForm, NOT_AN_INTEGER );
@@ -114,23 +114,52 @@ public class FormFilterDisplayForms extends AbstractFormFilterDisplay
         }
         else
         {
-            AdminUser user = AdminUserService.getAdminUser( request );
-            // Check if there is just one form
-            ReferenceList refListForms = createReferenceList( user );
-            if ( refListForms.size( ) == 2 )
+            // No form chosen (no value, or the value of "all the forms"): when the user sees a single form, there is no list to choose it, so that
+            // form is the filter; otherwise the export, which needs a chosen form, could never be requested
+            String strSingleIdForm = getSingleFormId( getAuthorizedFormList( request ) );
+            if ( strSingleIdForm != null )
             {
-                strIdForm = refListForms.get( 1 ).getCode( );
-                if ( StringUtils.isNotBlank( strIdForm ) )
-                {
-                    mapFilterNameValues.put( FormMultiviewFormsNameConstants.FILTER_ID_FORM, strIdForm );
-                    strIdFormValue = strIdForm;
-                }
+                mapFilterNameValues.put( FormMultiviewFormsNameConstants.FILTER_ID_FORM, strSingleIdForm );
+                strIdFormValue = strSingleIdForm;
             }
         }
 
         setValue( strIdFormValue );
 
         return mapFilterNameValues;
+    }
+
+    /**
+     * Gives the forms whose responses the user of the request can see
+     *
+     * @param request
+     *            the request
+     * @return the forms, after the default item of the list
+     */
+    ReferenceList getAuthorizedFormList( HttpServletRequest request )
+    {
+        return createReferenceList( AdminUserService.getAdminUser( request ) );
+    }
+
+    /**
+     * Gives the id of the only form of a list of forms
+     *
+     * @param refListForms
+     *            the forms the user can see, after the default item of the list
+     * @return the id of the form when the list holds a single form, otherwise {@code null}
+     */
+    static String getSingleFormId( ReferenceList refListForms )
+    {
+        if ( refListForms != null && refListForms.size( ) == 2 )
+        {
+            String strIdForm = refListForms.get( 1 ).getCode( );
+            if ( StringUtils.isNotBlank( strIdForm ) && !DEFAULT_ID_FORM.equals( strIdForm ) )
+            {
+                return strIdForm;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -137,8 +137,11 @@ public class CSVFileGenerator extends AbstractFileGenerator
                   }
               }
             bos.flush( );
-          } catch (Exception e) {
-            AppLogService.error("Error during CSV export", e.getMessage());
+          } catch (RuntimeException e) {
+            // Logged with its stack trace, and given to the file generator: the request of the file ends in error, instead of a truncated file
+            // shown as generated
+            AppLogService.error( "Error during the CSV export of the responses of the multiview", e );
+            throw new IOException( "Error during the CSV export of the responses of the multiview", e );
           }
     }
 
