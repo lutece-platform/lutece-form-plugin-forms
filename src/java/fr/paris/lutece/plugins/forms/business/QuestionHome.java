@@ -124,6 +124,8 @@ public final class QuestionHome
             if ( question != null )
             {
             	_cache.put( cacheKey, question );
+                // the instance of the cache is never returned: a caller setting its iteration would change it for every reader
+                question = new Question( question );
             }
         }
         else

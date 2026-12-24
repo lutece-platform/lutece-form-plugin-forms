@@ -191,7 +191,13 @@ public final class FormResponseHome
         for ( FormQuestionResponse fqr : formQuestionResponseList )
         {
 
+            // the question of the cache carries no iteration: the one of the response is kept, the empty iterations of the multiview need it
+            int nIterationNumber = fqr.getQuestion( ).getIterationNumber( );
             fqr.setQuestion( QuestionHome.findByPrimaryKey( fqr.getQuestion().getId() ) );
+            if ( fqr.getQuestion( ) != null )
+            {
+                fqr.getQuestion( ).setIterationNumber( nIterationNumber );
+            }
 
             for ( Response resp : fqr.getEntryResponse( ) )
             {
