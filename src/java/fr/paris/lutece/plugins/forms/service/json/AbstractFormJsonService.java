@@ -52,6 +52,7 @@ import fr.paris.lutece.plugins.genericattributes.business.FieldHome;
 import fr.paris.lutece.plugins.forms.business.ControlGroup;
 import fr.paris.lutece.plugins.forms.business.ControlGroupHome;
 import fr.paris.lutece.plugins.forms.service.EntryServiceManager;
+import fr.paris.lutece.plugins.forms.service.FormsPlugin;
 import fr.paris.lutece.plugins.forms.validation.IValidator;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -626,6 +627,12 @@ public abstract class AbstractFormJsonService
             int oldIdQuestion = question.getId( );
 
             Entry entry = question.getEntry( );
+            // An export made before LUT-36410 carries no plugin on the entry type (the entry was read without it): the questions of a form use the entry
+            // types of the forms
+            if ( entry.getEntryType( ) != null && StringUtils.isBlank( entry.getEntryType( ).getPlugin( ) ) )
+            {
+                entry.getEntryType( ).setPlugin( FormsPlugin.PLUGIN_NAME );
+            }
             // The ids of the derived entry types differ from one instance to the other
             entry.setEntryType( CDI.current( ).select( DerivedEntryTypeService.class ).get( ).resolveImportedEntryType( entry.getEntryType( ) ) );
             // only an entry type of the forms that exists here: the type of another plugin (or an unknown one) is refused, nothing is imported
