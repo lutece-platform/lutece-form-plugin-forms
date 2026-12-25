@@ -118,4 +118,21 @@ public class FormFilterDisplayDateValueTest
         assertEquals( "2026-02-04", map.get( FILTER_NAME + "_to" ) );
         assertEquals( "01/02/2026 - 03/02/2026", display.getValue( ) );
     }
+
+    /**
+     * The calendar writes a period of one day as a single date: the filter is kept when the screen is submitted again without its bounds
+     */
+    @Test
+    public void testPeriodOfOneDayIsKept( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( FILTER_NAME, "01/02/2026" );
+
+        FormFilterDisplayFormResponseDate display = createDisplay( );
+        Map<String, Object> map = display.getFilterDisplayMapValues( request );
+
+        assertEquals( "2026-02-01", map.get( FILTER_NAME + "_from" ) );
+        assertEquals( "2026-02-02", map.get( FILTER_NAME + "_to" ) );
+        assertEquals( "01/02/2026", display.getValue( ) );
+    }
 }

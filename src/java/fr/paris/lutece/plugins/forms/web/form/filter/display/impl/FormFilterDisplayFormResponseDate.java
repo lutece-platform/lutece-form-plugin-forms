@@ -41,6 +41,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -64,6 +65,7 @@ public class FormFilterDisplayFormResponseDate extends AbstractFormFilterDisplay
 
     // Regex
     private static final String REGEX_DATE_FORMAT = "([0-9]{2}.[0-9]{2}.[0-9]{4}).([0-9]{2}.[0-9]{2}.[0-9]{4})";
+    private static final String REGEX_SINGLE_DATE_FORMAT = "[0-9]{2}/[0-9]{2}/[0-9]{4}";
 
     /**
      * {@inheritDoc}
@@ -195,18 +197,17 @@ public class FormFilterDisplayFormResponseDate extends AbstractFormFilterDisplay
             String strDateRange = value.replace( " ", "" );
             Matcher m = Pattern.compile( REGEX_DATE_FORMAT ).matcher( strDateRange );
 
-            try
+            if ( m.find( ) )
             {
-                m.find( );
-                String strDateFromValue = m.group( 1 );
-                String strDateToValue = m.group( 2 );
-
-                return new String[] {strDateFromValue,strDateToValue};
+                return new String[] { m.group( 1 ), m.group( 2 ) };
             }
-            catch( Exception e )
+            if ( strDateRange.matches( REGEX_SINGLE_DATE_FORMAT ) )
             {
-                AppLogService.error( "Unable to parse date range and extract date_from and date_to in {}. Please check date formats.", strDateRange, e );
+                // the calendar writes a period of one day as a single date
+                return new String[] { strDateRange, strDateRange };
             }
+            // The value comes from the request: this is not an error of the application
+            AppLogService.info( "The period of a date filter of the multiview is not a date range, it is ignored: {}", ( ) -> SecurityUtil.logForgingProtect( strDateRange ) );
         }
         return null;
     }
