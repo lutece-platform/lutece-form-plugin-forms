@@ -81,6 +81,7 @@ import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -854,7 +855,9 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( JsonProcessingException | FormJsonImportException e )
         {
-            AppLogService.error( "Forms : the step could not be imported into the form {}", nIdForm, e );
+            // the file comes from the user, who gets a message
+            AppLogService.info( "Forms : the step could not be imported into the form {}, the file is not valid: {}", nIdForm,
+                    SecurityUtil.logForgingProtect( e.getMessage( ) ) );
             addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
         }
         catch( AppException e )

@@ -101,7 +101,8 @@ public final class FormsPlugin extends PluginDefaultImplementation implements Se
 
         if ( strMessage != null )
         {
-            AppLogService.error( strMessage );
+            // a setting to review, not an error: the application works
+            AppLogService.getLogger( ).warn( strMessage );
         }
     }
 
