@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.admin;
 
+import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -159,12 +160,41 @@ public class FormJspBeanPublicationTest extends LuteceTestCase
         user.setRoles( Map.of( ROLE_FORMS_MANAGER, new RBACRole( ROLE_FORMS_MANAGER, ROLE_FORMS_MANAGER ) ) );
         AdminUserUtils.registerAdminUserWithRight( request, user, ModifyEntryJspBean.RIGHT_MANAGE_FORMS );
 
+        _bean.init( request, ModifyEntryJspBean.RIGHT_MANAGE_FORMS );
         String strHtml = _bean.getModifyFormPublication( request );
 
         assertTrue( strHtml.contains( "name=\"action_modifyFormPublication\"" ) );
         assertFalse( strHtml.contains( "name=\"action_modifyForm\"" ) );
         assertFalse( strHtml.contains( "name=\"maxNumberResponse\"" ) );
         assertFalse( strHtml.contains( "name=\"oneResponseByUser\"" ) );
+    }
+
+    /**
+     * The text editor of the form speaks the language of the administrator, as the page does, not the one of the browser
+     *
+     * @throws AccessDeniedException
+     *             if the user is not authorized
+     */
+    @Test
+    public void testEditorSpeaksTheLanguageOfTheAdministrator( ) throws AccessDeniedException
+    {
+        assertTrue( createFormPage( Locale.FRENCH, Locale.ENGLISH ).contains( "langs/fr_FR.js" ) );
+        assertFalse( createFormPage( Locale.ENGLISH, Locale.FRENCH ).contains( "langs/fr_FR.js" ) );
+    }
+
+    private String createFormPage( Locale localeAdmin, Locale localeBrowser ) throws AccessDeniedException
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addPreferredLocale( localeBrowser );
+        assertEquals( localeBrowser, request.getLocale( ) );
+        AdminUser user = new AdminUser( );
+        user.setRoles( Map.of( ROLE_FORMS_MANAGER, new RBACRole( ROLE_FORMS_MANAGER, ROLE_FORMS_MANAGER ) ) );
+        AdminUserUtils.registerAdminUserWithRight( request, user, ModifyEntryJspBean.RIGHT_MANAGE_FORMS );
+        // the registration sets the user to French
+        user.setLocale( localeAdmin );
+        _bean.init( request, ModifyEntryJspBean.RIGHT_MANAGE_FORMS );
+
+        return _bean.getCreateForm( request );
     }
 
     /**

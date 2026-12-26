@@ -316,7 +316,7 @@ public class FormJspBean extends AbstractJspBean
         model.put( MARK_NB_ITEMS_PER_PAGE, EMPTY_STRING + _nItemsPerPage );
 
         model.put( MARK_FORM_LIST, paginator.getPageItems( ) );
-        model.put( MARK_LOCALE, request.getLocale( ) );
+        model.put( MARK_LOCALE, getLocale( ) );
         boolean bPermissionCreateForms = RBACService.isAuthorized( Form.RESOURCE_TYPE, RBAC.WILDCARD_RESOURCES_ID, FormsResourceIdService.PERMISSION_CREATE,
                 (User) adminUser );
         model.put( MARK_PERMISSION_CREATE_FORMS, bPermissionCreateForms );
@@ -391,7 +391,7 @@ public class FormJspBean extends AbstractJspBean
         model.put( MARK_BREADCRUMB_TYPE, BreadcrumbManager.getRefListBreadcrumb( ) );
         model.put( MARK_FORM, _form );
         model.put( MARK_FORM_MESSAGE, _formMessage );
-        model.put( MARK_LOCALE, request.getLocale( ).getLanguage( ) );
+        model.put( MARK_LOCALE, getLocale( ).getLanguage( ) );
         model.put( MARK_WEBAPP_URL, AppPathService.getBaseUrl( request ) );
         model.put( MARK_IS_ACTIVE_CAPTCHA, _captchaService.isResolvable( ) );
         model.put( MARK_UPLOAD_HANDLER, _uploadHandler );
@@ -611,7 +611,7 @@ public class FormJspBean extends AbstractJspBean
             Models model = getRequestModel( );
             model.put( MARK_FORM, formToBeModified );
             model.put( MARK_FORM_MESSAGE, _formMessage );
-            model.put( MARK_LOCALE, request.getLocale( ).getLanguage( ) );
+            model.put( MARK_LOCALE, getLocale( ).getLanguage( ) );
             model.put( MARK_WEBAPP_URL, AppPathService.getBaseUrl( request ) );
             model.put( MARK_UPLOAD_HANDLER, _uploadHandler );
             model.put( MARK_FORM_CATEGORY_LIST, formCategoryList );
@@ -740,7 +740,7 @@ public class FormJspBean extends AbstractJspBean
 
             model.put( MARK_FORM_MESSAGE, _formMessage );
             model.put( MARK_FORM, formToBeModified );
-            model.put( MARK_LOCALE, request.getLocale( ).getLanguage( ) );
+            model.put( MARK_LOCALE, getLocale( ).getLanguage( ) );
 
             return getPage( PROPERTY_PAGE_TITLE_MODIFY_FORM, TEMPLATE_MODIFY_FORM_PUBLICATION );
         }
