@@ -32,6 +32,8 @@ Each class has its own logger, whose name is the full name of the class: the mes
 
 The access log of the core (`lutece.accessLogger.BO`) keeps who created, copied, imported, modified, published or removed a form, and who asked for an export of the responses: the id of the form only.
 
+Two lines at `warn` ask for a look: a response refused because the quota lock was not obtained in time (with the id of the form), and a document that could not be read automatically (with the type of the error, never its message). They are written the 1st, 10th, 100th time and at least every 15 minutes, with the number of times.
+
 ## Design
 
  **Form questions/groups display model** 

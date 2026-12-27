@@ -105,6 +105,7 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.event.EventAction;
 import fr.paris.lutece.portal.service.event.Type.TypeQualifier;
 import fr.paris.lutece.portal.service.rbac.RBACService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
@@ -117,6 +118,7 @@ import fr.paris.lutece.util.sql.TransactionManager;
 public class FormService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog REFUSED_RESPONSES = new RepeatedErrorLog( LOGGER );
     public static final String BEAN_NAME = "forms.formService";
 
     private static final String QUOTA_LOCK_PREFIX = "forms.quota.form.";
@@ -264,6 +266,8 @@ public class FormService
                 }
             }
         }
+        REFUSED_RESPONSES.warnWithoutException( String.valueOf( form.getId( ) ), "Form " + form.getId( )
+                + ": a response is refused and must be sent again, the quota lock was not obtained in time (too many responses at the same time, or the instance is stopping)", lastFailure );
         throw new QuotaLockTimeoutException(
                 "Could not acquire quota lock for form " + form.getId( ) + " (contention timeout)", lastFailure );
     }

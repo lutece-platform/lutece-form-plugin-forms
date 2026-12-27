@@ -44,6 +44,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
 
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
@@ -74,6 +76,7 @@ import fr.paris.lutece.util.ReferenceList;
 @Named( "forms.entryTypeAutomaticFileReading" )
 public class EntryTypeAutomaticFileReading extends AbstractEntryTypeFile implements IResponseComparator
 {
+    private static final RepeatedErrorLog READING_FAILURES = new RepeatedErrorLog( LogManager.getLogger( ) );
     private static final String TEMPLATE_CREATE = "admin/plugins/forms/entries/create_entry_type_auto_file_reading.html";
     private static final String TEMPLATE_MODIFY = "admin/plugins/forms/entries/modify_entry_type_auto_file_reading.html";
     private static final String TEMPLATE_READONLY_BACKOFFICE = "admin/plugins/forms/entries/readonly_entry_type_auto_file_reading.html";
@@ -325,6 +328,10 @@ public class EntryTypeAutomaticFileReading extends AbstractEntryTypeFile impleme
             catch( Exception e )
             {
 
+                // the message of the exception is not written: it may hold what was read in the document
+                String strCause = RepeatedErrorLog.describe( e );
+                READING_FAILURES.warnWithoutException( fieldFileType.getValue( ) + " " + strCause,
+                        "Entry " + nIdEntry + ": a document of type " + fieldFileType.getValue( ) + " could not be read automatically: " + strCause, e );
                 setCallOcrError( entry, listFormsQuestionResponse, e.getMessage( ) );
 
                 return true;
