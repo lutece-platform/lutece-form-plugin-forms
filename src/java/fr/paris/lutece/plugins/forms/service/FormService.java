@@ -689,7 +689,7 @@ public class FormService
         }
         catch( RejectedExecutionException e )
         {
-            LOGGER.info( "Executor unavailable (server stopping): form response event {} notified in the current thread", formResponseEvent.getFormResponseId( ) );
+            LOGGER.debug( "Executor unavailable (server stopping): form response event {} notified in the current thread", formResponseEvent.getFormResponseId( ) );
             event.fireAsync( formResponseEvent, NotificationOptions.ofExecutor( Runnable::run ) );
         }
     }

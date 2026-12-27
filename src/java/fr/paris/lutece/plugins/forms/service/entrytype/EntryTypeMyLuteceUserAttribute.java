@@ -243,6 +243,8 @@ public class EntryTypeMyLuteceUserAttribute extends AbstractEntryTypeMyLuteceUse
             catch( Exception e )
             {
                 // Invalid template, we do nothing the value will be the original value
+                // Without the exception, whose message may hold the value of the attribute
+                LOGGER.warn( "The template of the question {} cannot be applied to the user attribute: {}", entry.getIdEntry( ), e.getClass( ).getSimpleName( ) );
             }
         }
 

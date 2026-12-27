@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.service.search;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -97,6 +98,7 @@ import fr.paris.lutece.plugins.genericattributes.service.entrytype.EntryTypeServ
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.plugins.workflowcore.business.state.State;
 import fr.paris.lutece.plugins.workflowcore.service.state.IStateService;
+import fr.paris.lutece.portal.service.daemon.DaemonRunner;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.search.SearchItem;
@@ -112,6 +114,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 public class LuceneFormSearchIndexer implements IFormSearchIndexer
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private final AtomicInteger _nIndexed = new AtomicInteger( );
     public static final String BEAN_SERVICE = "forms.luceneFormsSearchIndexer";
     private static final String LOG_FULL = "forms.adminFeature.manageSearchIndexation.log.full";
     private static final String LOG_INCREMENTAL = "forms.adminFeature.manageSearchIndexation.log.incremental";
@@ -223,6 +226,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
 
                 IndexerActionHome.removeAll( plugin );
                 List<Integer> listFormResponsesId = FormResponseHome.selectAllFormResponsesId( );
+                LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + FormsSearchIndexerDaemon.DAEMON_ID ).info( "Full indexing started: {} form response(s)",
+                        listFormResponsesId.size( ) );
 
                 deleteIndex();
                 indexFormResponseList( listFormResponsesId, plugin );
@@ -653,6 +658,14 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     /**
      * {@inheritDoc}
      */
+    public int takeIndexedCount( )
+    {
+        return _nIndexed.getAndSet( 0 );
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public boolean isIndexerInitialized( )
     {
         try
@@ -758,6 +771,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             _indexWriter.deleteDocuments( luceneQueryList.toArray(new Query[luceneQueryList.size()]) );
             _indexWriter.addDocuments( documentList);
             _indexWriter.commit();
+            _nIndexed.addAndGet( documentList.size( ) );
             _luceneFormSearchFactory.refreshSearcher( );
             removeListIndexerAction( listComputingAction , plugin );
         }
@@ -790,6 +804,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         {
             _indexWriter.addDocuments( documentList );
             _indexWriter.commit();
+            _nIndexed.addAndGet( documentList.size( ) );
             _luceneFormSearchFactory.refreshSearcher( );
             if( listComputingAction != null)
             {

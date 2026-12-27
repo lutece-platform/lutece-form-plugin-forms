@@ -177,7 +177,7 @@ public final class FormsPlugin extends PluginDefaultImplementation implements Se
         Plugin quartzPlugin = PluginService.getPlugin( QUARTZ_PLUGIN_NAME );
         boolean quartzAvailable = quartzPlugin != null && quartzPlugin.isInstalled( );
 
-        LOGGER.info( "[forms] startup audit: {}={}, instanceId={}, plugin-{}={}", PROPERTY_SITE_NAME, siteName.isEmpty( ) ? "<unset>" : siteName,
+        LogManager.getLogger( "lutece.init" ).info( "[forms] startup audit: {}={}, instanceId={}, plugin-{}={}", PROPERTY_SITE_NAME, siteName.isEmpty( ) ? "<unset>" : siteName,
                 FormsInstanceId.VALUE, QUARTZ_PLUGIN_NAME, quartzAvailable ? "available" : "absent" );
     }
 }

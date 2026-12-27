@@ -80,4 +80,14 @@ public interface IFormSearchIndexer
      */
     boolean isIndexerInitialized();
 
+    /**
+     * Gives the number of form responses written in the index since the last call
+     *
+     * @return the number of form responses, 0 if the indexer does not count them
+     */
+    default int takeIndexedCount( )
+    {
+        return 0;
+    }
+
 }

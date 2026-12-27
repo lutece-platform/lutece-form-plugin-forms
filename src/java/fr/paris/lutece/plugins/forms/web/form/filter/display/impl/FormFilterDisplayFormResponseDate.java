@@ -209,7 +209,7 @@ public class FormFilterDisplayFormResponseDate extends AbstractFormFilterDisplay
                 return new String[] { strDateRange, strDateRange };
             }
             // The value comes from the request: this is not an error of the application
-            LOGGER.info( "The period of a date filter of the multiview is not a date range, it is ignored: {}", ( ) -> SecurityUtil.logForgingProtect( strDateRange ) );
+            LOGGER.debug( "The period of a date filter of the multiview is not a date range, it is ignored: {}", ( ) -> SecurityUtil.logForgingProtect( strDateRange ) );
         }
         return null;
     }

@@ -656,7 +656,7 @@ public abstract class AbstractFormJsonService
 
                 if ( !isImportableFileKey( field, nIdSourceForm ) )
                 {
-                    LOGGER.info( "Forms JSON import: the file of the question {} is not imported (not a file of the form copied)", question.getCode( ) );
+                    LOGGER.warn( "Forms JSON import: the file of the question {} is not imported (not a file of the form copied)", question.getCode( ) );
                     if ( report != null && StringUtils.isNotEmpty( field.getValue( ) ) )
                     {
                         report.add( MESSAGE_IMPORT_FILE_LOST, question.getTitle( ) );

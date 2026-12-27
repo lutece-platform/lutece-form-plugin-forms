@@ -56,8 +56,10 @@ public class FormsSearchIndexerDaemon extends Daemon {
     @Override
     public void run() {
 
-        if( (INDEXER_AUTO_INITIALIZE && !_formSearchIndexer.isIndexerInitialized( )) ||
-                DATASTORE_DAEMON_MODE_FULL.equals(DatastoreService.getDataValue(DATASTORE_DAEMON_MODE,DATASTORE_DAEMON_MODE_INCREMENTAL)) )
+        boolean bFull = (INDEXER_AUTO_INITIALIZE && !_formSearchIndexer.isIndexerInitialized( )) ||
+                DATASTORE_DAEMON_MODE_FULL.equals(DatastoreService.getDataValue(DATASTORE_DAEMON_MODE,DATASTORE_DAEMON_MODE_INCREMENTAL));
+
+        if( bFull )
         {
             try
             {
@@ -72,6 +74,8 @@ public class FormsSearchIndexerDaemon extends Daemon {
         {
             setLastRunLogs( _formSearchIndexer.incrementalIndexing( ) );
         }
+
+        countHandled( bFull ? "form response(s) indexed by the full indexing" : "form response(s) indexed", _formSearchIndexer.takeIndexedCount( ) );
 
     }
 }

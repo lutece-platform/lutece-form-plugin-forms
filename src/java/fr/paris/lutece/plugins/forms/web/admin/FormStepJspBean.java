@@ -82,7 +82,6 @@ import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.service.util.AppException;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -833,7 +832,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( IOException e )
         {
-            LOGGER.debug( e.getMessage( ) );
+            LOGGER.warn( "Forms : the step {} could not be exported: {}", nIdStep, e.getClass( ).getSimpleName( ) );
             addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
         }
     }
@@ -857,9 +856,8 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( JsonProcessingException | FormJsonImportException e )
         {
-            // the file comes from the user, who gets a message
-            LOGGER.info( "Forms : the step could not be imported into the form {}, the file is not valid: {}", nIdForm,
-                    SecurityUtil.logForgingProtect( e.getMessage( ) ) );
+            // the file comes from the user, who gets a message; the text of the error can quote the file, it is not written
+            LOGGER.debug( "Forms : the step could not be imported into the form {}, the file is not valid: {}", nIdForm, e.getClass( ).getSimpleName( ) );
             addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
         }
         catch( AppException e )

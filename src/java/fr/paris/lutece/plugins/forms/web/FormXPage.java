@@ -564,6 +564,7 @@ public class FormXPage extends MVCApplication
         try {
             _stepDisplayTree = new StepDisplayTree(_currentStep.getId(), _formResponseManager.getFormResponse());
         } catch (Exception e) {
+            LOGGER.error( "The step {} of the form response in progress cannot be displayed", _currentStep.getId( ), e );
             return getStepView(  request );
         }
 
@@ -876,7 +877,7 @@ public class FormXPage extends MVCApplication
      */
     private XPage getStepViewOnInvalidToken( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
-        LOGGER.info( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
+        LOGGER.debug( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
         addWarning( MESSAGE_WARNING_INVALID_TOKEN, getLocale( request ) );
 
         return getStepView( request );
@@ -1157,7 +1158,7 @@ public class FormXPage extends MVCApplication
         {
             // if you go to step 2, then you log in (as you didn't save any backup), the token is invalided
             // why are we here as we didn't try to save any backup ? So instead of throwing the error, we redirect.
-            LOGGER.info( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
+            LOGGER.debug( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
             _currentStep = null;
             return getStepView(  request );
         }
@@ -1377,7 +1378,7 @@ public class FormXPage extends MVCApplication
         // CSRF Token control
         if ( !_securityTokenService.validate( request, ACTION_SAVE_FORM_RESPONSE ) )
         {
-            LOGGER.info( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
+            LOGGER.debug( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
             return getStepView(  request );
         }
         if ( !isFormSessionValid( request ) )

@@ -83,7 +83,8 @@ public class FormsBackupPurgeDaemon extends Daemon {
                 {
                     StringBuilder log = new StringBuilder();
                     log.append( "Purge of " ).append( formResponses.size() ).append( " backup(s) for form " ).append( form.getTitle() );
-                    LOGGER.info( log.toString() );
+                    LOGGER.debug( log );
+                    countHandled( "form backup(s) removed", formResponses.size( ) );
                     lastRunlog.append( log ).append( "\n" );
                 }
             }
