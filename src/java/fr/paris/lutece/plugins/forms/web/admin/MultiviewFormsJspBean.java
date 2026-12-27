@@ -111,6 +111,7 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.rbac.RBACResource;
 import fr.paris.lutece.portal.service.rbac.RBACService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -405,6 +406,8 @@ public class MultiviewFormsJspBean extends AbstractJspBean
 
             _temporaryFileGeneratorService.generateFile( formatExport.createFileGenerator( form.getTitle( ),
                     _formPanelDisplayActive.getFormPanel( ), _listFormColumn, listFormFilter, _formItemSortConfig ), user );
+            // the responses leave the site: who asked for them and for which form
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_READ, "forms.exportResponses", user, Map.of( "id_form", form.getId( ) ) );
         }
         addInfo( "forms.export.async.message", getLocale( ) );
 

@@ -99,6 +99,7 @@ import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.rbac.RBACService;
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
@@ -438,6 +439,7 @@ public class FormJspBean extends AbstractJspBean
             _accessControlService.linkResourceToAccessControl( _form.getId( ), Form.RESOURCE_TYPE, idAccessControl );
         }
 
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.createForm", Map.of( "id_form", _form.getId( ), "published", _form.isActive( ) ) );
         addInfo( INFO_FORM_CREATED, getLocale( ) );
 
         return redirectView( request, VIEW_MANAGE_FORMS );
@@ -516,6 +518,7 @@ public class FormJspBean extends AbstractJspBean
                 String json = _formJsonService.jsonExportForm( nId );
                 ImportReport report = new ImportReport( getLocale( ) );
                 _formJsonService.jsonImportForm( json, nId, report );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.copyForm", Map.of( "id_form", report.getIdForm( ), "id_form_source", nId ) );
                 addInfo( INFO_FORM_COPIED, getLocale( ) );
                 report.getMessages( ).forEach( this::addWarning );
             }
@@ -569,6 +572,7 @@ public class FormJspBean extends AbstractJspBean
         }
 
         _formService.removeForm( nId, getUser( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "forms.removeForm", Map.of( "id_form", nId ) );
 
         addInfo( INFO_FORM_REMOVED, getLocale( ) );
 
@@ -827,6 +831,7 @@ public class FormJspBean extends AbstractJspBean
             _accessControlService.linkResourceToAccessControl( _form.getId( ), Form.RESOURCE_TYPE, idAccessControl );
         }
 
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "forms.modifyForm", Map.of( "id_form", _form.getId( ), "published", _form.isActive( ) ) );
         addInfo( INFO_FORM_UPDATED, getLocale( ) );
 
         return redirectView( request, VIEW_MANAGE_FORMS );
@@ -904,6 +909,8 @@ public class FormJspBean extends AbstractJspBean
 
         FormHome.update( form );
         _formService.fireFormResponseEventUpdate( form );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "forms.modifyPublication",
+                Map.of( "id_form", form.getId( ), "published", form.isActive( ) ) );
 
         addInfo( INFO_FORM_UPDATED, getLocale( ) );
 
@@ -1066,6 +1073,7 @@ public class FormJspBean extends AbstractJspBean
         {
             ImportReport report = new ImportReport( getLocale( ) );
             _formJsonService.jsonImportForm( new String( fileItem.get( ), StandardCharsets.UTF_8 ), FormsConstants.DEFAULT_ID_VALUE, report );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.importForm", Map.of( "id_form", report.getIdForm( ) ) );
             addInfo( INFO_FORM_CREATED, getLocale( ) );
             report.getMessages( ).forEach( this::addWarning );
         }

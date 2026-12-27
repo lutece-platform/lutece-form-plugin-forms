@@ -48,6 +48,7 @@ public class ImportReport
 {
     private final Locale _locale;
     private final List<String> _listMessages = new ArrayList<>( );
+    private int _nIdForm;
 
     /**
      * Constructor
@@ -71,6 +72,23 @@ public class ImportReport
     public void add( String strKey, Object... args )
     {
         _listMessages.add( I18nService.getLocalizedString( strKey, args, _locale ) );
+    }
+
+    /**
+     * @param nIdForm
+     *            the id of the form created by the import
+     */
+    public void setIdForm( int nIdForm )
+    {
+        _nIdForm = nIdForm;
+    }
+
+    /**
+     * @return the id of the form created by the import, 0 if there is none
+     */
+    public int getIdForm( )
+    {
+        return _nIdForm;
     }
 
     /**

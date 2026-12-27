@@ -188,10 +188,12 @@ public class FormJsonImportDerivedEntryTypeTest extends LuteceTestCase
     {
         String strJson = exportedElsewhereWithoutPlugin( );
 
-        _formJsonService.jsonImportForm( strJson, FormsConstants.DEFAULT_ID_VALUE, new ImportReport( Locale.ENGLISH ) );
+        ImportReport report = new ImportReport( Locale.ENGLISH );
+        _formJsonService.jsonImportForm( strJson, FormsConstants.DEFAULT_ID_VALUE, report );
 
         int nIdImported = FormHome.getFormList( ).stream( ).mapToInt( Form::getId ).filter( nId -> nId != _form.getId( ) && !_setFormsBefore.contains( nId ) )
                 .max( ).orElseThrow( );
+        assertEquals( nIdImported, report.getIdForm( ), "the report gives the id of the form created" );
         List<Question> listQuestions = QuestionHome.getListQuestionByIdForm( nIdImported );
         assertEquals( 1, listQuestions.size( ) );
         EntryType entryType = EntryTypeHome.findByPrimaryKey( listQuestions.get( 0 ).getEntry( ).getEntryType( ).getIdType( ) );

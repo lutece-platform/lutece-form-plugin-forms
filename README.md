@@ -30,6 +30,8 @@ To configure the Multi-view features for responses list-mode display ( search fi
 
 Each class has its own logger, whose name is the full name of the class: the messages of the plugin are on `fr.paris.lutece.plugins.forms` and below (they were written on `lutece.application`). The level is the one of `fr.paris.lutece` in the `log4j2.xml` of the core (`info`, which is also the default level of Open Liberty). To get the `debug` messages of this plugin and of its modules only, set the level of `fr.paris.lutece.plugins.forms` in `log4j2.xml`, or on a site with Open Liberty that declares it, the environment variable `LUTECE_TRACE_EXTRA=fr.paris.lutece.plugins.forms.*=fine` (with the star). The name of a class gives its messages only. A filter or an alert on `lutece.application` must be completed with this name.
 
+The access log of the core (`lutece.accessLogger.BO`) keeps who created, copied, imported, modified, published or removed a form, and who asked for an export of the responses: the id of the form only.
+
 ## Design
 
  **Form questions/groups display model** 
