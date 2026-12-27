@@ -38,13 +38,15 @@ import java.util.Set;
 
 import jakarta.validation.constraints.NotEmpty;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * This is the business class for the object Control
  */
 public class Control implements Cloneable, Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
 
 	private int _nId;
@@ -211,7 +213,7 @@ public class Control implements Cloneable, Serializable
         }
         catch( CloneNotSupportedException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
 
         controlNew.setId( _nId );

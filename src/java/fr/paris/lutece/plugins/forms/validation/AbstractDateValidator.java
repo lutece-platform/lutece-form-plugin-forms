@@ -47,11 +47,13 @@ import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 public abstract class AbstractDateValidator extends AbstractValidator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String MARK_LABEL = "date_label_key";
     private static final String MARK_HELP = "date_help_key";
     private static final String MARK_OPERATION = "operation";
@@ -86,7 +88,7 @@ public abstract class AbstractDateValidator extends AbstractValidator
         }
         catch( ParseException e )
         {
-            AppLogService.error( "Error formatingdate", e );
+            LOGGER.error( "Error formatingdate", e );
         }
         return false;
     }

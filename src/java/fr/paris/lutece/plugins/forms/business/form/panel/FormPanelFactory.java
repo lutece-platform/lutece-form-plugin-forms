@@ -39,7 +39,8 @@ import java.util.List;
 
 import fr.paris.lutece.plugins.forms.business.form.panel.configuration.IFormPanelConfiguration;
 import fr.paris.lutece.plugins.forms.business.form.panel.initializer.IFormPanelInitializer;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
@@ -47,6 +48,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public class FormPanelFactory
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Variables
     private final List<IFormPanelConfiguration> _listFormPanelConfiguration;
 
@@ -108,7 +110,7 @@ public class FormPanelFactory
             }
             catch( ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e )
             {
-                AppLogService.error( e );
+                LOGGER.error( e );
             }
         }
 

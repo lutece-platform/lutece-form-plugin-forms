@@ -43,13 +43,15 @@ import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.portal.service.resource.IExtendableResource;
 import fr.paris.lutece.portal.service.security.RsaService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * This is the business class for the object FormResponse
  */
 public class FormResponse implements IExtendableResource, Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * Form response resource type
      */
@@ -148,7 +150,7 @@ public class FormResponse implements IExtendableResource, Serializable
             }
             catch( GeneralSecurityException e )
             {
-                AppLogService.error( "Error Encrypting guid", e );
+                LOGGER.error( "Error Encrypting guid", e );
             }
         }
         return StringUtils.EMPTY;

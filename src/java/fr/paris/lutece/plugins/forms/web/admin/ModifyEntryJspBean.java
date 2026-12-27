@@ -75,7 +75,8 @@ import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.web.cdi.mvc.Models;
@@ -96,6 +97,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = "ModifyEntry.jsp", controllerPath = "jsp/admin/plugins/forms/", right = "FORMS_MANAGEMENT" )
 public class ModifyEntryJspBean extends AbstractJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     /**
      * Right to manage forms
@@ -312,7 +314,7 @@ public class ModifyEntryJspBean extends AbstractJspBean
             }
             catch ( Exception e ) 
             {
-            	AppLogService.error( MESSAGE_ERROR_FILE_IMAGE, e );
+            	LOGGER.error( MESSAGE_ERROR_FILE_IMAGE, e );
                 throw new AppException( MESSAGE_ERROR_FILE_IMAGE, e );
             }
         }
@@ -365,7 +367,7 @@ public class ModifyEntryJspBean extends AbstractJspBean
                 }
                 catch ( Exception e ) 
                 {
-                	AppLogService.error( MESSAGE_ERROR_FILE_IMAGE, e );
+                	LOGGER.error( MESSAGE_ERROR_FILE_IMAGE, e );
                     throw new AppException( MESSAGE_ERROR_FILE_IMAGE, e );
                 }
             }

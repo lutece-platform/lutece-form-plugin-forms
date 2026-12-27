@@ -40,7 +40,8 @@ import java.util.List;
 
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.DAOUtil;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -50,6 +51,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public final class FormResponseDAO implements IFormResponseDAO
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants
     private static final String SQL_QUERY_SELECTALL = "SELECT id_response, id_form, guid, creation_date, update_date, from_save, status,role, admin, update_date_status FROM forms_response";
     private static final String SQL_QUERY_SELECT_ID = "SELECT id_response FROM forms_response";
@@ -561,7 +563,7 @@ public final class FormResponseDAO implements IFormResponseDAO
         }
         catch( AppException exception )
         {
-            AppLogService.error( "The update date of the FormResponse si not valid !" );
+            LOGGER.error( "The update date of the FormResponse si not valid !" );
 
             formResponse.setUpdate( timestampCreationDate );
         }

@@ -77,7 +77,8 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.file.FileService;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.cdi.mvc.Models;
 import fr.paris.lutece.util.ReferenceList;
@@ -85,6 +86,7 @@ import fr.paris.lutece.util.url.UrlItem;
 
 public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // The modification form of a group posts the id of the group as "id"
     private static final String PARAMETER_ID_GROUP_POSTED = "id";
 
@@ -1169,7 +1171,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         }
         catch( FormBuilderException e )
         {
-            AppLogService.getLogger( ).error( "Unable to duplicate the question {} : {}", nIdQuestion, e.getMessageKey( ) );
+            LOGGER.error( "Unable to duplicate the question {} : {}", nIdQuestion, e.getMessageKey( ) );
             addError( ERROR_QUESTION_NOT_CREATED, getLocale( ) );
             return false;
         }

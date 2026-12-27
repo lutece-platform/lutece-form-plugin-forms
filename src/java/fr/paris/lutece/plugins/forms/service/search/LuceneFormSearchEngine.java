@@ -43,7 +43,8 @@ import fr.paris.lutece.plugins.forms.business.form.search.FormResponseSearchItem
 import fr.paris.lutece.portal.service.search.IndexationService;
 import fr.paris.lutece.portal.service.search.LuceneSearchEngine;
 import fr.paris.lutece.portal.service.search.SearchItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
 import java.text.Normalizer;
@@ -72,6 +73,7 @@ import org.apache.lucene.search.TopDocs;
 @ApplicationScoped
 public class LuceneFormSearchEngine implements IFormSearchEngine
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String BEAN_NAME = "forms.luceneFormsSearchEngine";
 
     @Inject
@@ -91,7 +93,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
             searcher = _luceneFormSearchFactory.acquireSearcher( );
             if ( searcher == null )
             {
-                AppLogService.error( "Forms Lucene index not found." );
+                LOGGER.error( "Forms Lucene index not found." );
                 return listResults;
             }
 
@@ -130,7 +132,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
         }
         catch ( Exception e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
         finally
         {
@@ -158,7 +160,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
         }
         catch( ParseException e )
         {
-            AppLogService.debug( "Forms search: the searched text is not a valid Lucene query, it is searched as literal text" );
+            LOGGER.debug( "Forms search: the searched text is not a valid Lucene query, it is searched as literal text" );
         }
         try
         {
@@ -166,7 +168,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
         }
         catch( ParseException e )
         {
-            AppLogService.debug( "Forms search: the searched text cannot be searched on the field {}", queryParser.getField( ) );
+            LOGGER.debug( "Forms search: the searched text cannot be searched on the field {}", queryParser.getField( ) );
             return null;
         }
     }
@@ -214,7 +216,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
             searcher = _luceneFormSearchFactory.acquireSearcher( );
             if ( searcher == null )
             {
-                AppLogService.error( "Forms Lucene index not found." );
+                LOGGER.error( "Forms Lucene index not found." );
                 return listResults;
             }
 
@@ -243,7 +245,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
         }
         catch ( IOException e )
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
         finally
         {
@@ -265,7 +267,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
         }
         catch ( IOException e )
         {
-            AppLogService.error( "Unable to release Lucene searcher", e );
+            LOGGER.error( "Unable to release Lucene searcher", e );
         }
     }
 

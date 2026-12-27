@@ -69,7 +69,8 @@ import fr.paris.lutece.plugins.forms.service.json.FormJsonService;
 import fr.paris.lutece.plugins.forms.service.json.StepJsonData;
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.sql.MultiPluginTransaction;
 import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -83,6 +84,7 @@ import jakarta.inject.Inject;
 @ApplicationScoped
 public class FormBuilderService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String ERROR_DISPLAY_NOT_FOUND = "forms.form_builder.message.error.displayNotFound";
     public static final String ERROR_STEP_NOT_FOUND = "forms.form_builder.message.error.stepNotFound";
     public static final String ERROR_INVALID_TARGET = "forms.form_builder.message.error.invalidTarget";
@@ -219,7 +221,7 @@ public class FormBuilderService
         if ( transactionOuter != null && transactionOuter.getNbTransactionsOpened( ) > 0 )
         {
             // the commit below does not end the transaction: the locks are held, and the cache may be filled again, until the caller ends it
-            AppLogService.getLogger( ).warn( "The displays of the steps {} are changed in a transaction opened by the caller: the forms cache is emptied before it is committed",
+            LOGGER.warn( "The displays of the steps {} are changed in a transaction opened by the caller: the forms cache is emptied before it is committed",
                     Arrays.toString( nIdSteps ) );
         }
         TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );

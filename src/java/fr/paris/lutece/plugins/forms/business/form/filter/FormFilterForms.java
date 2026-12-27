@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.forms.business.form.filter;
 
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,6 +44,7 @@ import java.util.List;
  */
 public class FormFilterForms extends FormFilter
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public Integer getSelectedIdForm( )
     {
         List<Object> listValues = new ArrayList<>( getFormParameters( ).getFormParametersMap( ).values( ) );
@@ -55,7 +57,7 @@ public class FormFilterForms extends FormFilter
             }
             catch( NumberFormatException e )
             {
-                AppLogService.error( "Unable to get selected id", e );
+                LOGGER.error( "Unable to get selected id", e );
             }
         }
         return FormsConstants.DEFAULT_ID_VALUE;

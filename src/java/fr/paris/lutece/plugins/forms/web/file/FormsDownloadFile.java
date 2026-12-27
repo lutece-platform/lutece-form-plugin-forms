@@ -63,7 +63,8 @@ import fr.paris.lutece.portal.service.message.SiteMessage;
 import fr.paris.lutece.portal.service.message.SiteMessageException;
 import fr.paris.lutece.portal.service.message.SiteMessageService;
 import fr.paris.lutece.portal.service.security.SecurityService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.util.filesystem.FileSystemUtil;
@@ -73,6 +74,7 @@ import fr.paris.lutece.util.filesystem.FileSystemUtil;
  */
 public final class FormsDownloadFile
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     // Messages
     private static final String JSP_DOWNLOAD_FILE = "jsp/admin/plugins/forms/FormsDownloadFile.jsp";
@@ -211,7 +213,7 @@ public final class FormsDownloadFile
             }
             catch( IOException ex )
             {
-                AppLogService.error( ex.getMessage( ), ex );
+                LOGGER.error( ex.getMessage( ), ex );
             }
         }
     }
@@ -272,7 +274,7 @@ public final class FormsDownloadFile
         }
         catch( IOException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
     }
 

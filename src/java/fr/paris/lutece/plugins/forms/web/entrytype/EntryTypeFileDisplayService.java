@@ -58,7 +58,8 @@ import fr.paris.lutece.portal.service.file.FileService;
 import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 
 /**
@@ -66,6 +67,7 @@ import fr.paris.lutece.portal.service.upload.MultipartItem;
  */
 public class EntryTypeFileDisplayService implements IEntryDisplayService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     protected static final String MARK_UPLOAD_HANDLER = "uploadHandler";
     private String _strEntryServiceName = StringUtils.EMPTY;
     private FileService _fileService = CDI.current( ).select( FileService.class ).get( );
@@ -176,7 +178,7 @@ public class EntryTypeFileDisplayService implements IEntryDisplayService
                 }
                 catch (FileServiceException e) 
                 {
-                    AppLogService.error("Error getting file from file store service provider", e);
+                    LOGGER.error("Error getting file from file store service provider", e);
                 }
             }
         }
@@ -221,7 +223,7 @@ public class EntryTypeFileDisplayService implements IEntryDisplayService
                         response.setFile( file );
                     }
                     catch (FileServiceException e) {
-                        AppLogService.error("Error getting file from file store service provider", e);
+                        LOGGER.error("Error getting file from file store service provider", e);
                     }
                 }
             }

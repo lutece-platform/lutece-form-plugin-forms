@@ -80,7 +80,8 @@ import fr.paris.lutece.portal.service.security.SecurityTokenService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -105,6 +106,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = "ManageSteps.jsp", controllerPath = "jsp/admin/plugins/forms/", right = "FORMS_MANAGEMENT", securityTokenEnabled=true )
 public class FormStepJspBean extends AbstractJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     private static final long serialVersionUID = 7515975782241863390L;
 
@@ -231,7 +233,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
             return redirectToViewManageForm( request );
 
         }
@@ -304,7 +306,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
             return redirectToViewManageForm( request );
 
         }
@@ -344,7 +346,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
 
             return redirectToViewManageForm( request );
         }
@@ -478,7 +480,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
 
             return redirectToViewManageForm( request );
         }
@@ -529,7 +531,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
             return redirectToViewManageForm( request );
         }
 
@@ -554,13 +556,13 @@ public class FormStepJspBean extends AbstractJspBean
                 }
                 catch( JsonProcessingException | FormJsonImportException e )
                 {
-                    AppLogService.error( "Forms : the step {} could not be copied", nIdStep, e );
+                    LOGGER.error( "Forms : the step {} could not be copied", nIdStep, e );
                     addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
                 }
                 catch( AppException e )
                 {
                     // the copy is rolled back as a whole; the stack trace is already logged by AppException
-                    AppLogService.error( "Forms : the step {} could not be copied, nothing has been saved: {}", nIdStep, e.getMessage( ) );
+                    LOGGER.error( "Forms : the step {} could not be copied, nothing has been saved: {}", nIdStep, e.getMessage( ) );
                     addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
                 }
             }
@@ -642,7 +644,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
 
             return redirectView( request, VIEW_MANAGE_STEPS );
         }
@@ -694,7 +696,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
             addError( ERROR_STEP_NOT_UPDATED, getLocale( ) );
             return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
         }
@@ -812,7 +814,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.error( ne );
             return;
         }
 
@@ -831,7 +833,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( IOException e )
         {
-            AppLogService.debug( e.getMessage( ) );
+            LOGGER.debug( e.getMessage( ) );
             addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
         }
     }
@@ -856,7 +858,7 @@ public class FormStepJspBean extends AbstractJspBean
         catch( JsonProcessingException | FormJsonImportException e )
         {
             // the file comes from the user, who gets a message
-            AppLogService.info( "Forms : the step could not be imported into the form {}, the file is not valid: {}", nIdForm,
+            LOGGER.info( "Forms : the step could not be imported into the form {}, the file is not valid: {}", nIdForm,
                     SecurityUtil.logForgingProtect( e.getMessage( ) ) );
             addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
         }
@@ -864,7 +866,7 @@ public class FormStepJspBean extends AbstractJspBean
         {
             // an error of the database (a derived entry type created at the same time by another import, for instance): the import is rolled back as a
             // whole and the stack trace is already logged by AppException
-            AppLogService.error( "Forms : the step could not be imported into the form {}, nothing has been saved: {}", nIdForm, e.getMessage( ) );
+            LOGGER.error( "Forms : the step could not be imported into the form {}, nothing has been saved: {}", nIdForm, e.getMessage( ) );
             addError( ERROR_STEP_IMPORT_FAILED, getLocale( ) );
         }
         return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
@@ -890,13 +892,13 @@ public class FormStepJspBean extends AbstractJspBean
             }
             catch( FormJsonImportException e )
             {
-                AppLogService.error( "Forms : the step template {} could not be imported into the form {}", nIdTemplate, nIdForm, e );
+                LOGGER.error( "Forms : the step template {} could not be imported into the form {}", nIdTemplate, nIdForm, e );
                 addError( ERROR_STEP_NOT_IMPORTED, getLocale( ) );
             }
             catch( AppException e )
             {
                 // the import is rolled back as a whole; the stack trace is already logged by AppException
-                AppLogService.error( "Forms : the step template {} could not be imported into the form {}, nothing has been saved: {}", nIdTemplate, nIdForm,
+                LOGGER.error( "Forms : the step template {} could not be imported into the form {}, nothing has been saved: {}", nIdTemplate, nIdForm,
                         e.getMessage( ) );
                 addError( ERROR_STEP_IMPORT_FAILED, getLocale( ) );
             }

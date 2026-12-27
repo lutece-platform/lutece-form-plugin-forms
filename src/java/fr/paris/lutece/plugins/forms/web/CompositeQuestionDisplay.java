@@ -82,7 +82,8 @@ import fr.paris.lutece.plugins.genericattributes.service.entrytype.EntryTypeServ
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.portal.service.image.ImageResourceManager;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 import static fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService.SUFFIX_CONFIRM_FIELD;
@@ -94,6 +95,7 @@ import static fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntry
  */
 public class CompositeQuestionDisplay implements ICompositeDisplay, Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     @Serial
     private static final long serialVersionUID = 4325897032024855345L;
 
@@ -282,7 +284,7 @@ public class CompositeQuestionDisplay implements ICompositeDisplay, Serializable
                     }
                     else
                     {
-                        AppLogService.error( "Forms: validator '{}' not found for control {} (question {}) : conditional control ignored on client side",
+                        LOGGER.error( "Forms: validator '{}' not found for control {} (question {}) : conditional control ignored on client side",
                                 control.getValidatorName( ), control.getId( ), _question.getId( ) );
                     }
                     if ( CollectionUtils.isNotEmpty( control.getListIdQuestion( ) ) && CollectionUtils.isNotEmpty( listFormQuestionResponse ) )

@@ -66,7 +66,8 @@ import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
@@ -93,6 +94,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller( controllerJsp = "ManageFormBuilder.jsp", controllerPath = "jsp/admin/plugins/forms/", right = "FORMS_MANAGEMENT", securityTokenEnabled = true )
 public class FormBuilderJspBean extends AbstractJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = -3360829187356405913L;
 
     private static final String TEMPLATE_BUILDER = "/admin/plugins/forms/builder/builder.html";
@@ -248,7 +250,7 @@ public class FormBuilderJspBean extends AbstractJspBean
         }
         catch( RuntimeException e )
         {
-            AppLogService.getLogger( ).error( "Form builder : operation failed on form {}", nIdForm, e );
+            LOGGER.error( "Form builder : operation failed on form {}", nIdForm, e );
             result.setStatus( FormBuilderResult.STATUS_ERROR );
             result.setMessage( I18nService.getLocalizedString( MESSAGE_FAILED, locale ) );
         }
@@ -516,11 +518,11 @@ public class FormBuilderJspBean extends AbstractJspBean
         }
         catch( JsonProcessingException e )
         {
-            AppLogService.getLogger( ).error( "Form builder : unable to serialize the result", e );
+            LOGGER.error( "Form builder : unable to serialize the result", e );
         }
         catch( IOException e )
         {
-            AppLogService.getLogger( ).error( "Form builder : unable to write the result", e );
+            LOGGER.error( "Form builder : unable to write the result", e );
         }
     }
 }

@@ -43,7 +43,8 @@ import fr.paris.lutece.plugins.workflowcore.service.event.ResourceDeletionStarte
 import fr.paris.lutece.portal.service.event.EventAction;
 import fr.paris.lutece.portal.service.event.Type;
 import fr.paris.lutece.portal.business.event.ResourceEvent;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.ObservesAsync;
@@ -53,6 +54,7 @@ import java.sql.Timestamp;
 @ApplicationScoped
 public class FormResponseEventListener
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String CONSTANT_FORM_RESPONSE_LISTENER_NAME = "formResponseEventListener";
     @Inject
     private IFormSearchIndexer _formSearchIndexer;
@@ -211,7 +213,7 @@ public class FormResponseEventListener
         }
         catch( NumberFormatException e )
         {
-            AppLogService.debug( "Resource event ignored: {} is not the id of a form response", event.getIdResource( ) );
+            LOGGER.debug( "Resource event ignored: {} is not the id of a form response", event.getIdResource( ) );
 
             return null;
         }

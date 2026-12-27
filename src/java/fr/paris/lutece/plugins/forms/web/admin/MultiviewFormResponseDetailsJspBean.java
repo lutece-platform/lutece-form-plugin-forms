@@ -89,7 +89,8 @@ import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.workflow.WorkflowService;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.web.cdi.mvc.Models;
@@ -109,6 +110,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = "ManageDirectoryFormResponseDetails.jsp", controllerPath = "jsp/admin/plugins/forms/", right = "FORMS_MULTIVIEW", securityTokenEnabled=true )
 public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Rights
     public static final String RIGHT_FORMS_MULTIVIEW = "FORMS_MULTIVIEW";
 
@@ -575,7 +577,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
             }
             else
             {
-                AppLogService.error( "Error processing action for form response '{}' - cause : the response doesn't exist", nIdFormResponse );
+                LOGGER.error( "Error processing action for form response '{}' - cause : the response doesn't exist", nIdFormResponse );
             }
         }
         catch( AppException e )
@@ -587,7 +589,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
             }
             else
             {
-                AppLogService.error( "Error processing action for id response '{}' - cause : {}", nIdFormResponse, e.getMessage( ), e );
+                LOGGER.error( "Error processing action for id response '{}' - cause : {}", nIdFormResponse, e.getMessage( ), e );
                 addError( MESSAGE_ACTION_ERROR, locale );
             }
         }
@@ -633,7 +635,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
                 }
                 else
                 {
-                    AppLogService.error( "Error processing action for record {}", nIdFormResponse, e );
+                    LOGGER.error( "Error processing action for record {}", nIdFormResponse, e );
                     addError( MESSAGE_ACTION_ERROR, getLocale( ) );
                 }
             }
@@ -753,7 +755,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
         }
         else
         {
-            AppLogService.error( "The given id form response is not valid !" );
+            LOGGER.error( "The given id form response is not valid !" );
 
             return redirect( request, buildRedirecUrlWithFilterValues( ) );
         }
@@ -780,7 +782,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
                 }
                 catch( UnsupportedEncodingException exception )
                 {
-                    AppLogService.debug( "Failed to encode url parameter value !" );
+                    LOGGER.debug( "Failed to encode url parameter value !" );
                 }
 
                 urlRedirectWithFilterValues.addParameter( strFilterName, strFilterValue );

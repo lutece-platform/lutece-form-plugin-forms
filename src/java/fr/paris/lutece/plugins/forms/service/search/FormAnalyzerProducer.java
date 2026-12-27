@@ -37,7 +37,8 @@ import org.apache.lucene.analysis.Analyzer;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import fr.paris.lutece.plugins.lucene.service.analyzer.LuteceFrenchAnalyzer;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Named;
@@ -46,6 +47,7 @@ import jakarta.inject.Singleton;
 @ApplicationScoped
 public class FormAnalyzerProducer
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	@Produces
 	@Singleton
 	@Named( "forms.luceneFrenchAnalyzer" )
@@ -59,7 +61,7 @@ public class FormAnalyzerProducer
 		} 
 		catch ( Exception e )
         {
-			AppLogService.error( "Failed to instanciate the analyzer of the type : {}", strClassName );
+			LOGGER.error( "Failed to instanciate the analyzer of the type : {}", strClassName );
             
             _analyzer = new LuteceFrenchAnalyzer( );
         }

@@ -33,7 +33,8 @@
  */
 package fr.paris.lutece.plugins.forms.service;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
@@ -47,6 +48,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public class FormsBackupPurgeDaemon extends Daemon {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     public static final String DAEMON_ID = "formsBackupPurgeDaemon";
 
@@ -81,7 +83,7 @@ public class FormsBackupPurgeDaemon extends Daemon {
                 {
                     StringBuilder log = new StringBuilder();
                     log.append( "Purge of " ).append( formResponses.size() ).append( " backup(s) for form " ).append( form.getTitle() );
-                    AppLogService.info( log.toString() );
+                    LOGGER.info( log.toString() );
                     lastRunlog.append( log ).append( "\n" );
                 }
             }

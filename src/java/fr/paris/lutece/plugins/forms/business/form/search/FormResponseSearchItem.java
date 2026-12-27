@@ -40,13 +40,15 @@ import org.apache.lucene.document.Document;
 import org.apache.lucene.index.IndexableField;
 
 import fr.paris.lutece.portal.service.search.SearchItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * This class is use for processing searches in Forms
  */
 public class FormResponseSearchItem extends SearchItem
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String FIELD_ID_FORM_RESPONSE = "id_form_response";
     public static final String FIELD_DATE_CREATION = "response_creation_date";
     public static final String FIELD_DATE_UPDATE = "response_update_date";
@@ -367,7 +369,7 @@ public class FormResponseSearchItem extends SearchItem
             }
             catch( NumberFormatException e )
             {
-                AppLogService.error( "Unable to convert {} to integer.", strDocumentValue );
+                LOGGER.error( "Unable to convert {} to integer.", strDocumentValue );
             }
         }
         return nReturn;

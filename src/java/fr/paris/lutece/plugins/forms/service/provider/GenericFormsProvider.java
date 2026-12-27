@@ -78,13 +78,15 @@ import fr.paris.lutece.portal.service.file.FileService;
 import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.file.FileUtil;
 import fr.paris.lutece.util.url.UrlItem;
 
 public abstract class GenericFormsProvider {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
 	// PROPERTY
 	private static final String PROPERTY_EXPORT_IMAGES_IN_BASE64 = "forms.export.image.base64";
@@ -191,7 +193,7 @@ public abstract class GenericFormsProvider {
 
 								}
 								catch (FileServiceException e) {
-									AppLogService.error("Error getting file from file store service provider", e);
+									LOGGER.error("Error getting file from file store service provider", e);
 								}
 							}
 						}

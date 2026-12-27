@@ -37,7 +37,8 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -47,6 +48,7 @@ import java.util.Objects;
  */
 public class Question implements Serializable, Cloneable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
 
     // Variables declarations
@@ -338,7 +340,7 @@ public class Question implements Serializable, Cloneable
         }
         catch( CloneNotSupportedException e )
         {
-            AppLogService.error( e );
+            LOGGER.error( e );
         }
 
         question._entry = _entry;

@@ -40,7 +40,8 @@ import fr.paris.lutece.plugins.genericattributes.business.EntryEvent;
 import fr.paris.lutece.plugins.genericattributes.business.EntryTypeEvent;
 import fr.paris.lutece.portal.service.cache.AbstractCacheableService;
 import fr.paris.lutece.portal.service.cache.CacheConfigUtil;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -56,6 +57,7 @@ import org.apache.commons.lang3.SerializationUtils;
 @ApplicationScoped
 public class FormsCacheService extends AbstractCacheableService<String, Object>
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String CACHE_NAME = "formsCacheService";
     private static final String KEY_RESET_PENDING = FormsCacheService.class.getName( ) + ".resetPending";
     // The caching provider never changes: whether the cache is shared is read once, not on each get
@@ -198,7 +200,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
             }
         } catch ( RuntimeException e )
         {
-            AppLogService.error( "Forms cache: cannot put the key {} (value {}): {}", key,
+            LOGGER.error( "Forms cache: cannot put the key {} (value {}): {}", key,
                     ( value != null ) ? value.getClass( ).getName( ) : null, e.getMessage( ), e );
         }
     }
@@ -227,7 +229,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
             }
         } catch ( RuntimeException e ) 
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
 
     	return null;
@@ -244,7 +246,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
         }
         catch ( RuntimeException e ) 
         {
-            AppLogService.error( e.getMessage( ), e );
+            LOGGER.error( e.getMessage( ), e );
         }
         return false;
     }

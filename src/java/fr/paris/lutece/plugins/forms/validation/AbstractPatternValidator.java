@@ -49,13 +49,15 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.regularexpression.IRegularExpressionService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import jakarta.enterprise.inject.spi.CDI;
 
 public abstract class AbstractPatternValidator extends AbstractValidator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String TEMPLATE_JS_FUNCTION = "/skin/plugins/forms/validators/pattern_function.js";
     private static final String TEMPLATE_DISPLAY_HTML = "/admin/plugins/forms/validators/pattern_template.html";
 
@@ -140,7 +142,7 @@ public abstract class AbstractPatternValidator extends AbstractValidator
     {
         if ( StringUtils.isEmpty( control.getValue( ) ) )
         {
-            AppLogService.error( "Forms - Control without regular expression value : validation refused" );
+            LOGGER.error( "Forms - Control without regular expression value : validation refused" );
             return null;
         }
 
@@ -149,14 +151,14 @@ public abstract class AbstractPatternValidator extends AbstractValidator
             RegularExpression regularExpression = RegularExpressionHome.findByPrimaryKey( Integer.parseInt( control.getValue( ) ), _plugin );
             if ( regularExpression == null )
             {
-                AppLogService.error( "Forms - Control {} refers to the regular expression {} that no longer exists : validation refused", control.getId( ),
+                LOGGER.error( "Forms - Control {} refers to the regular expression {} that no longer exists : validation refused", control.getId( ),
                         control.getValue( ) );
             }
             return regularExpression;
         }
         catch( NumberFormatException e )
         {
-            AppLogService.error( "Error number format", e );
+            LOGGER.error( "Error number format", e );
             return null;
         }
     }

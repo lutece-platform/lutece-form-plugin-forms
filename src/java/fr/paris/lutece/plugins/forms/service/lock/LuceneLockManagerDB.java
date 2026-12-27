@@ -38,7 +38,8 @@ import fr.paris.lutece.plugins.forms.exception.LockException;
 import fr.paris.lutece.plugins.forms.service.FormsInstanceId;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -52,6 +53,7 @@ import java.util.UUID;
 @Named( "forms.luceneLockManager" )
 public class LuceneLockManagerDB implements LuceneLockManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final Plugin _plugin = PluginService.getPlugin( "forms" );
     // Set when the instance stops: a daemon run still going on (indexing) must not take a lock after the locks of the
     // instance were released, it would stay held until its TTL expires
@@ -152,12 +154,12 @@ public class LuceneLockManagerDB implements LuceneLockManager
             int released = releaseOwnInstanceLocks( );
             if ( released > 0 )
             {
-                AppLogService.info( "[forms] released {} lock(s) owned by instance {} on shutdown", released, FormsInstanceId.VALUE );
+                LOGGER.info( "[forms] released {} lock(s) owned by instance {} on shutdown", released, FormsInstanceId.VALUE );
             }
         }
         catch ( Exception e )
         {
-            AppLogService.error( "[forms] failed to release locks on shutdown for instance "
+            LOGGER.error( "[forms] failed to release locks on shutdown for instance "
                     + FormsInstanceId.VALUE, e );
         }
     }

@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.forms.business.form.filter.querypart.impl;
 
 import fr.paris.lutece.plugins.forms.business.form.FormParameters;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Collection;
@@ -47,6 +48,7 @@ import org.apache.lucene.search.Query;
  */
 public class FormFilterFormResponseDateLuceneQueryPart extends AbstractFormFilterLuceneQueryPart
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /**
      * {@inheritDoc}
      */
@@ -81,7 +83,7 @@ public class FormFilterFormResponseDateLuceneQueryPart extends AbstractFormFilte
             }
             catch( NumberFormatException | ParseException e )
             {
-                AppLogService.error( "Unable to convert given dates to longs", e );
+                LOGGER.error( "Unable to convert given dates to longs", e );
             }
         }
         else

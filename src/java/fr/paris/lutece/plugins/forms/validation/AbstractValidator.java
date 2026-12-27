@@ -42,10 +42,12 @@ import fr.paris.lutece.plugins.forms.business.Control;
 import fr.paris.lutece.plugins.forms.business.ControlType;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public abstract class AbstractValidator implements IValidator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     protected final String _strValidatorName;
     protected final String _strDisplayName;
@@ -198,7 +200,7 @@ public abstract class AbstractValidator implements IValidator
     {
         if ( StringUtils.isEmpty( control.getValue( ) ) )
         {
-            AppLogService.error( "Forms - Control without value : validation refused" );
+            LOGGER.error( "Forms - Control without value : validation refused" );
             return -1;
         }
 
@@ -208,7 +210,7 @@ public abstract class AbstractValidator implements IValidator
         }
         catch( NumberFormatException e )
         {
-            AppLogService.error( "Error number format", e );
+            LOGGER.error( "Error number format", e );
             return -1;
         }
     }

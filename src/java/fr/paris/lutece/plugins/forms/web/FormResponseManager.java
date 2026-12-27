@@ -42,7 +42,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import fr.paris.lutece.plugins.forms.business.*;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -59,6 +60,7 @@ import fr.paris.lutece.plugins.genericattributes.business.Response;
  */
 public class FormResponseManager implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     @Serial
     private static final long serialVersionUID = -8505541228565571985L;
     private final List<Step> _listValidatedStep;
@@ -229,7 +231,7 @@ public class FormResponseManager implements Serializable
     {
         if ( isStepValidated( step ) )
         {
-            AppLogService.error("The step is already validated !" );
+            LOGGER.error("The step is already validated !" );
         } else {
 
             _listValidatedStep.add(step);

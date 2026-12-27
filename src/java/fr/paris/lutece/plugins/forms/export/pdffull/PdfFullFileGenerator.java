@@ -61,12 +61,14 @@ import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.portal.business.file.FileHome;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFileHome;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.file.FileUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 public class PdfFullFileGenerator extends AbstractPdfFileGenerator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String DEFAULT_ATTACHMENT_NAME = "attachment";
     private boolean _hasMultipleFiles = false;
     
@@ -148,12 +150,12 @@ public class PdfFullFileGenerator extends AbstractPdfFileGenerator
 			}
         	catch (IOException e)
         	{
-				AppLogService.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
+				LOGGER.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
 				throw e;
 			}
         	catch (Exception e)
         	{
-				AppLogService.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
+				LOGGER.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
 				throw new IOException(e);
 			}
         }

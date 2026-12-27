@@ -26,6 +26,10 @@ To enable workflow-base features ( response state monitoring, processing of work
 
 To configure the Multi-view features for responses list-mode display ( search filters, tabs, displayed columns, ...), the corresponding java beans must be declared in the forms_context.xml file `/plugin-forms/webapp/WEB-INF/conf/plugins/forms_context.xml` before starting the Lutece site. The plugin is available with a default configuration to display an example column. The workflow-related objects are commented. If plugin-workflow is present and enabled, those beans should be uncommented to display the workflow state of the form responses.For a complete description of the multi-view implementation and the configuration of the different objects (panels, panel initializers, filters, columns, cells, ...) in context file, please refer to the [module-directory-multiview documentation](http://dev.lutece.paris.fr/plugins/module-directory-multiview/) .
 
+ **Logs** 
+
+Each class has its own logger, whose name is the full name of the class: the messages of the plugin are on `fr.paris.lutece.plugins.forms` and below (they were written on `lutece.application`). The level is the one of `fr.paris.lutece` in the `log4j2.xml` of the core (`warn`). To get the `debug` messages of this plugin and of its modules only, set the level of `fr.paris.lutece.plugins.forms` in `log4j2.xml`, or on a site with Open Liberty that declares it, the environment variable `LUTECE_TRACE_EXTRA=fr.paris.lutece.plugins.forms.*=fine` (with the star). The name of a class gives its messages only. A filter or an alert on `lutece.application` must be completed with this name.
+
 ## Design
 
  **Form questions/groups display model** 

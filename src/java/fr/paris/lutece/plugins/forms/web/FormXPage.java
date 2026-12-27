@@ -47,7 +47,8 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.plugins.forms.business.*;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -108,6 +109,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( xpageName = FormXPage.XPAGE_NAME, pageTitleI18nKey = FormXPage.MESSAGE_PAGE_TITLE, pagePathI18nKey = FormXPage.MESSAGE_PATH, securityTokenEnabled=false )
 public class FormXPage extends MVCApplication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     protected static final String XPAGE_NAME = "forms";
     private static final long serialVersionUID = -8380962697376893817L;
 
@@ -874,7 +876,7 @@ public class FormXPage extends MVCApplication
      */
     private XPage getStepViewOnInvalidToken( HttpServletRequest request ) throws SiteMessageException, UserNotSignedException
     {
-        AppLogService.info( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
+        LOGGER.info( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
         addWarning( MESSAGE_WARNING_INVALID_TOKEN, getLocale( request ) );
 
         return getStepView( request );
@@ -1155,7 +1157,7 @@ public class FormXPage extends MVCApplication
         {
             // if you go to step 2, then you log in (as you didn't save any backup), the token is invalided
             // why are we here as we didn't try to save any backup ? So instead of throwing the error, we redirect.
-            AppLogService.error( "FormXPage l 897 : {}", MESSAGE_ERROR_TOKEN );
+            LOGGER.info( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
             _currentStep = null;
             return getStepView(  request );
         }
@@ -1346,7 +1348,7 @@ public class FormXPage extends MVCApplication
         catch( AppException e )
         {
             // The backup has been rolled back : tell the user rather than let them believe it was saved
-            AppLogService.error( "Unable to save the backup of the form {}. The backup has been rolled back.", form.getId( ), e );
+            LOGGER.error( "Unable to save the backup of the form {}. The backup has been rolled back.", form.getId( ), e );
             SiteMessageService.setMessage( request, FormsConstants.MESSAGE_ERROR_SAVING_FORM_RESPONSE, SiteMessage.TYPE_ERROR );
         }
 
@@ -1375,7 +1377,7 @@ public class FormXPage extends MVCApplication
         // CSRF Token control
         if ( !_securityTokenService.validate( request, ACTION_SAVE_FORM_RESPONSE ) )
         {
-            AppLogService.error( MESSAGE_ERROR_TOKEN );
+            LOGGER.info( "FormXPage: {}", MESSAGE_ERROR_TOKEN );
             return getStepView(  request );
         }
         if ( !isFormSessionValid( request ) )
@@ -1696,7 +1698,7 @@ public class FormXPage extends MVCApplication
         catch( AppException e )
         {
             // The response has been rolled back : tell the user rather than let them believe it was saved
-            AppLogService.error( "Unable to save the response of the form {}. The response has been rolled back.", form.getId( ), e );
+            LOGGER.error( "Unable to save the response of the form {}. The response has been rolled back.", form.getId( ), e );
             SiteMessageService.setMessage( request, FormsConstants.MESSAGE_ERROR_SAVING_FORM_RESPONSE, SiteMessage.TYPE_ERROR );
         }
 

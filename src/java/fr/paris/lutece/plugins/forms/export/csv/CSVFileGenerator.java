@@ -46,7 +46,8 @@ import fr.paris.lutece.plugins.forms.export.AbstractFileGenerator;
 import fr.paris.lutece.plugins.forms.service.MultiviewFormService;
 import fr.paris.lutece.plugins.forms.util.FormMultiviewWorkflowStateNameConstants;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.file.FileUtil;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -62,6 +63,7 @@ import java.util.List;
  */
 public class CSVFileGenerator extends AbstractFileGenerator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final boolean ZIP_EXPORT = Boolean.parseBoolean( AppPropertiesService.getProperty( "forms.export.csv.zip", "false" ) );
     private static final int FLUSH_SIZE = 1000;
     public static final String UTF8_BOM = "\uFEFF";
@@ -139,7 +141,7 @@ public class CSVFileGenerator extends AbstractFileGenerator
           } catch (RuntimeException e) {
             // Logged with its stack trace, and given to the file generator: the request of the file ends in error, instead of a truncated file
             // shown as generated
-            AppLogService.error( "Error during the CSV export of the responses of the multiview", e );
+            LOGGER.error( "Error during the CSV export of the responses of the multiview", e );
             throw new IOException( "Error during the CSV export of the responses of the multiview", e );
           }
     }

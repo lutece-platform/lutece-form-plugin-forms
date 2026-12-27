@@ -66,12 +66,14 @@ import fr.paris.lutece.plugins.genericattributes.service.entrytype.EntryTypeServ
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.portal.business.file.FileHome;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 @SuppressWarnings("unused")
 @Deprecated
 public class FormResponsePdfExport
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String KEY_LABEL_YES = "portal.util.labelYes";
     private static final String KEY_LABEL_NO = "portal.util.labelNo";
 
@@ -99,7 +101,7 @@ public class FormResponsePdfExport
         }
         catch( IOException e )
         {
-            AppLogService.error( "Error generating pdf for response {}", formResponse.getId( ), e );
+            LOGGER.error( "Error generating pdf for response {}", formResponse.getId( ), e );
         }
     }
 
@@ -114,7 +116,7 @@ public class FormResponsePdfExport
         }
         catch( IOException e )
         {
-            AppLogService.error( "Error generating pdf for step {} of response {}", formResponseStep.getId( ), formResponseStep.getFormResponseId( ), e );
+            LOGGER.error( "Error generating pdf for step {} of response {}", formResponseStep.getId( ), formResponseStep.getFormResponseId( ), e );
         }
     }
 

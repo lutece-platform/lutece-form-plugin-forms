@@ -112,7 +112,8 @@ import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.rbac.RBACResource;
 import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.security.ISecurityTokenService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.LocalVariables;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -135,6 +136,7 @@ import org.apache.commons.lang3.math.NumberUtils;
 @Controller( controllerJsp = "MultiviewForms.jsp", controllerPath = "jsp/admin/plugins/forms/", right = "FORMS_MULTIVIEW" )
 public class MultiviewFormsJspBean extends AbstractJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Generated serial UID
     private static final long serialVersionUID = 2122079505317782087L;
 
@@ -922,7 +924,7 @@ public class MultiviewFormsJspBean extends AbstractJspBean
         }
         catch( IOException e )
         {
-            AppLogService.error( "Unable to write the response of the column reordering", e );
+            LOGGER.error( "Unable to write the response of the column reordering", e );
         }
         return null;
     }

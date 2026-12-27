@@ -80,7 +80,8 @@ import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.file.FileServiceException;
 import jakarta.enterprise.inject.spi.CDI;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.workflow.WorkflowService;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.View;
@@ -102,6 +103,7 @@ import fr.paris.lutece.portal.service.template.HtmlMarkup;
 @Controller( xpageName = FormResponseXPage.XPAGE_NAME, pageTitleI18nKey = FormResponseXPage.MESSAGE_PAGE_TITLE, pagePathI18nKey = FormResponseXPage.MESSAGE_PATH )
 public class FormResponseXPage extends MVCApplication
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String XPAGE_NAME = "formsResponse";
 
     /**
@@ -285,7 +287,7 @@ public class FormResponseXPage extends MVCApplication
             }
             else
             {
-                AppLogService.error( "Error processing action for id response '{}' - cause : {}", nIdFormResponse, e.getMessage( ), e );
+                LOGGER.error( "Error processing action for id response '{}' - cause : {}", nIdFormResponse, e.getMessage( ), e );
                 addError( MESSAGE_ACTION_ERROR, locale );
             }
         }
@@ -344,7 +346,7 @@ public class FormResponseXPage extends MVCApplication
                 }
                 else
                 {
-                    AppLogService.error( "Error processing action for record {}", nIdFormResponse, e );
+                    LOGGER.error( "Error processing action for record {}", nIdFormResponse, e );
                     addError( MESSAGE_ACTION_ERROR, locale );
                 }
             }
@@ -605,7 +607,7 @@ public class FormResponseXPage extends MVCApplication
         }
         catch( FileServiceException | AppException e )
         {
-            AppLogService.error( "File {} of the form response not readable", file.getIdFile( ), e );
+            LOGGER.error( "File {} of the form response not readable", file.getIdFile( ), e );
 
             return null;
         }

@@ -88,7 +88,8 @@ import fr.paris.lutece.portal.service.message.AdminMessage;
 import fr.paris.lutece.portal.service.message.AdminMessageService;
 import fr.paris.lutece.portal.service.security.SecurityTokenHandler;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
 import fr.paris.lutece.portal.web.cdi.mvc.Models;
 import fr.paris.lutece.portal.util.mvc.commons.annotations.Action;
@@ -107,6 +108,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = "ManageQuestions.jsp", controllerPath = "jsp/admin/plugins/forms/", right = "FORMS_MANAGEMENT", securityTokenEnabled=true )
 public class FormQuestionJspBean extends AbstractFormQuestionJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 7515975782241863390L;
 
     // Templates
@@ -346,7 +348,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         }
         catch( CodeAlreadyExistsException e )
         {
-            AppLogService.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
+            LOGGER.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
             addError( ERROR_QUESTION_CODE_ALREADY_EXISTS, getLocale( ) );
         }
         return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _step.getId( ) );
@@ -415,7 +417,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         }
         catch( CodeAlreadyExistsException e )
         {
-            AppLogService.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
+            LOGGER.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
             addError( ERROR_QUESTION_CODE_ALREADY_EXISTS, getLocale( ) );
             return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _step.getId( ) );
         }
@@ -496,7 +498,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         }
         catch( CodeAlreadyExistsException e )
         {
-            AppLogService.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
+            LOGGER.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
             addError( ERROR_QUESTION_CODE_ALREADY_EXISTS, getLocale( ) );
         }
         return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _step.getId( ) );
@@ -547,7 +549,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
         }
         catch( CodeAlreadyExistsException e )
         {
-            AppLogService.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
+            LOGGER.debug( "{}{}", ERROR_CODE_EXISTS, e.getCode( ) );
             addError( ERROR_QUESTION_CODE_ALREADY_EXISTS, getLocale( ) );
         }
         return redirect( request, VIEW_MODIFY_QUESTION, FormsConstants.PARAMETER_ID_STEP, _step.getId( ), FormsConstants.PARAMETER_ID_QUESTION,
@@ -596,7 +598,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
 				}
 				FieldHome.remove( oldFile.getIdField( ) );
 			} catch (FileServiceException e) {
-				AppLogService.error(e);
+				LOGGER.error(e);
 			}
         }
 

@@ -39,7 +39,8 @@ import java.io.Serializable;
 import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginDefaultImplementation;
 import fr.paris.lutece.portal.service.plugin.PluginService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 /**
@@ -47,6 +48,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
  */
 public final class FormsPlugin extends PluginDefaultImplementation implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** The Constant PLUGIN_NAME. */
     public static final String PLUGIN_NAME = "forms";
 
@@ -102,7 +104,7 @@ public final class FormsPlugin extends PluginDefaultImplementation implements Se
         if ( strMessage != null )
         {
             // a setting to review, not an error: the application works
-            AppLogService.getLogger( ).warn( strMessage );
+            LOGGER.warn( strMessage );
         }
     }
 
@@ -175,7 +177,7 @@ public final class FormsPlugin extends PluginDefaultImplementation implements Se
         Plugin quartzPlugin = PluginService.getPlugin( QUARTZ_PLUGIN_NAME );
         boolean quartzAvailable = quartzPlugin != null && quartzPlugin.isInstalled( );
 
-        AppLogService.info( "[forms] startup audit: {}={}, instanceId={}, plugin-{}={}", PROPERTY_SITE_NAME, siteName.isEmpty( ) ? "<unset>" : siteName,
+        LOGGER.info( "[forms] startup audit: {}={}, instanceId={}, plugin-{}={}", PROPERTY_SITE_NAME, siteName.isEmpty( ) ? "<unset>" : siteName,
                 FormsInstanceId.VALUE, QUARTZ_PLUGIN_NAME, quartzAvailable ? "available" : "absent" );
     }
 }

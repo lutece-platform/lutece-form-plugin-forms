@@ -38,7 +38,8 @@ import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 import org.apache.commons.lang3.StringUtils;
@@ -49,6 +50,7 @@ import java.util.Map;
 
 public abstract class AbstractNumberValidator extends AbstractValidator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String TEMPLATE_DISPLAY_HTML = "/admin/plugins/forms/validators/number_value_template.html";
 
     private static final String MARK_LABEL = "label_key";
@@ -125,7 +127,8 @@ public abstract class AbstractNumberValidator extends AbstractValidator
             }
             catch( NumberFormatException e )
             {
-                AppLogService.error( "Error number format", e );
+                // without the exception: its message holds the answer of the user
+                LOGGER.error( "Error number format: the answer or the value of the control {} is not a number", control.getId( ) );
             }
         }
         return false;

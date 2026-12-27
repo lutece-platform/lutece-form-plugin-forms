@@ -105,7 +105,8 @@ import fr.paris.lutece.portal.service.admin.AdminUserService;
 import fr.paris.lutece.portal.service.event.EventAction;
 import fr.paris.lutece.portal.service.event.Type.TypeQualifier;
 import fr.paris.lutece.portal.service.rbac.RBACService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
 import fr.paris.lutece.util.sql.TransactionManager;
 
@@ -115,6 +116,7 @@ import fr.paris.lutece.util.sql.TransactionManager;
 @ApplicationScoped
 public class FormService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String BEAN_NAME = "forms.formService";
 
     private static final String QUOTA_LOCK_PREFIX = "forms.quota.form.";
@@ -278,7 +280,7 @@ public class FormService
         }
         catch ( LockException e )
         {
-            AppLogService.error( "Failed to release quota lock {}", lockResult.getNameLock( ), e );
+            LOGGER.error( "Failed to release quota lock {}", lockResult.getNameLock( ), e );
         }
     }
     /**
@@ -687,7 +689,7 @@ public class FormService
         }
         catch( RejectedExecutionException e )
         {
-            AppLogService.info( "Executor unavailable (server stopping): form response event {} notified in the current thread", formResponseEvent.getFormResponseId( ) );
+            LOGGER.info( "Executor unavailable (server stopping): form response event {} notified in the current thread", formResponseEvent.getFormResponseId( ) );
             event.fireAsync( formResponseEvent, NotificationOptions.ofExecutor( Runnable::run ) );
         }
     }

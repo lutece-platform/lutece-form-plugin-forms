@@ -46,7 +46,8 @@ import java.util.stream.Collectors;
 
 import fr.paris.lutece.plugins.forms.util.FormsEntryUtils;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.plugins.genericattributes.business.FieldHome;
 import fr.paris.lutece.plugins.forms.business.ControlGroup;
@@ -90,6 +91,7 @@ import jakarta.transaction.Transactional;
 
 public abstract class AbstractFormJsonService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     @Inject
     private EntryServiceManager _entryServiceManager;
 
@@ -654,7 +656,7 @@ public abstract class AbstractFormJsonService
 
                 if ( !isImportableFileKey( field, nIdSourceForm ) )
                 {
-                    AppLogService.info( "Forms JSON import: the file of the question {} is not imported (not a file of the form copied)", question.getCode( ) );
+                    LOGGER.info( "Forms JSON import: the file of the question {} is not imported (not a file of the form copied)", question.getCode( ) );
                     if ( report != null && StringUtils.isNotEmpty( field.getValue( ) ) )
                     {
                         report.add( MESSAGE_IMPORT_FILE_LOST, question.getTitle( ) );

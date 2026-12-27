@@ -40,7 +40,8 @@ import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
 
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.http.SecurityUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import java.time.LocalDate;
@@ -55,6 +56,7 @@ import org.apache.commons.lang3.StringUtils;
  */
 public class FormFilterDisplayFormResponseDate extends AbstractFormFilterDisplay
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants
     private static final String FROM = "_from";
     private static final String TO = "_to";
@@ -207,7 +209,7 @@ public class FormFilterDisplayFormResponseDate extends AbstractFormFilterDisplay
                 return new String[] { strDateRange, strDateRange };
             }
             // The value comes from the request: this is not an error of the application
-            AppLogService.info( "The period of a date filter of the multiview is not a date range, it is ignored: {}", ( ) -> SecurityUtil.logForgingProtect( strDateRange ) );
+            LOGGER.info( "The period of a date filter of the multiview is not a date range, it is ignored: {}", ( ) -> SecurityUtil.logForgingProtect( strDateRange ) );
         }
         return null;
     }

@@ -76,7 +76,8 @@ import fr.paris.lutece.plugins.forms.web.entrytype.DisplayType;
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.util.mvc.admin.annotations.Controller;
@@ -91,6 +92,7 @@ import fr.paris.lutece.util.url.UrlItem;
 @Controller( controllerJsp = "ManageFormResponse.jsp", controllerPath = "jsp/admin/plugins/forms/", right = "FORMS_MANAGEMENT", securityTokenEnabled=true )
 public class FormResponseJspBean extends AbstractJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	private static final long serialVersionUID = 1L;
 	
 	// Views
@@ -282,7 +284,7 @@ public class FormResponseJspBean extends AbstractJspBean
         }
         catch( FormNotFoundException | QuestionValidationException e )
         {
-        	AppLogService.error( e.getMessage( ), e );
+        	LOGGER.error( e.getMessage( ), e );
         	return getStepView(  request );
         }
 
@@ -406,7 +408,7 @@ public class FormResponseJspBean extends AbstractJspBean
         catch( AppException e )
         {
             // The backup has been rolled back : tell the user rather than let them believe it was saved
-            AppLogService.error( "Unable to save the backup of the form response. The backup has been rolled back.", e );
+            LOGGER.error( "Unable to save the backup of the form response. The backup has been rolled back.", e );
             addError( FormsConstants.MESSAGE_ERROR_SAVING_FORM_RESPONSE, getLocale( ) );
         }
 

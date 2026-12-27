@@ -55,7 +55,8 @@ import org.apache.lucene.search.SearcherManager;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
 
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
@@ -79,6 +80,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 @ApplicationScoped
 public class LuceneFormSearchFactory
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PATH_INDEX = "forms.internalIndexer.lucene.indexPath";
     private static final String PATH_INDEX_IN_WEBAPP = "forms.internalIndexer.lucene.indexInWebapp";
     private static final String PATH_SUFFIX_TEMPORARY_PATH = "Temp";
@@ -137,7 +139,7 @@ public class LuceneFormSearchFactory
                 }
                 catch ( IOException e )
                 {
-                    AppLogService.error( "Unable to create a new Lucene Index Writer", e );
+                    LOGGER.error( "Unable to create a new Lucene Index Writer", e );
                     return null;
                 }
             }
@@ -193,7 +195,7 @@ public class LuceneFormSearchFactory
         }
         catch ( IOException e )
         {
-            AppLogService.error( "Unable to refresh Lucene SearcherManager", e );
+            LOGGER.error( "Unable to refresh Lucene SearcherManager", e );
         }
         return sm.acquire( );
     }
@@ -229,7 +231,7 @@ public class LuceneFormSearchFactory
         }
         catch ( IOException e )
         {
-            AppLogService.error( "Unable to refresh Lucene SearcherManager", e );
+            LOGGER.error( "Unable to refresh Lucene SearcherManager", e );
         }
     }
 
@@ -248,7 +250,7 @@ public class LuceneFormSearchFactory
         }
         catch ( IOException e )
         {
-            AppLogService.error( "Unable to read the forms Lucene index", e );
+            LOGGER.error( "Unable to read the forms Lucene index", e );
             return -1;
         }
         finally
@@ -259,7 +261,7 @@ public class LuceneFormSearchFactory
             }
             catch ( IOException e )
             {
-                AppLogService.error( "Unable to release the forms Lucene searcher", e );
+                LOGGER.error( "Unable to release the forms Lucene searcher", e );
             }
         }
     }
@@ -287,7 +289,7 @@ public class LuceneFormSearchFactory
             }
             catch ( IOException e )
             {
-                AppLogService.error( "Unable to swap lucene path", e );
+                LOGGER.error( "Unable to swap lucene path", e );
             }
         }
     }
@@ -343,7 +345,7 @@ public class LuceneFormSearchFactory
             }
             catch ( IOException e )
             {
-                AppLogService.error( "Unable to close Lucene IndexWriter", e );
+                LOGGER.error( "Unable to close Lucene IndexWriter", e );
             }
         }
         _indexWriter = null;
@@ -360,7 +362,7 @@ public class LuceneFormSearchFactory
             }
             catch ( IOException e )
             {
-                AppLogService.error( "Unable to close Lucene SearcherManager", e );
+                LOGGER.error( "Unable to close Lucene SearcherManager", e );
             }
         }
         _searcherManager = null;
@@ -377,7 +379,7 @@ public class LuceneFormSearchFactory
             }
             catch ( IOException e )
             {
-                AppLogService.error( "Unable to close Lucene search Directory", e );
+                LOGGER.error( "Unable to close Lucene search Directory", e );
             }
         }
         _searchDirectory = null;

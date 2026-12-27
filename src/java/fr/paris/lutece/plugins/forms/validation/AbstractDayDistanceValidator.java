@@ -38,7 +38,8 @@ import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 import org.apache.commons.lang3.StringUtils;
@@ -53,6 +54,7 @@ import java.util.Map;
 
 public abstract class AbstractDayDistanceValidator extends AbstractValidator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String TEMPLATE_DISPLAY_HTML = "/admin/plugins/forms/validators/day_distance_value_template.html";
 
     private static final String MARK_LABEL = "label_key";
@@ -109,8 +111,7 @@ public abstract class AbstractDayDistanceValidator extends AbstractValidator
 
         if ( ( lDate == Long.MIN_VALUE ) || ( nControlValue < 0 ) )
         {
-            AppLogService.error( "Day distance control {}: invalid date {} or number of days {}", control.getId( ), response.getResponseValue( ),
-                    control.getValue( ) );
+            LOGGER.error( "Day distance control {}: the answer is not a date or the number of days {} is invalid", control.getId( ), control.getValue( ) );
 
             return false;
         }

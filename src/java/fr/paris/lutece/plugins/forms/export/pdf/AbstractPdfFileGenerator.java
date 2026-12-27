@@ -92,7 +92,8 @@ import fr.paris.lutece.portal.business.physicalfile.PhysicalFile;
 import fr.paris.lutece.portal.business.physicalfile.PhysicalFileHome;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -100,6 +101,7 @@ import jakarta.enterprise.inject.spi.CDI;
 
 
 public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	
 	protected static final String CONSTANT_MIME_TYPE_PDF = "application/pdf";
 	protected static final String EXTENSION_PDF = ".pdf";
@@ -480,7 +482,7 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
         }
         catch( XSSSanitizerException e )
         {
-            AppLogService.error( "Unable to sanitize a rich text answer of the PDF export", e );
+            LOGGER.error( "Unable to sanitize a rich text answer of the PDF export", e );
             return escape( strHtml );
         }
     }
@@ -523,7 +525,7 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
         }
         catch(PdfConverterServiceException | IOException e)
         {
-            AppLogService.error( "Error generating pdf for file {}", fileName, e );
+            LOGGER.error( "Error generating pdf for file {}", fileName, e );
             throw e;
         }
     }
@@ -545,7 +547,7 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
         }
         catch( RuntimeException e )
         {
-            AppLogService.error( "PDF export: unable to read the file {} of the response {}", response.getFile( ).getFileKey( ),
+            LOGGER.error( "PDF export: unable to read the file {} of the response {}", response.getFile( ).getFileKey( ),
                     response.getIdResponse( ), e );
 
             return null;

@@ -74,7 +74,8 @@ import fr.paris.lutece.plugins.genericattributes.business.FieldHome;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.portal.service.image.ImageResourceManager;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
@@ -86,6 +87,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @ApplicationScoped
 public class FormBuilderRenderer
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     @Inject
     private EntryServiceManager _entryServiceManager;
 
@@ -450,7 +452,7 @@ public class FormBuilderRenderer
         }
         catch( RuntimeException e )
         {
-            AppLogService.getLogger( ).error( "Form builder : unable to render the question {}", question.getId( ), e );
+            LOGGER.error( "Form builder : unable to render the question {}", question.getId( ), e );
             return StringUtils.EMPTY;
         }
     }

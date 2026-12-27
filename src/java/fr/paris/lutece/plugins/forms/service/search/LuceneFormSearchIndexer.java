@@ -101,7 +101,8 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.search.SearchItem;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 /**
@@ -110,6 +111,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 @ApplicationScoped
 public class LuceneFormSearchIndexer implements IFormSearchIndexer
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String BEAN_SERVICE = "forms.luceneFormsSearchIndexer";
     private static final String LOG_FULL = "forms.adminFeature.manageSearchIndexation.log.full";
     private static final String LOG_INCREMENTAL = "forms.adminFeature.manageSearchIndexation.log.incremental";
@@ -118,7 +120,6 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     private static final String LOG_ERROR = "forms.adminFeature.manageSearchIndexation.log.error";
     private static final String LOG_ALREADY_RUNNING = "forms.adminFeature.manageSearchIndexation.log.alreadyRunning";
     private static final String LOCKNAME = "forms.lucene.lock";
-    private static final String FILTER_DATE_FORMAT = AppPropertiesService.getProperty( "forms.index.date.format", "dd/MM/yyyy" );
     private static final int TAILLE_LOT = AppPropertiesService.getPropertyInt( "forms.index.writer.commit.size", 100 );
     private static final boolean CLOSE_WRITER = AppPropertiesService.getPropertyBoolean( "forms.index.writer.multi.apps", true );
     private static final long MS_TIMEOUT_LOCK = AppPropertiesService.getPropertyLong( "forms.index.writer.ms.timeout.lock", 900000L );
@@ -211,10 +212,17 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             ScheduledExecutorService heartbeat = startLockHeartbeat( lockResult );
             try
             {
+                initIndexing( true );
+
+                if ( _indexWriter == null )
+                {
+                    // Already logged with its cause by the factory. The actions waiting for the next indexing are kept.
+                    log.append( "; " ).append( localize( LOG_ERROR ) );
+                    return log.toString( );
+                }
+
                 IndexerActionHome.removeAll( plugin );
                 List<Integer> listFormResponsesId = FormResponseHome.selectAllFormResponsesId( );
-
-                initIndexing( true );
 
                 deleteIndex();
                 indexFormResponseList( listFormResponsesId, plugin );
@@ -230,8 +238,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             }
             catch (Exception e)
             {
-                AppLogService.error(e.getMessage(), e);
-                Thread.currentThread().interrupt();
+                LOGGER.error(e.getMessage(), e);
+                log.append( "; " ).append( localize( LOG_ERROR ) );
             }
             finally
             {
@@ -264,13 +272,21 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             ScheduledExecutorService heartbeat = startLockHeartbeat( lockResult );
             try {
                 initIndexing( false );
+
+                if ( _indexWriter == null )
+                {
+                    // Already logged with its cause by the factory
+                    log.append( "; " ).append( localize( LOG_ERROR ) );
+                    return log.toString( );
+                }
+
                 processIndexing();
                 if ( shouldAbort( ) )
                 {
                     log.append( "; " ).append( localize( LOG_ABORTED_MID_RUN, abortReason( ) ) );
                 }
             } catch (Exception e) {
-                AppLogService.error(e.getMessage(), e);
+                LOGGER.error(e.getMessage(), e);
                 log.append( "; " ).append( localize( LOG_ERROR ) );
             } finally {
                 stopLockHeartbeat( heartbeat );
@@ -375,7 +391,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
      * @param reason
      *            the reason, shown in the log and on the indexing screen
      * @param bError
-     *            {@code true} to log at ERROR (lock lost, maximum duration exceeded), {@code false} to log at INFO (a normal stop of the application; AppLogService has no WARN level)
+     *            {@code true} to log at ERROR (lock lost, maximum duration exceeded), {@code false} to log at WARN (a stop of the application: a new indexing is needed)
      */
     private void signalAbort( String reason, boolean bError )
     {
@@ -385,11 +401,11 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             String strMessage = "[forms] indexing aborted: {} — partial writes will be dropped to keep the shared index consistent";
             if ( bError )
             {
-                AppLogService.error( strMessage, reason );
+                LOGGER.error( strMessage, reason );
             }
             else
             {
-                AppLogService.info( strMessage, reason );
+                LOGGER.warn( strMessage, reason );
             }
         }
     }
@@ -645,7 +661,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( Exception e )
         {
-            AppLogService.error( "Indexing error ", e );
+            LOGGER.error( "Indexing error ", e );
         }
         return false;
     }
@@ -666,7 +682,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 Form form = mapForms.get( formResponse.getFormId( ) );
                 if ( form == null )
                 {
-                    AppLogService.error( "Skipping indexation of form response {}: associated form {} not found", formResponse.getId( ),
+                    LOGGER.error( "Skipping indexation of form response {}: associated form {} not found", formResponse.getId( ),
                             formResponse.getFormId( ) );
                     continue;
                 }
@@ -689,7 +705,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 }
                 catch( Exception e )
                 {
-                    AppLogService.error(e.getMessage(), e);
+                    LOGGER.error(e.getMessage(), e);
                 }
 
                 if ( doc != null )
@@ -747,7 +763,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( IOException e )
         {
-            AppLogService.error( "Unable to index form response", e );
+            LOGGER.error( "Unable to index form response", e );
         }
         documentList.clear( );
     }
@@ -782,7 +798,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( IOException e )
         {
-            AppLogService.error( "Unable to index form response", e );
+            LOGGER.error( "Unable to index form response", e );
         }
         documentList.clear( );
     }
@@ -830,7 +846,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             try {
                 _indexWriter.close();
             } catch (IOException e) {
-                AppLogService.error("Unable to close index writer ", e);
+                LOGGER.error("Unable to close index writer ", e);
             }
         }
 
@@ -847,7 +863,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( IOException e )
         {
-            AppLogService.error( "Unable to delete all docs in index ", e );
+            LOGGER.error( "Unable to delete all docs in index ", e );
         }
     }
 
@@ -896,7 +912,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( IOException e )
         {
-            AppLogService.error( "Unable to delete document ", e );
+            LOGGER.error( "Unable to delete document ", e );
         }
     }
 
@@ -1028,7 +1044,9 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                                 }
                                 catch( Exception e )
                                 {
-                                    AppLogService.error( "Unable to parse {} with date formatter {}", response.getResponseValue( ), FILTER_DATE_FORMAT, e );
+                                    // without the value nor the exception, whose message holds it: it is the answer of a user
+                                    LOGGER.error( "The answer {} of the form response {} is not a date, it is not indexed as a date", response.getIdResponse( ),
+                                            formResponse.getId( ) );
                                 }
                             }
                             else
@@ -1043,7 +1061,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                                     }
                                     catch( NumberFormatException e )
                                     {
-                                        AppLogService.error( "Unable to parse {} to integer", response.getResponseValue( ), e );
+                                        LOGGER.error( "The answer {} of the form response {} is not an integer, it is not indexed as a number", response.getIdResponse( ),
+                                                formResponse.getId( ) );
                                     }
                                 }
                                 else
@@ -1072,7 +1091,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                         }
                         else
                         {
-                            AppLogService.error( " FieldNameBuilder {}  already used for formResponse.getId( )  {}  formQuestionResponse.getId( )  {} response.getIdResponse( ) {} formResponseStep{}",
+                            LOGGER.error( " FieldNameBuilder {}  already used for formResponse.getId( )  {}  formQuestionResponse.getId( )  {} response.getIdResponse( ) {} formResponseStep{}",
                                     fieldNameBuilder, formResponse.getId( ), formQuestionResponse.getId( ), response.getIdResponse( ), formResponseStep.getId( ) );
 
                         }

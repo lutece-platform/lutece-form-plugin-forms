@@ -47,7 +47,7 @@ import org.apache.commons.collections.MapUtils;
 
 import fr.paris.lutece.plugins.genericattributes.business.Entry;
 import fr.paris.lutece.plugins.genericattributes.business.Response;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
 
 /**
  * Interface for the entry display services
@@ -105,7 +105,7 @@ public interface IEntryDisplayService
             }
             catch( ClassCastException exception )
             {
-                AppLogService.error( "The object associated to the list of Responses doesn't have the good format !" );
+                LogManager.getLogger( IEntryDisplayService.class ).error( "The object associated to the list of Responses doesn't have the good format !" );
 
                 // Erase the value to avoid future errors
                 model.put( FormsConstants.MARK_QUESTION_LIST_RESPONSES, new ArrayList<>( ) );

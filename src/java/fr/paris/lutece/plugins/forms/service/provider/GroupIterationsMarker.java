@@ -60,7 +60,8 @@ import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 /**
@@ -73,6 +74,7 @@ import jakarta.enterprise.inject.spi.CDI;
  */
 public final class GroupIterationsMarker
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Prefix of the bookmark of an iterable group, followed by the group id */
     public static final String MARK_GROUP_ITERATIONS = "group_";
 
@@ -343,7 +345,7 @@ public final class GroupIterationsMarker
         }
         catch( FileServiceException | AppException e )
         {
-            AppLogService.error( "Unable to read the file {} of the store {}", file.getFileKey( ), file.getOrigin( ), e );
+            LOGGER.error( "Unable to read the file {} of the store {}", file.getFileKey( ), file.getOrigin( ), e );
         }
         return StringUtils.EMPTY;
     }
