@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.forms.service.entrytype;
 
+import fr.paris.lutece.portal.web.l10n.LocaleService;
+import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.plugins.forms.web.file.FormsDownloadFile;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -76,6 +78,7 @@ import fr.paris.lutece.util.ReferenceList;
 @Named( "forms.entryTypeAutomaticFileReading" )
 public class EntryTypeAutomaticFileReading extends AbstractEntryTypeFile implements IResponseComparator
 {
+    private static final String MESSAGE_READING_ERROR = "forms.entryType.autoFileReading.message.error.reading";
     private static final RepeatedErrorLog READING_FAILURES = new RepeatedErrorLog( LogManager.getLogger( ) );
     private static final String TEMPLATE_CREATE = "admin/plugins/forms/entries/create_entry_type_auto_file_reading.html";
     private static final String TEMPLATE_MODIFY = "admin/plugins/forms/entries/modify_entry_type_auto_file_reading.html";
@@ -328,11 +331,12 @@ public class EntryTypeAutomaticFileReading extends AbstractEntryTypeFile impleme
             catch( Exception e )
             {
 
-                // the message of the exception is not written: it may hold what was read in the document
+                // the message of the exception is neither written nor shown: it may hold what was read in the document
                 String strCause = RepeatedErrorLog.describe( e );
                 READING_FAILURES.warnWithoutException( fieldFileType.getValue( ) + " " + strCause,
                         "Entry " + nIdEntry + ": a document of type " + fieldFileType.getValue( ) + " could not be read automatically: " + strCause, e );
-                setCallOcrError( entry, listFormsQuestionResponse, e.getMessage( ) );
+                setCallOcrError( entry, listFormsQuestionResponse,
+                        I18nService.getLocalizedString( MESSAGE_READING_ERROR, LocaleService.getContextUserLocale( request ) ) );
 
                 return true;
             }
