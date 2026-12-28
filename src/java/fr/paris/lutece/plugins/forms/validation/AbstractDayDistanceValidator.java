@@ -109,9 +109,16 @@ public abstract class AbstractDayDistanceValidator extends AbstractValidator
         long lDate = NumberUtils.toLong( response.getResponseValue( ), Long.MIN_VALUE );
         int nControlValue = NumberUtils.toInt( control.getValue( ), -1 );
 
-        if ( ( lDate == Long.MIN_VALUE ) || ( nControlValue < 0 ) )
+        if ( nControlValue < 0 )
         {
-            LOGGER.error( "Day distance control {}: the answer is not a date or the number of days {} is invalid", control.getId( ), control.getValue( ) );
+            LOGGER.error( "Forms - The number of days {} of the control {} is not valid : validation refused", control.getValue( ), control.getId( ) );
+
+            return false;
+        }
+
+        if ( lDate == Long.MIN_VALUE )
+        {
+            LOGGER.debug( "Forms - Control {} : the answer is not a date", control.getId( ) );
 
             return false;
         }

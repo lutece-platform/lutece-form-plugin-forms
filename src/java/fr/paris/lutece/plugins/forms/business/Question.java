@@ -340,7 +340,7 @@ public class Question implements Serializable, Cloneable
         }
         catch( CloneNotSupportedException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "The question {} cannot be copied", getId( ), e );
         }
 
         question._entry = _entry;

@@ -213,7 +213,7 @@ public class Control implements Cloneable, Serializable
         }
         catch( CloneNotSupportedException e )
         {
-            LOGGER.error( e );
+            LOGGER.error( "The control {} cannot be copied", getId( ), e );
         }
 
         controlNew.setId( _nId );

@@ -231,7 +231,7 @@ public class FormResponseManager implements Serializable
     {
         if ( isStepValidated( step ) )
         {
-            LOGGER.error("The step is already validated !" );
+            LOGGER.debug( "The step {} is already validated", step.getId( ) );
         } else {
 
             _listValidatedStep.add(step);

@@ -59,6 +59,7 @@ import fr.paris.lutece.portal.service.security.LuteceUser;
 import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -73,6 +74,7 @@ import fr.paris.lutece.util.ReferenceList;
 public class EntryTypeMyLuteceUserAttribute extends AbstractEntryTypeMyLuteceUser implements IResponseComparator
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog TEMPLATE_ERRORS = new RepeatedErrorLog( LOGGER );
     /**
      * Name of the bean of this service
      */
@@ -202,7 +204,7 @@ public class EntryTypeMyLuteceUserAttribute extends AbstractEntryTypeMyLuteceUse
             }
             catch( UserNotSignedException e )
             {
-                LOGGER.error( e.getMessage( ), e );
+                LOGGER.debug( "Entry of the signed in user: the visitor is not signed in" );
             }
         }
 
@@ -244,7 +246,7 @@ public class EntryTypeMyLuteceUserAttribute extends AbstractEntryTypeMyLuteceUse
             {
                 // Invalid template, we do nothing the value will be the original value
                 // Without the exception, whose message may hold the value of the attribute
-                LOGGER.warn( "The template of the question {} cannot be applied to the user attribute: {}", entry.getIdEntry( ), e.getClass( ).getSimpleName( ) );
+                TEMPLATE_ERRORS.warnWithoutException( String.valueOf( entry.getIdEntry( ) ), "The template of the question " + entry.getIdEntry( ) + " cannot be applied to the user attribute: " + e.getClass( ).getSimpleName( ), e );
             }
         }
 

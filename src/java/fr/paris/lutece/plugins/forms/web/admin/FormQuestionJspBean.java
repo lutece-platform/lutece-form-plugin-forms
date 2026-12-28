@@ -598,7 +598,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
 				}
 				FieldHome.remove( oldFile.getIdField( ) );
 			} catch (FileServiceException e) {
-				LOGGER.error(e);
+				LOGGER.error( "The former file of a question could not be deleted", e );
 			}
         }
 

@@ -213,7 +213,7 @@ public final class FormsDownloadFile
             }
             catch( IOException ex )
             {
-                LOGGER.error( ex.getMessage( ), ex );
+                LOGGER.debug( "The visitor left before the redirection", ex );
             }
         }
     }
@@ -274,7 +274,8 @@ public final class FormsDownloadFile
         }
         catch( IOException e )
         {
-            LOGGER.error( e );
+            // the visitor left before the end of the file
+            LOGGER.debug( "A file of a form response was not sent to its end", e );
         }
     }
 

@@ -142,7 +142,7 @@ public abstract class AbstractPatternValidator extends AbstractValidator
     {
         if ( StringUtils.isEmpty( control.getValue( ) ) )
         {
-            LOGGER.error( "Forms - Control without regular expression value : validation refused" );
+            LOGGER.error( "Forms - Control {} without regular expression value : validation refused", control.getId( ) );
             return null;
         }
 
@@ -158,7 +158,7 @@ public abstract class AbstractPatternValidator extends AbstractValidator
         }
         catch( NumberFormatException e )
         {
-            LOGGER.error( "Error number format", e );
+            LOGGER.error( "Forms - The value of the control {} is not the id of a regular expression : validation refused", control.getId( ), e );
             return null;
         }
     }

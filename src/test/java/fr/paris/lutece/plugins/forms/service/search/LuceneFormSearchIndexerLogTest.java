@@ -161,9 +161,12 @@ public class LuceneFormSearchIndexerLogTest extends LuteceTestCase
         control.setValue( "12" );
 
         assertFalse( validator.validate( questionResponse, control ) );
-        assertEquals( 1, _listEvents.size( ) );
+        assertEquals( 0, _listEvents.size( ), "what a user types is not an error" );
+
+        control.setValue( "twelve" );
+        assertFalse( validator.validate( questionResponse, control ) );
+        assertEquals( 1, _listEvents.size( ), "the value of the control is a setting" );
         assertFalse( _listEvents.get( 0 ).getMessage( ).getFormattedMessage( ).contains( "private answer" ) );
-        assertEquals( null, _listEvents.get( 0 ).getThrown( ) );
     }
 
     private static LuceneFormSearchIndexer newIndexer( ) throws Exception

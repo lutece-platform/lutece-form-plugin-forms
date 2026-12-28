@@ -232,7 +232,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
             return redirectToViewManageForm( request );
 
         }
@@ -305,7 +305,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
             return redirectToViewManageForm( request );
 
         }
@@ -345,7 +345,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
 
             return redirectToViewManageForm( request );
         }
@@ -479,7 +479,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
 
             return redirectToViewManageForm( request );
         }
@@ -530,7 +530,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
             return redirectToViewManageForm( request );
         }
 
@@ -643,7 +643,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
 
             return redirectView( request, VIEW_MANAGE_STEPS );
         }
@@ -695,7 +695,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
             addError( ERROR_STEP_NOT_UPDATED, getLocale( ) );
             return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
         }
@@ -813,7 +813,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
             return;
         }
 

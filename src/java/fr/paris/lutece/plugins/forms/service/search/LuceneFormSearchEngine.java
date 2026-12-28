@@ -47,6 +47,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +56,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.apache.commons.lang3.StringUtils;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.queryparser.classic.ParseException;
 import org.apache.lucene.queryparser.classic.QueryParser;
@@ -74,6 +76,9 @@ import org.apache.lucene.search.TopDocs;
 public class LuceneFormSearchEngine implements IFormSearchEngine
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog SEARCH_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_SEARCH = "search";
+    private static final String KEY_NO_INDEX = "no index";
     public static final String BEAN_NAME = "forms.luceneFormsSearchEngine";
 
     @Inject
@@ -93,7 +98,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
             searcher = _luceneFormSearchFactory.acquireSearcher( );
             if ( searcher == null )
             {
-                LOGGER.error( "Forms Lucene index not found." );
+                SEARCH_ERRORS.warnWithoutException( KEY_NO_INDEX, "The index of the form responses does not exist yet: the search gives no result until the first indexing", new NoSuchFileException( "index" ) );
                 return listResults;
             }
 
@@ -129,10 +134,11 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
                 SearchItem si = new SearchItem( document );
                 listResults.add( Integer.parseInt( si.getId( ) ) );
             }
+            searchDone( );
         }
         catch ( Exception e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            SEARCH_ERRORS.error( KEY_SEARCH, "The search in the index of the form responses failed", e );
         }
         finally
         {
@@ -216,7 +222,7 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
             searcher = _luceneFormSearchFactory.acquireSearcher( );
             if ( searcher == null )
             {
-                LOGGER.error( "Forms Lucene index not found." );
+                SEARCH_ERRORS.warnWithoutException( KEY_NO_INDEX, "The index of the form responses does not exist yet: the search gives no result until the first indexing", new NoSuchFileException( "index" ) );
                 return listResults;
             }
 
@@ -242,10 +248,11 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
                 Document document = searcher.doc( hits [i].doc );
                 listResults.add( new FormResponseSearchItem( document ) );
             }
+            searchDone( );
         }
         catch ( IOException e )
         {
-            LOGGER.error( e.getMessage( ), e );
+            SEARCH_ERRORS.error( KEY_SEARCH, "The search in the index of the form responses failed", e );
         }
         finally
         {
@@ -253,6 +260,18 @@ public class LuceneFormSearchEngine implements IFormSearchEngine
         }
 
         return listResults;
+    }
+
+    /**
+     * Ends the failures of the search
+     */
+    private static void searchDone( )
+    {
+        long lFailures = SEARCH_ERRORS.end( KEY_SEARCH ) + SEARCH_ERRORS.end( KEY_NO_INDEX );
+        if ( lFailures > 0 )
+        {
+            LOGGER.info( "The index of the form responses is searched again after {} failure(s) on this instance", lFailures );
+        }
     }
 
     private void releaseSearcherQuietly( IndexSearcher searcher )

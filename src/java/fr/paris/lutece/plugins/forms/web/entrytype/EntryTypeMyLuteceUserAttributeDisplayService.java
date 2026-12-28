@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.entrytype;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import java.util.HashMap;
@@ -61,6 +62,7 @@ import fr.paris.lutece.portal.service.template.AppTemplateService;
 public class EntryTypeMyLuteceUserAttributeDisplayService implements IEntryDisplayService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog TEMPLATE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String MARK_USER = "user";
     private static final String MARK_MYLUTECE_ATTRIBUTE_VALUE = "mylutece_attr_value";
     private static final String MARK_MYLUTECE_ATTRIBUTE_TEMPLATE_VALUE = "mylutece_attr_template_value";
@@ -116,7 +118,7 @@ public class EntryTypeMyLuteceUserAttributeDisplayService implements IEntryDispl
                 {
                     // Invalid template, we do nothing the value from the template must be null
                     // Without the exception, whose message may hold the value of the attribute
-                    LOGGER.warn( "The template of the question {} cannot be applied to the user attribute: {}", entry.getIdEntry( ), e.getClass( ).getSimpleName( ) );
+                    TEMPLATE_ERRORS.warnWithoutException( String.valueOf( entry.getIdEntry( ) ), "The template of the question " + entry.getIdEntry( ) + " cannot be applied to the user attribute: " + e.getClass( ).getSimpleName( ), e );
                 }
             }
         }

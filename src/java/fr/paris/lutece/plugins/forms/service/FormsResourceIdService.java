@@ -168,7 +168,7 @@ public class FormsResourceIdService extends ResourceIdService
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
         }
 
         Form form = FormHome.findByPrimaryKey( nIdForm );

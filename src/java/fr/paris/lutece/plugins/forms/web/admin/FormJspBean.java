@@ -464,7 +464,7 @@ public class FormJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
 
             return redirectView( request, VIEW_MANAGE_FORMS );
         }
@@ -504,7 +504,7 @@ public class FormJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
             return redirectView( request, VIEW_MANAGE_FORMS );
         }
 
@@ -557,7 +557,7 @@ public class FormJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
 
             return redirectView( request, VIEW_MANAGE_FORMS );
         }
@@ -773,7 +773,7 @@ public class FormJspBean extends AbstractJspBean
         }
         catch( NumberFormatException ne )
         {
-            LOGGER.error( ne );
+            LOGGER.debug( "The id of the request is not a number" );
             addError( ERROR_FORM_NOT_UPDATED, getLocale( ) );
             return redirectView( request, VIEW_MANAGE_FORMS );
         }
@@ -1058,7 +1058,7 @@ public class FormJspBean extends AbstractJspBean
         }
         catch( IOException e )
         {
-            LOGGER.error( e.getMessage( ) );
+            LOGGER.error( "Forms : the form {} could not be exported", nId, e );
             addError( ERROR_FORM_NOT_COPIED, getLocale( ) );
         }
     }

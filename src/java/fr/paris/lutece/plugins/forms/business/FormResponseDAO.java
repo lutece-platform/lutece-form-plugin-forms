@@ -563,7 +563,7 @@ public final class FormResponseDAO implements IFormResponseDAO
         }
         catch( AppException exception )
         {
-            LOGGER.error( "The update date of the FormResponse si not valid !" );
+            LOGGER.error( "The update date of the form response {} is not valid, its creation date is used", formResponse.getId( ) );
 
             formResponse.setUpdate( timestampCreationDate );
         }

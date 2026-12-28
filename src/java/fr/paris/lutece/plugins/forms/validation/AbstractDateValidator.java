@@ -88,7 +88,7 @@ public abstract class AbstractDateValidator extends AbstractValidator
         }
         catch( ParseException e )
         {
-            LOGGER.error( "Error formatingdate", e );
+            LOGGER.error( "Forms - The value of the control {} is not a date : validation refused", control.getId( ), e );
         }
         return false;
     }

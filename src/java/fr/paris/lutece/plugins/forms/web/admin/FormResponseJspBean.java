@@ -284,7 +284,7 @@ public class FormResponseJspBean extends AbstractJspBean
         }
         catch( FormNotFoundException | QuestionValidationException e )
         {
-        	LOGGER.error( e.getMessage( ), e );
+        	LOGGER.debug( "The answers of the step are refused: {}", e.getClass( ).getSimpleName( ) );
         	return getStepView(  request );
         }
 

@@ -229,7 +229,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
             }
         } catch ( RuntimeException e ) 
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "Forms cache: cannot read the key {}", key, e );
         }
 
     	return null;
@@ -246,7 +246,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
         }
         catch ( RuntimeException e ) 
         {
-            LOGGER.error( e.getMessage( ), e );
+            LOGGER.error( "Forms cache: cannot remove the key {}", key, e );
         }
         return false;
     }

@@ -200,7 +200,7 @@ public abstract class AbstractValidator implements IValidator
     {
         if ( StringUtils.isEmpty( control.getValue( ) ) )
         {
-            LOGGER.error( "Forms - Control without value : validation refused" );
+            LOGGER.error( "Forms - Control {} without value : validation refused", control.getId( ) );
             return -1;
         }
 
@@ -210,7 +210,7 @@ public abstract class AbstractValidator implements IValidator
         }
         catch( NumberFormatException e )
         {
-            LOGGER.error( "Error number format", e );
+            LOGGER.error( "Forms - The value of the control {} is not a number : validation refused", control.getId( ), e );
             return -1;
         }
     }

@@ -110,7 +110,7 @@ public class FormPanelFactory
             }
             catch( ClassNotFoundException | InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e )
             {
-                LOGGER.error( e );
+                LOGGER.error( "The initializer {} of a panel of the multiview is ignored: it cannot be created", strInitializerName, e );
             }
         }
 

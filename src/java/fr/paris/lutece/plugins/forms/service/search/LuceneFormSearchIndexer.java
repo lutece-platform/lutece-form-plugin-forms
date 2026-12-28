@@ -243,7 +243,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             }
             catch (Exception e)
             {
-                LOGGER.error(e.getMessage(), e);
+                LOGGER.error( "The indexing of the form responses failed", e );
                 log.append( "; " ).append( localize( LOG_ERROR ) );
             }
             finally
@@ -291,7 +291,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                     log.append( "; " ).append( localize( LOG_ABORTED_MID_RUN, abortReason( ) ) );
                 }
             } catch (Exception e) {
-                LOGGER.error(e.getMessage(), e);
+                LOGGER.error( "The indexing of the form responses failed", e );
                 log.append( "; " ).append( localize( LOG_ERROR ) );
             } finally {
                 stopLockHeartbeat( heartbeat );
@@ -718,7 +718,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 }
                 catch( Exception e )
                 {
-                    LOGGER.error(e.getMessage(), e);
+                    LOGGER.error( "The form response {} cannot be indexed", formResponse.getId( ), e );
                 }
 
                 if ( doc != null )

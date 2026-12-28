@@ -120,15 +120,25 @@ public abstract class AbstractNumberValidator extends AbstractValidator
         }
         if ( ! response.getResponseValue().isEmpty())
         {
+            double dControlValue;
             try
             {
-                return validateControl(Double.parseDouble(control.getValue( ).replace(',','.' ) ),
-                        Double.parseDouble( response.getResponseValue( ).replace(',','.' ) ) );
+                dControlValue = Double.parseDouble( control.getValue( ).replace( ',', '.' ) );
+            }
+            catch( NumberFormatException e )
+            {
+                LOGGER.error( "Forms - The value of the control {} is not a number : validation refused", control.getId( ), e );
+                return false;
+            }
+
+            try
+            {
+                return validateControl( dControlValue, Double.parseDouble( response.getResponseValue( ).replace( ',', '.' ) ) );
             }
             catch( NumberFormatException e )
             {
                 // without the exception: its message holds the answer of the user
-                LOGGER.error( "Error number format: the answer or the value of the control {} is not a number", control.getId( ) );
+                LOGGER.debug( "Forms - Control {} : the answer is not a number", control.getId( ) );
             }
         }
         return false;
