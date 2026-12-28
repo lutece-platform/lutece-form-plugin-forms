@@ -105,6 +105,31 @@ public class FormResponseManagerTest extends LuteceTestCase
     }
 
     /**
+     * Going back never leaves the first step: a second click on the button, or a forged request, would leave no step to display
+     */
+    @Test
+    public void testPopStepKeepsTheFirstStep( )
+    {
+        Form form = new Form( );
+        form.setId( DEFAULT_INT );
+        FormResponseManager manager = new FormResponseManager( form );
+
+        Step stepFirst = new Step( );
+        stepFirst.setId( 1 );
+        manager.add( stepFirst );
+        Step stepSecond = new Step( );
+        stepSecond.setId( 2 );
+        manager.add( stepSecond );
+
+        manager.popStep( );
+        assertEquals( 1, manager.getCurrentStep( ).getId( ) );
+
+        manager.popStep( );
+        assertNotNull( manager.getCurrentStep( ) );
+        assertEquals( 1, manager.getCurrentStep( ).getId( ) );
+    }
+
+    /**
      * The responses of a step whose page has never been posted are not collected: its mandatory questions have no response
      */
     @Test

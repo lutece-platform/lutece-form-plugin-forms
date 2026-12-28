@@ -391,15 +391,15 @@ public class FormResponseManager implements Serializable
     }
 
     /**
-     * Pops the last step
+     * Goes back to the previous step. The first step is never removed: there is always a step to display once the form is started.
      *
-     * @return the last step, or {@code null} if there no step to pop
+     * @return the last step before the call, or {@code null} if there is no step
      */
     public Step popStep( )
     {
         Step step = getCurrentStep( );
 
-        if ( !_listValidatedStep.isEmpty( ) )
+        if ( _listValidatedStep.size( ) > 1 )
         {
             _listValidatedStep.remove( _listValidatedStep.size( ) - 1 );
         }
