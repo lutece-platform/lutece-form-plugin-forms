@@ -135,4 +135,42 @@ public class FormFilterDisplayDateValueTest
         assertEquals( "2026-02-02", map.get( FILTER_NAME + "_to" ) );
         assertEquals( "01/02/2026", display.getValue( ) );
     }
+
+    /**
+     * A user who sees a single form has no list of forms on the screen, so the chosen form is not sent: this is not a change of form and the period
+     * is kept
+     */
+    @Test
+    public void testPeriodIsKeptWhenNoFormIsSent( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "forms_previous_id_form", "-1" );
+        request.addParameter( FILTER_NAME + "_from", "01/02/2026" );
+        request.addParameter( FILTER_NAME + "_to", "01/02/2026" );
+        request.addParameter( FILTER_NAME, "01/02/2026" );
+
+        FormFilterDisplayFormResponseDate display = createDisplay( );
+        Map<String, Object> map = display.getFilterDisplayMapValues( request );
+
+        assertEquals( "2026-02-01", map.get( FILTER_NAME + "_from" ) );
+        assertEquals( "2026-02-02", map.get( FILTER_NAME + "_to" ) );
+        assertEquals( "01/02/2026", display.getValue( ) );
+    }
+
+    /**
+     * The period is cleared when another form is chosen
+     */
+    @Test
+    public void testPeriodIsClearedWhenAnotherFormIsChosen( )
+    {
+        MockHttpServletRequest request = new MockHttpServletRequest( );
+        request.addParameter( "id_form", "5" );
+        request.addParameter( "forms_previous_id_form", "-1" );
+        request.addParameter( FILTER_NAME, "01/02/2026" );
+
+        FormFilterDisplayFormResponseDate display = createDisplay( );
+
+        assertTrue( display.getFilterDisplayMapValues( request ).isEmpty( ) );
+        assertTrue( StringUtils.isEmpty( display.getValue( ) ) );
+    }
 }

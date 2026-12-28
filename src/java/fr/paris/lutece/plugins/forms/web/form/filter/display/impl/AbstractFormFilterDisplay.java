@@ -168,7 +168,8 @@ public abstract class AbstractFormFilterDisplay implements IFormFilterDisplay
     protected abstract Map<String, Object> getFilterDisplayMapValues( HttpServletRequest request );
 
     /**
-     * Check whether the selected form has changed since the current filter page was displayed.
+     * Check whether the selected form has changed since the current filter page was displayed. A form that is not sent means "all the forms": the list
+     * of the forms is not displayed to a user who sees a single form.
      *
      * @param request
      *            the current request
@@ -176,8 +177,12 @@ public abstract class AbstractFormFilterDisplay implements IFormFilterDisplay
      */
     protected boolean hasFormSelectionChanged( HttpServletRequest request )
     {
-        return !StringUtils.equals( request.getParameter( FormMultiviewFormsNameConstants.PARAMETER_ID_FORM ),
-                request.getParameter( FormMultiviewFormsNameConstants.PARAMETER_PREVIOUS_ID_FORM ) );
+        String strIdForm = StringUtils.defaultIfBlank( request.getParameter( FormMultiviewFormsNameConstants.PARAMETER_ID_FORM ),
+                FormFilterDisplayForms.DEFAULT_ID_FORM );
+        String strIdPreviousForm = StringUtils.defaultIfBlank( request.getParameter( FormMultiviewFormsNameConstants.PARAMETER_PREVIOUS_ID_FORM ),
+                FormFilterDisplayForms.DEFAULT_ID_FORM );
+
+        return !strIdForm.equals( strIdPreviousForm );
     }
 
     /**
