@@ -284,7 +284,8 @@ public class CompositeQuestionDisplay implements ICompositeDisplay, Serializable
                     }
                     else
                     {
-                        LOGGER.error( "Forms: validator '{}' not found for control {} (question {}) : conditional control ignored on client side",
+                        // the missing validator is counted by the service: any visitor of the step can repeat this line
+                        LOGGER.debug( "Forms: validator '{}' not found for control {} (question {}) : conditional control ignored on client side",
                                 control.getValidatorName( ), control.getId( ), _question.getId( ) );
                     }
                     if ( CollectionUtils.isNotEmpty( control.getListIdQuestion( ) ) && CollectionUtils.isNotEmpty( listFormQuestionResponse ) )

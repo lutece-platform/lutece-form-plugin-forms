@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.business.form.search;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -49,6 +50,7 @@ import org.apache.logging.log4j.Logger;
 public class FormResponseSearchItem extends SearchItem
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog INDEX_ERRORS = new RepeatedErrorLog( LOGGER );
     public static final String FIELD_ID_FORM_RESPONSE = "id_form_response";
     public static final String FIELD_DATE_CREATION = "response_creation_date";
     public static final String FIELD_DATE_UPDATE = "response_update_date";
@@ -369,7 +371,7 @@ public class FormResponseSearchItem extends SearchItem
             }
             catch( NumberFormatException e )
             {
-                LOGGER.error( "Unable to convert {} to integer.", strDocumentValue );
+                INDEX_ERRORS.warnWithoutException( "number", "A document of the index of the form responses has an id that is not a number: a full indexing is needed" );
             }
         }
         return nReturn;

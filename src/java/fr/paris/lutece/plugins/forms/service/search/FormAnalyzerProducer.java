@@ -61,7 +61,7 @@ public class FormAnalyzerProducer
 		} 
 		catch ( Exception e )
         {
-			LOGGER.error( "Failed to instanciate the analyzer of the type : {}", strClassName );
+			LOGGER.error( "The analyzer {} of the property forms.search.lucene.analyser.className cannot be created: LuteceFrenchAnalyzer is used instead", strClassName, e );
             
             _analyzer = new LuteceFrenchAnalyzer( );
         }

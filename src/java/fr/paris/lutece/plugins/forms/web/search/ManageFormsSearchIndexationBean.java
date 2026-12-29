@@ -34,6 +34,9 @@
 package fr.paris.lutece.plugins.forms.web.search;
 
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
+import fr.paris.lutece.portal.service.admin.AdminUserService;
+import java.util.Map;
 import fr.paris.lutece.plugins.forms.business.FormResponseHome;
 import fr.paris.lutece.plugins.forms.business.form.search.IndexerActionHome;
 import fr.paris.lutece.plugins.forms.service.FormsPlugin;
@@ -128,6 +131,8 @@ public class ManageFormsSearchIndexationBean extends AdminFeaturesPageJspBean
             model.put(MARK_LOGS , I18nService.getLocalizedString(LABEL_FULL_LAUNCH, getLocale()));
         }
         AppDaemonService.signalDaemon( FormsSearchIndexerDaemon.DAEMON_ID );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_ACTION, "forms.runIndexing", AdminUserService.getAdminUser( request ),
+                Map.of( "full", request.getParameter( "incremental" ) == null ) );
 
 
         addIndexStatus( model );

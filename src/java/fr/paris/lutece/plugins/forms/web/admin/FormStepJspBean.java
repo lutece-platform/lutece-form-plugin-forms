@@ -836,9 +836,15 @@ public class FormStepJspBean extends AbstractJspBean
             ResponseBodyWriter.write( response, content );
             logAdminAction( AccessLoggerConstants.EVENT_TYPE_READ, "forms.exportStep", Map.of( "id_form", step.getIdForm( ), "id_step", nIdStep ) );
         }
+        catch( JsonProcessingException e )
+        {
+            LOGGER.error( "Forms : the step {} could not be exported", nIdStep, e );
+            addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
+        }
         catch( IOException e )
         {
-            LOGGER.warn( "Forms : the step {} could not be exported: {}", nIdStep, e.getClass( ).getSimpleName( ) );
+            // the browser closed the connection
+            LOGGER.debug( "Forms : the export of the step {} could not be sent: {}", nIdStep, e.getClass( ).getSimpleName( ) );
             addError( ERROR_STEP_NOT_COPIED, getLocale( ) );
         }
     }

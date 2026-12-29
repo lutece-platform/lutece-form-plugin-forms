@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.validation;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.List;
 import java.util.Locale;
 
@@ -48,6 +49,8 @@ import org.apache.logging.log4j.Logger;
 public abstract class AbstractValidator implements IValidator
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    /** The controls that are not valid: counted by control, as any visitor of the step can repeat the line */
+    protected static final RepeatedErrorLog CONTROL_ERRORS = new RepeatedErrorLog( LOGGER );
 
     protected final String _strValidatorName;
     protected final String _strDisplayName;
@@ -200,7 +203,7 @@ public abstract class AbstractValidator implements IValidator
     {
         if ( StringUtils.isEmpty( control.getValue( ) ) )
         {
-            LOGGER.error( "Forms - Control {} without value : validation refused", control.getId( ) );
+            logInvalidControl( control, "has no value" );
             return -1;
         }
 
@@ -210,8 +213,22 @@ public abstract class AbstractValidator implements IValidator
         }
         catch( NumberFormatException e )
         {
-            LOGGER.error( "Forms - The value of the control {} is not a number : validation refused", control.getId( ), e );
+            logInvalidControl( control, "has a value that is not a number" );
             return -1;
         }
+    }
+
+    /**
+     * Logs a control whose configuration is not valid: every answer is refused until an administrator corrects it
+     *
+     * @param control
+     *            the control
+     * @param strReason
+     *            what is wrong
+     */
+    protected static void logInvalidControl( Control control, String strReason )
+    {
+        CONTROL_ERRORS.warnWithoutException( String.valueOf( control.getId( ) ),
+                "Forms - The control " + control.getId( ) + " " + strReason + " : validation refused, the control is to be corrected in the form" );
     }
 }

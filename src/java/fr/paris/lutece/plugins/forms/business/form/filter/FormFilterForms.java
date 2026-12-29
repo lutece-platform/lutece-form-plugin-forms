@@ -57,7 +57,7 @@ public class FormFilterForms extends FormFilter
             }
             catch( NumberFormatException e )
             {
-                LOGGER.error( "Unable to get selected id", e );
+                LOGGER.debug( "The id of the form of the filter is not a number" );
             }
         }
         return FormsConstants.DEFAULT_ID_VALUE;

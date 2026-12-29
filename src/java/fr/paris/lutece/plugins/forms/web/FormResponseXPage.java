@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -104,6 +105,7 @@ import fr.paris.lutece.portal.service.template.HtmlMarkup;
 public class FormResponseXPage extends MVCApplication
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog FILE_ERRORS = new RepeatedErrorLog( LOGGER );
     public static final String XPAGE_NAME = "formsResponse";
 
     /**
@@ -287,7 +289,7 @@ public class FormResponseXPage extends MVCApplication
             }
             else
             {
-                LOGGER.error( "Error processing action for id response '{}'", nIdFormResponse, e );
+                LOGGER.error( "The workflow action {} failed on the form response {}", nIdAction, nIdFormResponse, e );
                 addError( MESSAGE_ACTION_ERROR, locale );
             }
         }
@@ -346,7 +348,7 @@ public class FormResponseXPage extends MVCApplication
                 }
                 else
                 {
-                    LOGGER.error( "Error processing action for record {}", nIdFormResponse, e );
+                    LOGGER.error( "The workflow action {} failed on the form response {}", nIdAction, nIdFormResponse, e );
                     addError( MESSAGE_ACTION_ERROR, locale );
                 }
             }
@@ -593,6 +595,8 @@ public class FormResponseXPage extends MVCApplication
 
             if ( loaded == null )
             {
+                FILE_ERRORS.warnWithoutException( "missing." + file.getOrigin( ), "The file " + file.getIdFile( ) + " is no longer in the store " + file.getOrigin( )
+                        + ", it is not shown to the user" );
                 return null;
             }
 
@@ -607,7 +611,8 @@ public class FormResponseXPage extends MVCApplication
         }
         catch( FileServiceException | AppException e )
         {
-            LOGGER.error( "File {} of the form response not readable", file.getIdFile( ), e );
+            FILE_ERRORS.error( "read." + file.getOrigin( ), "The file " + file.getIdFile( ) + " of the store " + file.getOrigin( )
+                    + " cannot be read, it is not shown to the user", e );
 
             return null;
         }

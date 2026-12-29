@@ -577,7 +577,8 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
             }
             else
             {
-                LOGGER.error( "Error processing action for form response '{}' - cause : the response doesn't exist", nIdFormResponse );
+                // removed by another agent since the page was displayed, or a forged id
+                LOGGER.debug( "The workflow action {} is not done: the form response {} does not exist", nIdAction, nIdFormResponse );
             }
         }
         catch( AppException e )
@@ -589,7 +590,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
             }
             else
             {
-                LOGGER.error( "Error processing action for id response '{}'", nIdFormResponse, e );
+                LOGGER.error( "The workflow action {} failed on the form response {}", nIdAction, nIdFormResponse, e );
                 addError( MESSAGE_ACTION_ERROR, locale );
             }
         }
@@ -635,7 +636,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
                 }
                 else
                 {
-                    LOGGER.error( "Error processing action for record {}", nIdFormResponse, e );
+                    LOGGER.error( "The workflow action {} failed on the form response {}", nIdAction, nIdFormResponse, e );
                     addError( MESSAGE_ACTION_ERROR, getLocale( ) );
                 }
             }
@@ -755,7 +756,7 @@ public class MultiviewFormResponseDetailsJspBean extends AbstractJspBean
         }
         else
         {
-            LOGGER.error( "The given id form response is not valid !" );
+            LOGGER.debug( "The id of the form response is missing or not valid in the request" );
 
             return redirect( request, buildRedirecUrlWithFilterValues( ) );
         }

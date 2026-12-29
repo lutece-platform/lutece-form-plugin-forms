@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.forms.service;
 
+import org.apache.logging.log4j.LogManager;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,6 +67,7 @@ import jakarta.inject.Named;
 @Named( EntryServiceManager.BEAN_NAME )
 public class EntryServiceManager
 {
+    private static final RepeatedErrorLog MISSING_VALIDATORS = new RepeatedErrorLog( LogManager.getLogger( ) );
     public static final String BEAN_NAME = "forms.entryServiceManager";
 
     @Inject
@@ -163,6 +166,8 @@ public class EntryServiceManager
             }
         }
 
+        MISSING_VALIDATORS.warnWithoutException( String.valueOf( strValidatorName ),
+                "Forms: the validator " + strValidatorName + " is not installed, the controls that use it are ignored" );
         return null;
     }
 

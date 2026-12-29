@@ -127,7 +127,7 @@ public abstract class AbstractNumberValidator extends AbstractValidator
             }
             catch( NumberFormatException e )
             {
-                LOGGER.error( "Forms - The value of the control {} is not a number : validation refused", control.getId( ), e );
+                logInvalidControl( control, "has a value that is not a number" );
                 return false;
             }
 

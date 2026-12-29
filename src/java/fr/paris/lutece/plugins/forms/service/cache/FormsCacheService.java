@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.service.cache;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.plugins.forms.business.ControlType;
 import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.service.FormsPlugin;
@@ -58,6 +59,7 @@ import org.apache.commons.lang3.SerializationUtils;
 public class FormsCacheService extends AbstractCacheableService<String, Object>
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog CACHE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String CACHE_NAME = "formsCacheService";
     private static final String KEY_RESET_PENDING = FormsCacheService.class.getName( ) + ".resetPending";
     // The caching provider never changes: whether the cache is shared is read once, not on each get
@@ -200,8 +202,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
             }
         } catch ( RuntimeException e )
         {
-            LOGGER.error( "Forms cache: cannot put the key {} (value {}): {}", key,
-                    ( value != null ) ? value.getClass( ).getName( ) : null, e.getMessage( ), e );
+            CACHE_ERRORS.error( "put", "Forms cache: a value of type " + value.getClass( ).getName( ) + " cannot be kept, it is read in the database", e );
         }
     }
 
@@ -229,7 +230,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
             }
         } catch ( RuntimeException e ) 
         {
-            LOGGER.error( "Forms cache: cannot read the key {}", key, e );
+            CACHE_ERRORS.error( "get", "Forms cache: a value cannot be read, the database is used", e );
         }
 
     	return null;
@@ -246,7 +247,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
         }
         catch ( RuntimeException e ) 
         {
-            LOGGER.error( "Forms cache: cannot remove the key {}", key, e );
+            CACHE_ERRORS.error( "remove", "Forms cache: a value cannot be removed, the other instances may keep a stale value", e );
         }
         return false;
     }

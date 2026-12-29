@@ -409,7 +409,7 @@ public class FormResponseJspBean extends AbstractJspBean
         catch( AppException e )
         {
             // The backup has been rolled back : tell the user rather than let them believe it was saved
-            LOGGER.error( "Unable to save the backup of the form response. The backup has been rolled back.", e );
+            LOGGER.error( "The backup of the response {} of the form {} is not saved, nothing has been changed", formResponse.getId( ), formResponse.getFormId( ), e );
             addError( FormsConstants.MESSAGE_ERROR_SAVING_FORM_RESPONSE, getLocale( ) );
         }
 

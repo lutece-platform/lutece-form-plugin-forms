@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.service.search;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.UncheckedIOException;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -83,6 +84,7 @@ public class LuceneFormSearchFactory
 {
     private static final String FORMER_INDEX_SUFFIX = ".former";
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog SEARCH_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String PATH_INDEX = "forms.internalIndexer.lucene.indexPath";
     private static final String PATH_INDEX_IN_WEBAPP = "forms.internalIndexer.lucene.indexInWebapp";
     private static final String PATH_SUFFIX_TEMPORARY_PATH = "Temp";
@@ -197,7 +199,7 @@ public class LuceneFormSearchFactory
         }
         catch ( IOException e )
         {
-            LOGGER.error( "Unable to refresh Lucene SearcherManager", e );
+            SEARCH_ERRORS.error( "refresh", "The forms Lucene index cannot be read again, the searches use its former content", e );
         }
         return sm.acquire( );
     }
@@ -233,7 +235,7 @@ public class LuceneFormSearchFactory
         }
         catch ( IOException e )
         {
-            LOGGER.error( "Unable to refresh Lucene SearcherManager", e );
+            SEARCH_ERRORS.error( "refresh", "The forms Lucene index cannot be read again, the searches use its former content", e );
         }
     }
 
@@ -252,7 +254,7 @@ public class LuceneFormSearchFactory
         }
         catch ( IOException e )
         {
-            LOGGER.error( "Unable to read the forms Lucene index", e );
+            SEARCH_ERRORS.error( "read", "The forms Lucene index cannot be read", e );
             return -1;
         }
         finally
@@ -263,7 +265,7 @@ public class LuceneFormSearchFactory
             }
             catch ( IOException e )
             {
-                LOGGER.error( "Unable to release the forms Lucene searcher", e );
+                SEARCH_ERRORS.error( "release", "Unable to release the forms Lucene searcher", e );
             }
         }
     }

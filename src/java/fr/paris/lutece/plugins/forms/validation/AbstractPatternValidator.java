@@ -49,15 +49,12 @@ import fr.paris.lutece.portal.service.plugin.Plugin;
 import fr.paris.lutece.portal.service.plugin.PluginService;
 import fr.paris.lutece.portal.service.regularexpression.IRegularExpressionService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import jakarta.enterprise.inject.spi.CDI;
 
 public abstract class AbstractPatternValidator extends AbstractValidator
 {
-    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String TEMPLATE_JS_FUNCTION = "/skin/plugins/forms/validators/pattern_function.js";
     private static final String TEMPLATE_DISPLAY_HTML = "/admin/plugins/forms/validators/pattern_template.html";
 
@@ -142,7 +139,7 @@ public abstract class AbstractPatternValidator extends AbstractValidator
     {
         if ( StringUtils.isEmpty( control.getValue( ) ) )
         {
-            LOGGER.error( "Forms - Control {} without regular expression value : validation refused", control.getId( ) );
+            logInvalidControl( control, "has no regular expression" );
             return null;
         }
 
@@ -151,14 +148,13 @@ public abstract class AbstractPatternValidator extends AbstractValidator
             RegularExpression regularExpression = RegularExpressionHome.findByPrimaryKey( Integer.parseInt( control.getValue( ) ), _plugin );
             if ( regularExpression == null )
             {
-                LOGGER.error( "Forms - Control {} refers to the regular expression {} that no longer exists : validation refused", control.getId( ),
-                        control.getValue( ) );
+                logInvalidControl( control, "refers to the regular expression " + control.getValue( ) + ", which no longer exists" );
             }
             return regularExpression;
         }
         catch( NumberFormatException e )
         {
-            LOGGER.error( "Forms - The value of the control {} is not the id of a regular expression : validation refused", control.getId( ), e );
+            logInvalidControl( control, "has a value that is not the id of a regular expression" );
             return null;
         }
     }

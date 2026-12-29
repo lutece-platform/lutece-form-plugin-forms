@@ -1004,7 +1004,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( IOException e )
         {
-            LOGGER.error( "Unable to delete document ", e );
+            LOGGER.error( "{} form response(s) not removed from the index: it cannot be written, their removal stays in the queue for the next run", listActionDelete.size( ), e );
         }
     }
 
@@ -1137,8 +1137,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                                 catch( Exception e )
                                 {
                                     // without the value nor the exception, whose message holds it: it is the answer of a user
-                                    LOGGER.error( "The answer {} of the form response {} is not a date, it is not indexed as a date", response.getIdResponse( ),
-                                            formResponse.getId( ) );
+                                    REPEATED_ERRORS.warnWithoutException( "date." + strQuestionCode, "The answer " + response.getIdResponse( ) + " of the form response "
+                                            + formResponse.getId( ) + " (question " + strQuestionCode + ") is not a date, it is not indexed as a date" );
                                 }
                             }
                             else
@@ -1153,8 +1153,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                                     }
                                     catch( NumberFormatException e )
                                     {
-                                        LOGGER.error( "The answer {} of the form response {} is not an integer, it is not indexed as a number", response.getIdResponse( ),
-                                                formResponse.getId( ) );
+                                        REPEATED_ERRORS.warnWithoutException( "number." + strQuestionCode, "The answer " + response.getIdResponse( ) + " of the form response "
+                                                + formResponse.getId( ) + " (question " + strQuestionCode + ") is not an integer, it is not indexed as a number" );
                                     }
                                 }
                                 else
@@ -1183,8 +1183,9 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                         }
                         else
                         {
-                            LOGGER.error( " FieldNameBuilder {}  already used for formResponse.getId( )  {}  formQuestionResponse.getId( )  {} response.getIdResponse( ) {} formResponseStep{}",
-                                    fieldNameBuilder, formResponse.getId( ), formQuestionResponse.getId( ), response.getIdResponse( ), formResponseStep.getId( ) );
+                            // normal for a question with several answers, such as several files
+                            LOGGER.debug( "Form response {}, question {}: several answers for the same field of the index, only the first one is indexed",
+                                    formResponse.getId( ), strQuestionCode );
 
                         }
 

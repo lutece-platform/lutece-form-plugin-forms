@@ -111,7 +111,7 @@ public abstract class AbstractDayDistanceValidator extends AbstractValidator
 
         if ( nControlValue < 0 )
         {
-            LOGGER.error( "Forms - The number of days {} of the control {} is not valid : validation refused", control.getValue( ), control.getId( ) );
+            logInvalidControl( control, "has a number of days that is not valid" );
 
             return false;
         }

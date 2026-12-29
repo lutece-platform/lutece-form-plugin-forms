@@ -178,6 +178,8 @@ public class LuceneFormSearchIndexerLogTest extends LuteceTestCase
         FormQuestionResponse questionResponse = new FormQuestionResponse( );
         questionResponse.setEntryResponse( new ArrayList<>( List.of( response ) ) );
         Control control = new Control( );
+        // its own id: the errors are counted by control in the whole run
+        control.setId( 1229 );
         control.setValue( "12" );
 
         assertFalse( validator.validate( questionResponse, control ) );

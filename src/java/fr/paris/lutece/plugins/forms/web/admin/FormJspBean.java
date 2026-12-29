@@ -1058,9 +1058,15 @@ public class FormJspBean extends AbstractJspBean
             ResponseBodyWriter.write( response, content );
             logAdminAction( AccessLoggerConstants.EVENT_TYPE_READ, "forms.exportForm", Map.of( "id_form", nId ) );
         }
-        catch( IOException e )
+        catch( JsonProcessingException e )
         {
             LOGGER.error( "Forms : the form {} could not be exported", nId, e );
+            addError( ERROR_FORM_NOT_COPIED, getLocale( ) );
+        }
+        catch( IOException e )
+        {
+            // the browser closed the connection
+            LOGGER.debug( "Forms : the export of the form {} could not be sent: {}", nId, e.getClass( ).getSimpleName( ) );
             addError( ERROR_FORM_NOT_COPIED, getLocale( ) );
         }
     }

@@ -83,7 +83,7 @@ public class FormFilterFormResponseDateLuceneQueryPart extends AbstractFormFilte
             }
             catch( NumberFormatException | ParseException e )
             {
-                LOGGER.error( "Unable to convert given dates to longs", e );
+                LOGGER.debug( "The dates of the filter are not valid, the filter is not applied: {}", e.getClass( ).getSimpleName( ) );
             }
         }
         else

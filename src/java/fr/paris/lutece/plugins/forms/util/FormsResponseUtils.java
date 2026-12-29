@@ -102,6 +102,7 @@ import fr.paris.lutece.util.url.UrlItem;
 public class FormsResponseUtils
 {
     private static final RepeatedErrorLog NO_DATA_SERVICE = new RepeatedErrorLog( LogManager.getLogger( ) );
+    private static final RepeatedErrorLog LOST_CONDITIONS = new RepeatedErrorLog( LogManager.getLogger( ) );
 	private FormsResponseUtils( )
 	{
 
@@ -289,6 +290,8 @@ public class FormsResponseUtils
                 if ( targetQuestion == null )
                 {
                     // The question of the condition no longer exists: there is no response to check
+                    LOST_CONDITIONS.warnWithoutException( String.valueOf( transitionControl.getId( ) ), "Forms: the condition " + transitionControl.getId( )
+                            + " of the transition " + transition.getId( ) + " is ignored, its question no longer exists" );
                     continue;
                 }
                 Step stepTarget = StepHome.findByPrimaryKey( targetQuestion.getIdStep( ) );
