@@ -307,6 +307,7 @@ public class LuceneFormSearchFactory
     {
         Path formerPath = mainPath.resolveSibling( mainPath.getFileName( ) + FORMER_INDEX_SUFFIX );
         boolean bSetAside = false;
+        boolean bFormer = Files.exists( mainPath );
         try
         {
             if ( Files.exists( mainPath ) )
@@ -324,7 +325,7 @@ public class LuceneFormSearchFactory
         catch ( IOException e )
         {
             throw new UncheckedIOException( "The new index " + tempPath + " cannot replace the index " + mainPath + ": "
-                    + ( !bSetAside || putBack( formerPath, mainPath ) ? "the former index is kept" : "the index is missing until the next full indexing" ), e );
+                    + ( bFormer && ( !bSetAside || putBack( formerPath, mainPath ) ) ? "the former index is kept" : "the index is missing until the next full indexing" ), e );
         }
         try
         {
