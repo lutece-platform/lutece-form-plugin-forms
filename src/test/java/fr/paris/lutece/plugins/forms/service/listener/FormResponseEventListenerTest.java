@@ -33,9 +33,14 @@
  */
 package fr.paris.lutece.plugins.forms.service.listener;
 
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.plugins.forms.business.FormResponse;
+import fr.paris.lutece.plugins.forms.service.search.IFormSearchIndexer;
 import fr.paris.lutece.portal.business.event.ResourceEvent;
 import fr.paris.lutece.test.LuteceTestCase;
 
@@ -60,5 +65,24 @@ public class FormResponseEventListenerTest extends LuteceTestCase
         assertNull( FormResponseEventListener.getFormResponseId( event( FormResponse.RESOURCE_TYPE, "*" ) ), "wildcard" );
         assertNull( FormResponseEventListener.getFormResponseId( event( FormResponse.RESOURCE_TYPE, null ) ), "no id" );
         assertNull( FormResponseEventListener.getFormResponseId( event( "OTHER_TYPE", "42" ) ), "other resource type" );
+    }
+
+    @Test
+    public void testUpdateOfARemovedFormResponse( )
+    {
+        List<Integer> listIndexed = new ArrayList<>( );
+        FormResponseEventListener listener = new FormResponseEventListener( );
+        listener._formSearchIndexer = (IFormSearchIndexer) Proxy.newProxyInstance( getClass( ).getClassLoader( ), new Class<?> [ ] {
+                IFormSearchIndexer.class
+        }, ( proxy, method, args ) -> {
+            listIndexed.add( (Integer) args [0] );
+            return null;
+        } );
+
+        listener.updatedResource( event( FormResponse.RESOURCE_TYPE, String.valueOf( Integer.MAX_VALUE ) ) );
+        assertTrue( listIndexed.isEmpty( ), "a removed form response is not queued: " + listIndexed );
+
+        listener.deletedResource( event( FormResponse.RESOURCE_TYPE, String.valueOf( Integer.MAX_VALUE ) ) );
+        assertEquals( List.of( Integer.MAX_VALUE ), listIndexed, "its deletion is queued" );
     }
 }

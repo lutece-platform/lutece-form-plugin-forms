@@ -57,7 +57,7 @@ public class FormResponseEventListener
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final String CONSTANT_FORM_RESPONSE_LISTENER_NAME = "formResponseEventListener";
     @Inject
-    private IFormSearchIndexer _formSearchIndexer;
+    IFormSearchIndexer _formSearchIndexer;
 
     /**
      * Return the listener service name.
@@ -172,23 +172,32 @@ public class FormResponseEventListener
      */
     private void updateFormResponse( int nIdFormResponse, boolean updateDateFormResponse )
     {
-        if( updateDateFormResponse )
+        if ( updateDateFormResponse && !updateDateFormResponse( nIdFormResponse ) )
         {
-            updateDateFormResponse( nIdFormResponse );
+            // its own event deletes it from the index
+            LOGGER.debug( "The form response {} was removed since its update, it is not indexed", nIdFormResponse );
+            return;
         }
-        indexFormResponse( nIdFormResponse, IndexerAction.TASK_MODIFY );    }
+        indexFormResponse( nIdFormResponse, IndexerAction.TASK_MODIFY );
+    }
 
     /**
      * Update the date update of the forms response
      *
      * @param idResource
      *            the idResource
+     * @return false if the form response no longer exists
      */
-    private void updateDateFormResponse( int idResource )
+    static boolean updateDateFormResponse( int idResource )
     {
         FormResponse response = FormResponseHome.findByPrimaryKey( idResource );
+        if ( response == null )
+        {
+            return false;
+        }
         response.setUpdate( new Timestamp( new java.util.Date( ).getTime( ) ) );
         FormResponseHome.update( response );
+        return true;
     }
 
     /**
