@@ -154,7 +154,8 @@ public class FormService
      * @throws MaxFormResponseException 
      * 			 the MaxFormResponseException Runtime Exception
      *             <p>When the response is not saved, it gets back its identifier and its draft state: the user may send the same object again from the
-     *             session, and it must not be taken for a response already saved.</p>
+     *             session, and it must not be taken for a response already saved. Do not call this method in a transaction already open: the commit would
+     *             be done by the caller, and its failure would not restore the response.</p>
      */
     public void saveForm( Form form, FormResponse formResponse )
     {
@@ -434,7 +435,8 @@ public class FormService
 
     /**
      * Saves the specified form for a backup. When it is not saved, the response gets back its identifier and its draft state, as in
-     * {@link #saveForm(Form, FormResponse)}. The transaction is not the one of an annotation, whose commit is done after the end of the method.
+     * {@link #saveForm(Form, FormResponse)}. The transaction is not the one of an annotation, whose commit is done after the end of the method. As for
+     * saveForm, do not call this method in a transaction already open.
      * 
      * @param formResponse
      *            The form response to save
