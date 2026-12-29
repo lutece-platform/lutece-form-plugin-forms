@@ -35,13 +35,11 @@ package fr.paris.lutece.plugins.forms.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.enterprise.event.NotificationOptions;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
@@ -99,6 +97,7 @@ import fr.paris.lutece.plugins.genericattributes.service.entrytype.AbstractEntry
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.EntryTypeServiceManager;
 import fr.paris.lutece.plugins.genericattributes.service.entrytype.IEntryTypeService;
 import fr.paris.lutece.plugins.genericattributes.util.GenericAttributesUtils;
+import fr.paris.lutece.portal.service.event.AsyncEvents;
 import fr.paris.lutece.portal.business.file.FileHome;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.admin.AdminUserService;
@@ -687,15 +686,7 @@ public class FormService
      */
     static void fireAsync( Event<FormResponseEvent> event, FormResponseEvent formResponseEvent )
     {
-        try
-        {
-            event.fireAsync( formResponseEvent );
-        }
-        catch( RejectedExecutionException e )
-        {
-            LOGGER.debug( "Executor unavailable (server stopping): form response event {} notified in the current thread", formResponseEvent.getFormResponseId( ) );
-            event.fireAsync( formResponseEvent, NotificationOptions.ofExecutor( Runnable::run ) );
-        }
+        AsyncEvents.fire( event, formResponseEvent );
     }
 
     // FORM RESPONSE CREATION
