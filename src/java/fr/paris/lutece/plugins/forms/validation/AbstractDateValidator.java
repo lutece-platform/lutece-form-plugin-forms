@@ -36,9 +36,12 @@ package fr.paris.lutece.plugins.forms.validation;
 import java.sql.Date;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -58,6 +61,8 @@ public abstract class AbstractDateValidator extends AbstractValidator
     private static final String TEMPLATE_DISPLAY_HTML = "/admin/plugins/forms/validators/date_value_template.html";
     private static final String TEMPLATE_JAVASCRIPT = "/skin/plugins/forms/validators/date_value_javascript.html";
 
+    private static final Pattern PATTERN_DATE = Pattern.compile( "\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?" );
+
     public AbstractDateValidator( String strValidatorName, String strValidatorDisplayName, List<String> listAvailableEntryType )
     {
         super( strValidatorName, strValidatorDisplayName, listAvailableEntryType );
@@ -69,11 +74,17 @@ public abstract class AbstractDateValidator extends AbstractValidator
     @Override
     public boolean isValidControlValue( String strValue )
     {
+        // the date picker adds the time to the date
+        if ( strValue == null || !PATTERN_DATE.matcher( strValue ).matches( ) )
+        {
+            return false;
+        }
         try
         {
-            return strValue != null && new SimpleDateFormat( "yyyy-MM-dd" ).parse( strValue ) != null;
+            LocalDate.parse( strValue.substring( 0, 10 ) );
+            return true;
         }
-        catch( ParseException e )
+        catch( DateTimeParseException e )
         {
             return false;
         }

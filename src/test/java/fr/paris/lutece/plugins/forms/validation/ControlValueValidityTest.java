@@ -69,7 +69,8 @@ public class ControlValueValidityTest extends LuteceTestCase
     @Test
     public void testDate( )
     {
-        check( new DateInferiorValidator( "bean", "name", new ArrayList<>( ) ), new String [ ] { "2026-12-29" }, new String [ ] { "", null, "29/12/2026" } );
+        check( new DateInferiorValidator( "bean", "name", new ArrayList<>( ) ), new String [ ] { "2026-12-29", "2026-12-29 00:00:00" },
+                new String [ ] { "", null, "29/12/2026", "2026-13-45", "2026-02-30", "2026-01-01abc" } );
     }
 
     @Test
