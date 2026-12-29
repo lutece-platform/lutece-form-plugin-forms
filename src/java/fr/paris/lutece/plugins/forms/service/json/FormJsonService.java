@@ -269,6 +269,7 @@ public class FormJsonService extends AbstractFormJsonService
         int newIdForm = importForm( jsonData, report );
         report.setIdForm( newIdForm );
         reportControlsLeftOut( listLeftOut, jsonData.getControlDescriptionList( ), questionList, groupList, formDisplayList, report );
+        reportControlsNotValid( controlList, questionList, groupList, formDisplayList, report );
         if ( nExportColumnsLeftOut > 0 )
         {
             report.add( MESSAGE_IMPORT_EXPORT_COLUMNS_LEFT_OUT, nExportColumnsLeftOut );

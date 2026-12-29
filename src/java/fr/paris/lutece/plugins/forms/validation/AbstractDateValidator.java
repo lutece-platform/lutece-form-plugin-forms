@@ -63,6 +63,22 @@ public abstract class AbstractDateValidator extends AbstractValidator
         super( strValidatorName, strValidatorDisplayName, listAvailableEntryType );
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isValidControlValue( String strValue )
+    {
+        try
+        {
+            return strValue != null && new SimpleDateFormat( "yyyy-MM-dd" ).parse( strValue ) != null;
+        }
+        catch( ParseException e )
+        {
+            return false;
+        }
+    }
+
     @Override
     public boolean validate( FormQuestionResponse questionResponse, Control control )
     {

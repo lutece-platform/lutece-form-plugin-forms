@@ -122,6 +122,19 @@ public interface IValidator
 
 
     /**
+     * Tells whether the value given by the administrator to a control can be used. With another value, all the answers would be refused: the value is
+     * refused when the control is saved.
+     *
+     * @param strValue
+     *            the value of the control
+     * @return true if the value can be used
+     */
+    default boolean isValidControlValue( String strValue )
+    {
+        return true;
+    }
+
+    /**
      * Tells whether the control is checked only when the response is saved, and not each time a step is submitted. A control that tells
      * something about the responses of other users (for example the "unique value" control) is checked only there, behind the security token
      * and the captchas of the form, so that each answer costs a full submission

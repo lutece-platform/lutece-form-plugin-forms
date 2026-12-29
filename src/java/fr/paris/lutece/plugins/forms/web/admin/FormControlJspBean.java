@@ -913,6 +913,16 @@ public class FormControlJspBean extends AbstractJspBean
         _control.setIdControlGroup( nIdControlGroup );
         _control.setListIdQuestion( listIdQuestion );
 
+        IValidator validator = StringUtils.isEmpty( _control.getValidatorName( ) ) ? null : _entryServiceManager.getValidator( _control.getValidatorName( ) );
+
+        if ( validator != null && !validator.isValidControlValue( _control.getValue( ) ) )
+        {
+            // saved, it would refuse all the answers of the users
+            addError( ERROR_VALIDATOR_VALUE_MATCH, getLocale( ) );
+            _control.setValue( StringUtils.EMPTY );
+            return false;
+        }
+
         return validateBean( _control, CONTROL_VALIDATION_ATTRIBUTES_PREFIX );
     }
 

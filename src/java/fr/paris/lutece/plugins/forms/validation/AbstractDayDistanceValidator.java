@@ -89,6 +89,15 @@ public abstract class AbstractDayDistanceValidator extends AbstractValidator
         return htmlTemplateQuestion.getHtml( );
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isValidControlValue( String strValue )
+    {
+        return NumberUtils.toInt( strValue, -1 ) >= 0;
+    }
+
     @Override
     public boolean validate( FormQuestionResponse questionResponse, Control control )
     {

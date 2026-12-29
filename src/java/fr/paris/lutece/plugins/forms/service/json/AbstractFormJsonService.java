@@ -101,6 +101,7 @@ public abstract class AbstractFormJsonService
     /** {0} what the condition applies to */
     protected static final String MESSAGE_IMPORT_CONDITION_LEFT_OUT_UNDESCRIBED = "forms.import.report.conditionLeftOutUndescribed";
     /** {0} the title of the question, {1} how many of its answers lost their link */
+    protected static final String MESSAGE_IMPORT_CONTROL_NOT_VALID = "forms.import.report.controlNotValid";
     protected static final String MESSAGE_IMPORT_REFERENCE_LIST_LOST = "forms.import.report.referenceListLost";
     /** {0} the title of the question */
     protected static final String MESSAGE_IMPORT_FILE_LOST = "forms.import.report.fileLost";
@@ -282,6 +283,34 @@ public abstract class AbstractFormJsonService
 
         return question.getEntry( ).getFields( ).stream( ).filter( field -> field.getIdField( ) == nIdField ).map( Field::getTitle ).findFirst( )
                 .orElse( strValue );
+    }
+
+    /**
+     * Reports the imported controls whose value cannot be used: they are carried over as they are, and refuse all the answers until they are corrected
+     *
+     * @param controlList
+     *            the controls of the import
+     * @param questionList
+     *            the questions of the import
+     * @param groupList
+     *            the groups of the import
+     * @param formDisplayList
+     *            the displays of the import
+     * @param report
+     *            the report
+     */
+    protected void reportControlsNotValid( List<Control> controlList, List<Question> questionList, List<Group> groupList, List<FormDisplay> formDisplayList,
+            ImportReport report )
+    {
+        for ( Control control : controlList )
+        {
+            IValidator validator = StringUtils.isEmpty( control.getValidatorName( ) ) ? null : _entryServiceManager.getValidator( control.getValidatorName( ) );
+
+            if ( validator != null && !validator.isValidControlValue( control.getValue( ) ) )
+            {
+                report.add( MESSAGE_IMPORT_CONTROL_NOT_VALID, targetOf( control, questionList, groupList, formDisplayList, report.getLocale( ) ) );
+            }
+        }
     }
 
     /**
@@ -518,6 +547,7 @@ public abstract class AbstractFormJsonService
         JsonImportReferences.checkReferences( Collections.singletonList( step ), groupList, Collections.emptyList( ), questionList, formDisplayList,
                 controlList, controlMappingList, controlGroupList, Collections.emptyList( ), setQuestionsOfForm );
         reportControlsLeftOut( listLeftOut, jsonData.getControlDescriptionList( ), questionList, groupList, formDisplayList, report );
+        reportControlsNotValid( controlList, questionList, groupList, formDisplayList, report );
 
         Object [ ] tabSTepTitleCopy = {
                 step.getTitle( ),

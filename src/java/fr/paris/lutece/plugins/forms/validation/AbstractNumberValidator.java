@@ -105,6 +105,22 @@ public abstract class AbstractNumberValidator extends AbstractValidator
         return control.getValue( );
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isValidControlValue( String strValue )
+    {
+        try
+        {
+            return strValue != null && Double.isFinite( Double.parseDouble( strValue.replace( ',', '.' ) ) );
+        }
+        catch( NumberFormatException e )
+        {
+            return false;
+        }
+    }
+
     @Override
     public boolean validate( FormQuestionResponse questionResponse, Control control )
     {

@@ -1,4 +1,4 @@
-<#if control_value?has_content><#assign date_value = control_value?datetime("yyyy-MM-dd HH:mm:ss")/></#if>
+<#if control_value?has_content><#assign date_value = control_value?date("yyyy-MM-dd")/></#if>
 <@formGroup labelKey='#i18n{${date_label_key}}' helpKey='#i18n{${date_help_key}}' >
 <@inputGroup>
 	<@inputGroupItem type='text'>
