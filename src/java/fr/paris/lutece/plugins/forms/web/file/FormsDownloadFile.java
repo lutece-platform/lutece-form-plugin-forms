@@ -198,7 +198,7 @@ public final class FormsDownloadFile
     }
 
     /**
-     * Tells once by file that the content of a file of a response is lost
+     * Tells that the content of a file of a response is lost. The repeated errors are counted together: the id comes from the request
      *
      * @param nIdFile
      *            the id of the file, already checked: it is a file of the response
@@ -207,7 +207,7 @@ public final class FormsDownloadFile
      */
     private static void warnMissingFile( int nIdFile, int nIdFormResponse )
     {
-        MISSING_FILES.warnWithoutException( String.valueOf( nIdFile ), "The file " + nIdFile + " of the form response " + nIdFormResponse + " has no content: it cannot be downloaded" );
+        MISSING_FILES.warnWithoutException( "missing", "The file " + nIdFile + " of the form response " + nIdFormResponse + " has no content: it cannot be downloaded" );
     }
 
     /**

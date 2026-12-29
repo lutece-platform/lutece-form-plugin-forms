@@ -564,7 +564,7 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
      *            the response
      * @return the file, or null if it cannot be read
      */
-    private static File loadResponseFile( Response response )
+    protected static File loadResponseFile( Response response )
     {
         try
         {
