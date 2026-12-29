@@ -131,7 +131,8 @@ public abstract class AbstractDateValidator extends AbstractValidator
     public String getDisplayHtml( Control control )
     {
         Map<String, Object> model = new HashMap<>( );
-        model.put( FormsConstants.PARAMETER_CONTROL_VALUE, control.getValue( ) );
+        // a value that is not a date, kept by an import, cannot be displayed: the field is empty, to be filled again
+        model.put( FormsConstants.PARAMETER_CONTROL_VALUE, isValidControlValue( control.getValue( ) ) ? control.getValue( ) : "" );
         model.put( MARK_LABEL, getLabelKey( ) );
         model.put( MARK_HELP, getHelpKey( ) );
 

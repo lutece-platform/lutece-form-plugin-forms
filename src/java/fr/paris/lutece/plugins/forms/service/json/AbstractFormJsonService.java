@@ -100,8 +100,9 @@ public abstract class AbstractFormJsonService
     protected static final String MESSAGE_IMPORT_CONDITION_LEFT_OUT = "forms.import.report.conditionLeftOut";
     /** {0} what the condition applies to */
     protected static final String MESSAGE_IMPORT_CONDITION_LEFT_OUT_UNDESCRIBED = "forms.import.report.conditionLeftOutUndescribed";
-    /** {0} the title of the question, {1} how many of its answers lost their link */
+    /** {0} the title of the question */
     protected static final String MESSAGE_IMPORT_CONTROL_NOT_VALID = "forms.import.report.controlNotValid";
+    /** {0} the title of the question, {1} how many of its answers lost their link */
     protected static final String MESSAGE_IMPORT_REFERENCE_LIST_LOST = "forms.import.report.referenceListLost";
     /** {0} the title of the question */
     protected static final String MESSAGE_IMPORT_FILE_LOST = "forms.import.report.fileLost";

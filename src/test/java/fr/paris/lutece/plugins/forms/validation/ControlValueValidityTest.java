@@ -94,5 +94,12 @@ public class ControlValueValidityTest extends LuteceTestCase
             assertTrue( validator.isValidControlValue( strValue ) );
             assertTrue( validator.getDisplayHtml( control ).contains( "2026-12-29" ), strValue );
         }
+
+        // kept by an import: the control can be opened to be corrected
+        for ( String strValue : new String [ ] { "29/12/2026", "abc", "2026-12", null } )
+        {
+            control.setValue( strValue );
+            assertTrue( validator.getDisplayHtml( control ).contains( "name=\"value\"" ), String.valueOf( strValue ) );
+        }
     }
 }
