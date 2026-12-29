@@ -104,6 +104,7 @@ import jakarta.enterprise.inject.spi.CDI;
 
 public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog FILE_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final int MAX_LOGGED_IDS = 20;
 	
 	protected static final String CONSTANT_MIME_TYPE_PDF = "application/pdf";
@@ -573,8 +574,8 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
         }
         catch( RuntimeException e )
         {
-            LOGGER.error( "PDF export: unable to read the file {} of the response {}", response.getFile( ).getFileKey( ),
-                    response.getIdResponse( ), e );
+            // the store may be down: one line for the export of thousands of files
+            FILE_ERRORS.error( "read", "PDF export: the file " + response.getFile( ).getFileKey( ) + " of the answer " + response.getIdResponse( ) + " cannot be read", e );
 
             return null;
         }
