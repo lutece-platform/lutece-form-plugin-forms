@@ -43,6 +43,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
 import java.util.HashMap;
 import java.util.regex.Pattern;
@@ -96,6 +97,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
+import fr.paris.lutece.util.file.FileUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import jakarta.enterprise.inject.spi.CDI;
 
@@ -105,7 +107,6 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
 	
 	protected static final String CONSTANT_MIME_TYPE_PDF = "application/pdf";
 	protected static final String EXTENSION_PDF = ".pdf";
-	protected static final String LOG_ERROR_PDF_EXPORT_GENERATION = "Error during PDF export generation";
 	protected static final String DEFAULT_TEMPLATE = "admin/plugins/forms/pdf/default_template_export_pdf.html";
 	
 	private static final String KEY_LABEL_YES = "portal.util.labelYes";
@@ -523,11 +524,33 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
 
             CDI.current( ).select( PdfConverterService.class ).get( ).getPdfBuilder( ).reset( ).withHtmlContent( doc.html( ) ).notEditable( ).render( outputStream );
         }
-        catch(PdfConverterServiceException | IOException e)
+    }
+
+    /**
+     * Ends an export that failed: a response missing from the archive would not be seen by the agent, so nothing is delivered. The files already
+     * written hold answers of the users: they are removed.
+     *
+     * @param directoryFile
+     *            the directory of the export
+     * @param listIdFormResponse
+     *            the ids of the responses of the file that failed
+     * @param e
+     *            the error; its message may quote the name of a file, which may hold answers: it is not written nor given to the caller
+     * @return the exception to throw
+     */
+    protected static IOException exportFailed( Path directoryFile, List<Integer> listIdFormResponse, Exception e )
+    {
+        LOGGER.error( "PDF export stopped, form response(s) {} cannot be generated", listIdFormResponse, RepeatedErrorLog.withoutMessages( e ) );
+        java.io.File [ ] files = directoryFile.toFile( ).listFiles( );
+        if ( files != null )
         {
-            LOGGER.error( "Error generating pdf for file {}", fileName, e );
-            throw e;
+            for ( java.io.File file : files )
+            {
+                FileUtil.deleteFile( file );
+            }
         }
+        FileUtil.deleteFile( directoryFile.toFile( ) );
+        return new IOException( "PDF export stopped: " + RepeatedErrorLog.describe( e ) );
     }
 
 

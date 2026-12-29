@@ -53,15 +53,12 @@ import fr.paris.lutece.plugins.forms.business.form.column.IFormColumn;
 import fr.paris.lutece.plugins.forms.business.form.filter.FormFilter;
 import fr.paris.lutece.plugins.forms.business.form.panel.FormPanel;
 import fr.paris.lutece.plugins.forms.service.MultiviewFormService;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.file.FileUtil;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 public class PdfFileGenerator extends AbstractPdfFileGenerator
 {
-    private static final Logger LOGGER = LogManager.getLogger( );
     private static final boolean ZIP_EXPORT = Boolean.parseBoolean( AppPropertiesService.getProperty( "forms.export.pdf.zip", "false" ) );
     
     private boolean _hasMultipleFiles = false;
@@ -156,11 +153,9 @@ public class PdfFileGenerator extends AbstractPdfFileGenerator
 				
 				String generatedName = generateMultiFormResponsesFileName(subListFormResponse, intStartIndex + 1, intEndIndexExcluded);
 				generatePdfFile(directoryFile, htmltemplate, generatedName);
-			} catch (IOException e) {
-				LOGGER.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
-				throw e;
 			} catch (Exception e) {
-				LOGGER.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
+				throw exportFailed( directoryFile, listFormResponseItems.subList( intStartIndex, Math.min( intStartIndex + intNumberOfFormResponsesPerPdf, listFormResponseItems.size( ) ) )
+						.stream( ).map( FormResponseItem::getIdFormResponse ).toList( ), e );
 			}
     	}
     }
@@ -177,11 +172,8 @@ public class PdfFileGenerator extends AbstractPdfFileGenerator
 				
 				String generatedName = generateFileName(formResponse);
 				generatePdfFile(directoryFile, htmltemplate, generatedName);
-			} catch (IOException e) {
-				LOGGER.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
-				throw e;
 			} catch (Exception e) {
-				LOGGER.error( LOG_ERROR_PDF_EXPORT_GENERATION, e );
+				throw exportFailed( directoryFile, List.of( responseItem.getIdFormResponse( ) ), e );
 			}
         }
     }
