@@ -41,6 +41,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -124,6 +125,8 @@ public class FormBuilderJspBean extends AbstractJspBean
     private static final String OPERATION_DUPLICATE_STEP = "duplicateStep";
     private static final String OPERATION_REMOVE_STEP = "removeStep";
     private static final String OPERATION_IMPORT_STEP = "importStep";
+    private static final Set<String> LOGGED_OPERATIONS = Set.of( OPERATION_MOVE, OPERATION_PLACE_NEW, OPERATION_DUPLICATE, OPERATION_REMOVE,
+            OPERATION_DUPLICATE_STEP, OPERATION_REMOVE_STEP, OPERATION_IMPORT_STEP );
 
     private static final String MARK_STEPS_HTML = "steps_html";
     private static final String MARK_CANVAS_HTML = "canvas_html";
@@ -276,7 +279,9 @@ public class FormBuilderJspBean extends AbstractJspBean
      */
     private void logOperation( HttpServletRequest request, int nIdForm )
     {
-        String strOperation = request.getParameter( PARAMETER_OPERATION );
+        String strRequested = request.getParameter( PARAMETER_OPERATION );
+        // only the known operations are written: the parameter may hold any text
+        String strOperation = LOGGED_OPERATIONS.contains( String.valueOf( strRequested ) ) ? strRequested : "other";
         String strType = switch( strOperation )
         {
             case OPERATION_REMOVE, OPERATION_REMOVE_STEP -> AccessLoggerConstants.EVENT_TYPE_DELETE;
