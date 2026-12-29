@@ -672,7 +672,7 @@ public class FormResponseJspBean extends AbstractJspBean
         catch( RuntimeException e )
         {
             // the response is saved: the user gets the confirmation
-            LOGGER.error( "The response {} of the form {} is saved but its workflow is not started: it has no state, its automatic actions and its acknowledgement are not done, they are to be done by hand",
+            LOGGER.error( "The response {} of the form {} is saved but its workflow did not start completely: check its state, its automatic actions and its acknowledgement",
                     _formResponseManager.getFormResponse( ).getId( ), form.getId( ), RepeatedErrorLog.withoutMessages( e ) );
         }
 

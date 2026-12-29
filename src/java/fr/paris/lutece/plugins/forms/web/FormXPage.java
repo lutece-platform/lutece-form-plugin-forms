@@ -1717,7 +1717,7 @@ public class FormXPage extends MVCApplication
         catch( RuntimeException e )
         {
             // the response is saved: the user gets the confirmation
-            LOGGER.error( "The response {} of the form {} is saved but its workflow is not started: it has no state, its automatic actions and its acknowledgement are not done, they are to be done by hand",
+            LOGGER.error( "The response {} of the form {} is saved but its workflow did not start completely: check its state, its automatic actions and its acknowledgement",
                     formResponse.getId( ), form.getId( ), RepeatedErrorLog.withoutMessages( e ) );
         }
     }
