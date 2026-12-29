@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.admin;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -664,7 +665,16 @@ public class FormResponseJspBean extends AbstractJspBean
 			return redirectView( request, VIEW_ERROR );
 		}
         
-        _formService.processFormAction( form, _formResponseManager.getFormResponse( ) );
+        try
+        {
+            _formService.processFormAction( form, _formResponseManager.getFormResponse( ) );
+        }
+        catch( RuntimeException e )
+        {
+            // the response is saved: the user gets the confirmation
+            LOGGER.error( "The response {} of the form {} is saved but its workflow is not started: it has no state, its automatic actions and its acknowledgement are not done, they are to be done by hand",
+                    _formResponseManager.getFormResponse( ).getId( ), form.getId( ), RepeatedErrorLog.withoutMessages( e ) );
+        }
 
         Models model = getRequestModel( );
 

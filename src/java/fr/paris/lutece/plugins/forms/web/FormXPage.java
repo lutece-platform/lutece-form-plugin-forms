@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -833,11 +834,13 @@ public class FormXPage extends MVCApplication
             {
                 // The response being filled in is not the one whose summary was displayed (started again since, e.g. by a link): it is shown,
                 // never saved without its summary
+                LOGGER.debug( "Form {}: response not saved, the summary displayed is not the one of the response being filled in", form.getId( ) );
                 return getStepView( request );
             }
             if ( !_formResponseManager.hasResponsesForMandatoryQuestions( _formResponseManager.getCurrentStep( ), _stepDisplayTree.getQuestions( ) ) )
             {
                 // Posted without going through the summary: the responses of the current step have never been collected nor validated
+                LOGGER.debug( "Form {}: response not saved, its current step was not submitted", form.getId( ) );
                 return getStepView( request );
             }
         }
@@ -1669,7 +1672,9 @@ public class FormXPage extends MVCApplication
     {
         if ( _nIdFormInactiveStateBypassed == form.getId( ) )
         {
-            return; // form was in testing mode; do not save response
+            // form was in testing mode; do not save response
+            LOGGER.info( "The response of the form {} is not saved: the form is inactive and displayed for a test", form.getId( ) );
+            return;
         }
         FormResponse formResponse = _formResponseManager.getFormResponse( );
         if ( form.isAuthentificationNeeded( ) )
@@ -1705,7 +1710,16 @@ public class FormXPage extends MVCApplication
 
         _accessControlService.cleanSessionData( request, form.getId( ), Form.RESOURCE_TYPE );
 
-        _formService.processFormAction( form, formResponse );
+        try
+        {
+            _formService.processFormAction( form, formResponse );
+        }
+        catch( RuntimeException e )
+        {
+            // the response is saved: the user gets the confirmation
+            LOGGER.error( "The response {} of the form {} is saved but its workflow is not started: it has no state, its automatic actions and its acknowledgement are not done, they are to be done by hand",
+                    formResponse.getId( ), form.getId( ), RepeatedErrorLog.withoutMessages( e ) );
+        }
     }
 
     /**
