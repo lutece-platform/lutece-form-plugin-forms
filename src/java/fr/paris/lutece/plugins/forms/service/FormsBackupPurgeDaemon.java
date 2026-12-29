@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.service;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.plugins.forms.business.Form;
@@ -103,13 +104,14 @@ public class FormsBackupPurgeDaemon extends Daemon {
         catch( RuntimeException e )
         {
             countFailed( );
-            LOGGER.error( "The purge of the backups of the form {} failed after {} removal(s)", form.getId( ), nRemoved, e );
+            LOGGER.error( "The purge of the backups of the form {} failed after {} removal(s)", form.getId( ), nRemoved,
+                    RepeatedErrorLog.withoutMessages( e ) );
         }
 
         if ( nRemoved > 0 )
         {
             countHandled( "form backup(s) removed", nRemoved );
-            LOGGER.info( "{} backup(s) of the form {} removed: not changed for more than {} day(s)", nRemoved, form.getId( ), form.getBackupStoragePeriod( ) );
+            LOGGER.info( "{} backup(s) of the form {} removed (storage period: {} day(s))", nRemoved, form.getId( ), form.getBackupStoragePeriod( ) );
             lastRunlog.append( nRemoved ).append( " backup(s) removed for the form " ).append( form.getId( ) ).append( "\n" );
         }
     }
