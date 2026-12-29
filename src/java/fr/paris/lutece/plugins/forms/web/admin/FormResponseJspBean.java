@@ -660,7 +660,7 @@ public class FormResponseJspBean extends AbstractJspBean
         }
         catch ( MaxFormResponseException e )
         {
-			addError( e.getMessage( ) );
+			addError( FormsConstants.MESSAGE_ERROR_NUMBER_MAX_RESPONSE_FORM, getLocale( ) );
 			// The response is not saved: no form action on it
 			return redirectView( request, VIEW_ERROR );
 		}

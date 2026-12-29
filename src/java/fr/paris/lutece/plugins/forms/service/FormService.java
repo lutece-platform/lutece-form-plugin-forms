@@ -190,7 +190,7 @@ public class FormService
                 if ( !FormsResponseUtils.checkNumberMaxResponseForm( form ) )
                 {
                     throw new MaxFormResponseException(
-                            "The maximum number of response has been reached for the form: " + form.getTitle( ) );
+                            "The maximum number of response has been reached for the form " + form.getId( ) );
                 }
                 if ( !FormsResponseUtils.checkIfUserResponseForm( form, formResponse.getGuid( ) ) )
                 {

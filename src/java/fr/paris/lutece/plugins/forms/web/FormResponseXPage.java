@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web;
 
+import fr.paris.lutece.portal.service.security.SecurityRefusalLog;
 import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -238,6 +239,18 @@ public class FormResponseXPage extends MVCApplication
         return xPage;
     }
 
+    /**
+     * Writes an action refused on the response of another user. A response that does not exist (an old link) is not a refusal
+     */
+    private static void logDeniedAction( FormResponse formResponse, int nIdFormResponse, int nIdAction, HttpServletRequest request )
+    {
+        if ( formResponse != null )
+        {
+            SecurityRefusalLog.log( "response.action.denied", SecurityRefusalLog.REASON_NOT_ALLOWED, SecurityRefusalLog.frontOfficeAccount( request ), request,
+                    "form_response:" + nIdFormResponse + ",action:" + nIdAction );
+        }
+    }
+
     @fr.paris.lutece.portal.util.mvc.commons.annotations.Action( value = ACTION_PROCESS_ACTION )
     public XPage doProcessAction( HttpServletRequest request ) throws AccessDeniedException
     {
@@ -255,6 +268,7 @@ public class FormResponseXPage extends MVCApplication
 
         if (  formResponse == null || !FormsResponseUtils.isAuthorized(formResponse, user) )
         {
+            logDeniedAction( formResponse, nIdFormResponse, nIdAction, request );
             return redirect( request, VIEW_FORM_RESPONSE, FormsConstants.PARAMETER_ID_RESPONSE, nIdFormResponse );
         }
 
@@ -316,6 +330,7 @@ public class FormResponseXPage extends MVCApplication
 
         if ( formResponse == null || !FormsResponseUtils.isAuthorized(formResponse, user) )
         {
+            logDeniedAction( formResponse, nIdFormResponse, nIdAction, request );
             return redirect( request, VIEW_FORM_RESPONSE, FormsConstants.PARAMETER_ID_RESPONSE, nIdFormResponse );
         }
 
