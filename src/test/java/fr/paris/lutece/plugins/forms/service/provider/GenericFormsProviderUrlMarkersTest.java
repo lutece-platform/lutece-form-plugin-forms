@@ -78,9 +78,19 @@ public class GenericFormsProviderUrlMarkersTest extends LuteceTestCase
             assertTrue( strFilesUrl.contains( "view=formFileView" ), strFilesUrl );
             assertTrue( strFilesUrl.contains( "id_response=" + ID_RESPONSE ), strFilesUrl );
             assertFalse( strFilesUrl.contains( "formResponseView" ), strFilesUrl );
+
+            // a back office with its own host: url_admin_forms_response_detail leads to the page of the response in the back office
+            System.setProperty( "lutece.prod.url", "https://front.example.test/site" );
+            System.setProperty( "lutece.admin.prod.url", "https://admin.example.test/site" );
+            model = GenericFormsProvider.getValuesModel( formResponse, new MockHttpServletRequest( ), false );
+            assertEquals( "https://admin.example.test/site/jsp/admin/plugins/forms/ManageDirectoryFormResponseDetails.jsp?view=view_form_response_details&id_form_response="
+                    + ID_RESPONSE, model.get( "url_admin_forms_response_detail" ) );
+            assertTrue( ( (String) model.get( "url_fo_forms_response_detail" ) ).startsWith( "https://front.example.test/site/jsp/site/" ) );
         }
         finally
         {
+            System.clearProperty( "lutece.prod.url" );
+            System.clearProperty( "lutece.admin.prod.url" );
             FormHome.remove( form.getId( ) );
         }
     }
