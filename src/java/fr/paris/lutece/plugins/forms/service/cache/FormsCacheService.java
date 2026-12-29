@@ -202,7 +202,7 @@ public class FormsCacheService extends AbstractCacheableService<String, Object>
             }
         } catch ( RuntimeException e )
         {
-            CACHE_ERRORS.error( "put", "Forms cache: a value of type " + value.getClass( ).getName( ) + " cannot be kept, it is read in the database", e );
+            CACHE_ERRORS.error( "put", "Forms cache: a value of type " + ( value == null ? null : value.getClass( ).getName( ) ) + " cannot be kept, it is read in the database", e );
         }
     }
 
