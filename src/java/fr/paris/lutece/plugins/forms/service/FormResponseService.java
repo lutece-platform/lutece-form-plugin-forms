@@ -115,7 +115,8 @@ public class FormResponseService
         catch( Exception e )
         {
             TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
-            throw new AppException( "The form response " + formResponse.getId( ) + " could not be removed, nothing has been removed", e );
+            // an AppException has already written its error
+            throw e instanceof AppException appException ? appException : new AppException( "The form response " + formResponse.getId( ) + " could not be removed, nothing has been removed", e );
         }
 
         _formService.fireFormResponseEventDelete( formResponse );
