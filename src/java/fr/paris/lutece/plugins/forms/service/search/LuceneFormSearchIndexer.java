@@ -35,6 +35,7 @@ package fr.paris.lutece.plugins.forms.service.search;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -106,6 +107,7 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 
 /**
  * Forms global indexer
@@ -114,6 +116,8 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 public class LuceneFormSearchIndexer implements IFormSearchIndexer
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog REPEATED_ERRORS = new RepeatedErrorLog( LOGGER );
+    private static final String KEY_RESPONSE = "forms.index.response";
     private final AtomicInteger _nIndexed = new AtomicInteger( );
     public static final String BEAN_SERVICE = "forms.luceneFormsSearchIndexer";
     private static final String LOG_FULL = "forms.adminFeature.manageSearchIndexation.log.full";
@@ -224,13 +228,14 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                     return log.toString( );
                 }
 
-                IndexerActionHome.removeAll( plugin );
+                // read before the responses : a change made since then has its own action, that stays for the next incremental indexing
+                List<IndexerAction> listActions = getAllIndexerAction( plugin );
                 List<Integer> listFormResponsesId = FormResponseHome.selectAllFormResponsesId( );
                 LogManager.getLogger( DaemonRunner.LOGGER_PREFIX + FormsSearchIndexerDaemon.DAEMON_ID ).info( "Full indexing started: {} form response(s)",
                         listFormResponsesId.size( ) );
 
                 deleteIndex();
-                indexFormResponseList( listFormResponsesId, plugin );
+                Set<Integer> setFailed = indexFormResponseList( listFormResponsesId, plugin );
 
                 if ( shouldAbort( ) )
                 {
@@ -239,6 +244,9 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 else
                 {
                     _luceneFormSearchFactory.swapIndex();
+                    // only now : without the new index, the old one still needs them
+                    listActions.removeIf( action -> setFailed.contains( action.getIdFormResponse( ) ) );
+                    removeListIndexerAction( listActions, plugin );
                 }
             }
             catch (Exception e)
@@ -465,14 +473,16 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
      *
      * @param listFormResponsesId list id of form responses
      * @param plugin The plugin
+     * @return the ids of the form responses that could not be indexed
      */
-    private void indexFormResponseList( List<Integer> listFormResponsesId, Plugin plugin )
+    private Set<Integer> indexFormResponseList( List<Integer> listFormResponsesId, Plugin plugin )
     {
+        Set<Integer> setFailed = new HashSet<>( );
         List<FormResponse> listFormResponses = new ArrayList<>(TAILLE_LOT);
         for (Integer nIdFormResponse : listFormResponsesId) {
             if ( shouldAbort( ) )
             {
-                return;
+                return setFailed;
             }
             FormResponse response = FormResponseHome.findByPrimaryKeyForIndex(nIdFormResponse);
             if (response != null)
@@ -481,15 +491,16 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             }
             if (listFormResponses.size() == TAILLE_LOT)
             {
-                indexFormResponseList(listFormResponses, null, false, plugin);
+                setFailed.addAll( indexFormResponseList( listFormResponses, null, false, plugin ) );
                 listFormResponses.clear();
             }
         }
         if ( shouldAbort( ) )
         {
-            return;
+            return setFailed;
         }
-        indexFormResponseList(listFormResponses, null, false, plugin);
+        setFailed.addAll( indexFormResponseList( listFormResponses, null, false, plugin ) );
+        return setFailed;
     }
 
     /**
@@ -680,10 +691,18 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     }
 
     /**
-     * {@inheritDoc}
+     * Index a batch of form responses. A response whose document cannot be built keeps its action and its former document: it is tried again by the next
+     * incremental indexing
+     *
+     * @param listFormResponse the form responses
+     * @param listComputingAction the actions of the batch, null for a full indexing
+     * @param update true to replace the documents of the responses
+     * @param plugin the plugin
+     * @return the ids of the form responses that could not be indexed
      */
-    private void indexFormResponseList( List<FormResponse> listFormResponse, List<IndexerAction> listComputingAction, boolean update, Plugin plugin )
+    private Set<Integer> indexFormResponseList( List<FormResponse> listFormResponse, List<IndexerAction> listComputingAction, boolean update, Plugin plugin )
     {
+        Set<Integer> setFailed = new HashSet<>( );
 
         Map<Integer, Form> mapForms = FormHome.getFormList( ).stream( ).collect( Collectors.toMap( Form::getId, form -> form ) );
         List<Document> documentList = new ArrayList<>( );
@@ -718,7 +737,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 }
                 catch( Exception e )
                 {
-                    LOGGER.error( "The form response {} cannot be indexed", formResponse.getId( ), e );
+                    setFailed.add( formResponse.getId( ) );
+                    REPEATED_ERRORS.error( KEY_RESPONSE, "The form response " + formResponse.getId( ) + " cannot be indexed", e );
                 }
 
                 if ( doc != null )
@@ -735,12 +755,15 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
 
         if( update )
         {
-            updateDocuments( documentList, listComputingAction, plugin );
+            List<IndexerAction> listDone = listComputingAction.stream( ).filter( action -> !setFailed.contains( action.getIdFormResponse( ) ) )
+                    .collect( Collectors.toList( ) );
+            updateDocuments( documentList, listDone, plugin );
         }
         else
         {
-            addDocuments( documentList, listComputingAction, plugin );
+            addDocuments( documentList );
         }
+        return setFailed;
     }
 
     /**
@@ -783,19 +806,15 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     }
 
     /**
-     * add the list of document in the writer, and remove the list of action
+     * Add the documents of a full indexing in the writer
+     *
      * @param documentList the documentList
-     * @param listComputingAction the listComputingAction
-     * @param plugin the plugin
+     * @throws UncheckedIOException if they cannot be written: the new index would be incomplete, it must not replace the former one
      */
-    private void addDocuments( List<Document> documentList, List<IndexerAction> listComputingAction, Plugin plugin )
+    private void addDocuments( List<Document> documentList )
     {
-        if ( documentList.isEmpty() )
+        if ( documentList.isEmpty( ) )
         {
-            if (listComputingAction != null )
-            {
-                removeListIndexerAction(listComputingAction, plugin);
-            }
             return;
         }
 
@@ -803,19 +822,14 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         try
         {
             _indexWriter.addDocuments( documentList );
-            _indexWriter.commit();
+            _indexWriter.commit( );
             _nIndexed.addAndGet( documentList.size( ) );
             _luceneFormSearchFactory.refreshSearcher( );
-            if( listComputingAction != null)
-            {
-                removeListIndexerAction( listComputingAction , plugin );
-            }
         }
         catch( IOException e )
         {
-            LOGGER.error( "Unable to index form response", e );
+            throw new UncheckedIOException( "The documents of the form responses cannot be written", e );
         }
-        documentList.clear( );
     }
 
     /**
