@@ -103,6 +103,8 @@ public final class FormResponseDAO implements IFormResponseDAO
             if ( daoUtil.nextGeneratedKey( ) )
             {
                 formResponse.setId( daoUtil.getGeneratedKeyInt( 1 ) );
+                // the same object may be updated later, and the column does not accept an empty date
+                formResponse.setUpdateStatus( timestampCurrentTime );
             }
         }
     }
