@@ -173,6 +173,16 @@
                     <img src="images/Forms-transition-edition-admin.png" /><br/>
                  </p>
             </subsection>
+            <subsection name="Indexation des réponses">
+                <p>Le démon <code>formsIndexerDaemon</code> (toutes les 30 secondes par défaut, <code>daemon.formsIndexerDaemon.interval</code>) met à jour l'index du multiview à partir des changements gardés dans la file de l'indexation.</p>
+                <ul>
+                    <li>Une indexation complète construit un nouvel index. Les actions en attente ne sont retirées qu'une fois cet index en place : une indexation qui échoue ou qui est arrêtée ne perd aucun changement.</li>
+                    <li>Un changement fait pendant une indexation complète garde son action, pour l'indexation incrémentale suivante.</li>
+                    <li>Une réponse qui ne peut pas être indexée garde son action et son ancien document dans l'index, et est essayée de nouveau au passage suivant. L'erreur est écrite la 1re, 10e, 100e fois et au moins toutes les 15 minutes, avec le seul identifiant de la réponse.</li>
+                    <li>Les autres réponses du même lot sont indexées.</li>
+                </ul>
+                <p>Les événements des réponses sont asynchrones. Une erreur d'un de leurs observateurs est écrite dans les journaux, et ne fait pas échouer l'action de l'usager.</p>
+            </subsection>
         </section>
     </body>
 </document>

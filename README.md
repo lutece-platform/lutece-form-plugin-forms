@@ -100,6 +100,17 @@ If the form is configure with the authentication mode enabled, the user would be
 
 Control modification for a step transition:![](http://dev.lutece.paris.fr/plugins/plugin-forms/images/Forms-transition-edition-admin.png)
 
+## Indexing of the responses
+
+The daemon `formsIndexerDaemon` (every 30 seconds by default, `daemon.formsIndexerDaemon.interval`) updates the index of the multiview from the changes kept in the queue of the indexing.
+
+* A full indexing builds a new index. The pending actions are removed only once this index is in place, so an indexing that fails or is stopped loses no change.
+* A change made while a full indexing runs keeps its action, for the next incremental indexing.
+* A response that cannot be indexed keeps its action and its former document in the index, and is tried again at the next run. The error is written the 1st, 10th, 100th time and at least every 15 minutes, with the id of the response only.
+* The other responses of the same batch are indexed.
+
+The events of the responses are asynchronous. An error of one of their observers is written in the log, and does not make the action of the user fail.
+
 
 [Maven documentation and reports](http://dev.lutece.paris.fr/plugins/plugin-forms/)
 

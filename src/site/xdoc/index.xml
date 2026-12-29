@@ -173,6 +173,16 @@
                     <img src="images/Forms-transition-edition-admin.png" /><br/>
                  </p>
             </subsection>
+            <subsection name="Indexing of the responses">
+                <p>The daemon <code>formsIndexerDaemon</code> (every 30 seconds by default, <code>daemon.formsIndexerDaemon.interval</code>) updates the index of the multiview from the changes kept in the queue of the indexing.</p>
+                <ul>
+                    <li>A full indexing builds a new index. The pending actions are removed only once this index is in place, so an indexing that fails or is stopped loses no change.</li>
+                    <li>A change made while a full indexing runs keeps its action, for the next incremental indexing.</li>
+                    <li>A response that cannot be indexed keeps its action and its former document in the index, and is tried again at the next run. The error is written the 1st, 10th, 100th time and at least every 15 minutes, with the id of the response only.</li>
+                    <li>The other responses of the same batch are indexed.</li>
+                </ul>
+                <p>The events of the responses are asynchronous. An error of one of their observers is written in the log, and does not make the action of the user fail.</p>
+            </subsection>
         </section>
     </body>
 </document>

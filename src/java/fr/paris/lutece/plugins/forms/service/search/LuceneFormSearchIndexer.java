@@ -344,6 +344,11 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         return executor;
     }
 
+    /**
+     * Stops renewing the indexing lock
+     *
+     * @param executor the executor that renews it, null if it was not started
+     */
     private void stopLockHeartbeat( ScheduledExecutorService executor )
     {
         if ( executor != null )
@@ -352,8 +357,10 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
     }
 
+    /** why the current run is stopped, null when it is not */
     private volatile String _abortReason;
 
+    /** Marks the start of a run: forgets the stop asked for the former one and starts its maximum duration */
     private void beginRun( )
     {
         _abortCurrentRun.set( false );
@@ -362,6 +369,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         _bRunInProgress = true;
     }
 
+    /** Marks the end of a run */
     private void endRun( )
     {
         _bRunInProgress = false;
@@ -393,6 +401,11 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         return false;
     }
 
+    /**
+     * Raises the abort flag of the current run for an error
+     *
+     * @param reason the reason, shown in the log and on the indexing screen
+     */
     private void signalAbort( String reason )
     {
         signalAbort( reason, true );
@@ -439,6 +452,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 : I18nService.getLocalizedString( strKey, args, I18nService.getDefaultLocale( ) );
     }
 
+    /** @return why the current run is stopped, for the messages */
     private String abortReason( )
     {
         return _abortReason != null ? _abortReason : "unknown";
