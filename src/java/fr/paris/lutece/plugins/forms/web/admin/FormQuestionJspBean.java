@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.admin;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -787,6 +788,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
             addError( e.getMessageKey( ), getLocale( ) );
             return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
         }
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "forms.removeComposite", Map.of( "id_form", _formDisplay.getFormId( ), "id_step", _formDisplay.getStepId( ), "id_display", nIdDisplay, "type", String.valueOf( _formDisplay.getCompositeType( ) ), "id_composite", _formDisplay.getCompositeId( ) ) );
         addInfo( INFO_DELETE_COMPOSITE_SUCCESSFUL, getLocale( ) );
         return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
     }
@@ -925,6 +927,7 @@ public class FormQuestionJspBean extends AbstractFormQuestionJspBean
             return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, _formDisplay.getStepId( ) );
         }
 
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "forms.moveComposite", Map.of( "id_form", _formDisplay.getFormId( ), "id_step", nIdStepTarget, "id_display", nIdDisplay, "type", String.valueOf( _formDisplay.getCompositeType( ) ), "id_composite", _formDisplay.getCompositeId( ) ) );
         addInfo( INFO_MOVE_COMPOSITE_SUCCESSFUL, getLocale( ) );
 
         return redirect( request, VIEW_MANAGE_QUESTIONS, FormsConstants.PARAMETER_ID_STEP, nIdStepTarget );

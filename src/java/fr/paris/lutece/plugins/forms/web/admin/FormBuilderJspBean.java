@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.admin;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -235,6 +236,7 @@ public class FormBuilderJspBean extends AbstractJspBean
             String strMessageKey = runOperation( request, form, result, locale );
             if ( strMessageKey != null )
             {
+                logOperation( request, nIdForm );
                 result.setMessage( I18nService.getLocalizedString( strMessageKey, locale ) );
             }
         }
@@ -262,6 +264,28 @@ public class FormBuilderJspBean extends AbstractJspBean
         fillFragments( request, form, result, locale, stepsMayChange( request, nIdStepCurrent ) );
         result.setToken( _securityTokenHandler.resolveTokenValue( request ) );
         writeJson( result );
+    }
+
+    /**
+     * Writes a change of the form in the access log, once it is done
+     *
+     * @param request
+     *            The HTTP request
+     * @param nIdForm
+     *            The form
+     */
+    private void logOperation( HttpServletRequest request, int nIdForm )
+    {
+        String strOperation = request.getParameter( PARAMETER_OPERATION );
+        String strType = switch( strOperation )
+        {
+            case OPERATION_REMOVE, OPERATION_REMOVE_STEP -> AccessLoggerConstants.EVENT_TYPE_DELETE;
+            case OPERATION_DUPLICATE, OPERATION_DUPLICATE_STEP, OPERATION_IMPORT_STEP -> AccessLoggerConstants.EVENT_TYPE_CREATE;
+            default -> AccessLoggerConstants.EVENT_TYPE_MODIFY;
+        };
+        logAdminAction( strType, "forms.buildForm",
+                Map.of( "id_form", nIdForm, "operation", strOperation, "id_step", NumberUtils.toInt( request.getParameter( PARAMETER_ID_STEP_TARGET ), 0 ),
+                        "id_display", NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_DISPLAY ), 0 ) ) );
     }
 
     /**

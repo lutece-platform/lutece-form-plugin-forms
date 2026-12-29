@@ -571,8 +571,8 @@ public class FormJspBean extends AbstractJspBean
             _accessControlService.linkResourceToAccessControl( nId, Form.RESOURCE_TYPE, -1 );
         }
 
-        _formService.removeForm( nId, getUser( ) );
-        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "forms.removeForm", Map.of( "id_form", nId ) );
+        int nResponses = _formService.removeForm( nId, getUser( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "forms.removeForm", Map.of( "id_form", nId, "responses", nResponses ) );
 
         addInfo( INFO_FORM_REMOVED, getLocale( ) );
 
@@ -960,6 +960,7 @@ public class FormJspBean extends AbstractJspBean
         Map<String, String> mapParameters = new LinkedHashMap<>( );
         mapParameters.put( FormsConstants.PARAMETER_ID_FORM, String.valueOf( nId ) );
 
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "forms.modifyQuestionsPublication", Map.of( "id_form", nId, "questions", questionList.size( ) ) );
         addInfo( INFO_FORM_UPDATED, getLocale( ) );
 
         return redirect( request, VIEW_MANAGE_QUESTION_PUBLICATION, mapParameters );
@@ -1055,6 +1056,7 @@ public class FormJspBean extends AbstractJspBean
             Form form = FormHome.findByPrimaryKey( nId );
             MVCUtils.addDownloadHeaderToResponse( response, FileUtil.normalizeFileName( form.getTitle( ) ) + ".json", "application/json" );
             ResponseBodyWriter.write( response, content );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_READ, "forms.exportForm", Map.of( "id_form", nId ) );
         }
         catch( IOException e )
         {

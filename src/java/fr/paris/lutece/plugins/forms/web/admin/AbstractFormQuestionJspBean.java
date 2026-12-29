@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.admin;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -261,6 +262,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         {
             throw (CodeAlreadyExistsException) e.getCause( );
         }
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.createQuestion", Map.of( "id_form", _step.getIdForm( ), "id_step", _step.getId( ), "id_question", _question.getId( ) ) );
         return null;
     }
 
@@ -423,6 +425,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         _question.setMultiviewColumnOrder( NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_MULTIVIEW_ORDER ), nStoredMultiviewOrder ) );
         getFormDatabaseService( ).updateQuestion( _question );
         applyColumnChoiceUnderStepLock( request, findDisplayOfComposite( _step.getIdForm( ), _question.getId( ), CompositeDisplayType.QUESTION ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "forms.modifyQuestion", Map.of( "id_form", _step.getIdForm( ), "id_step", _step.getId( ), "id_question", _question.getId( ) ) );
         return null;
 
     }
@@ -489,6 +492,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         }
         else
         {
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.createGroup", Map.of( "id_form", _step.getIdForm( ), "id_step", _step.getId( ), "id_group", _group.getId( ) ) );
             addInfo( INFO_GROUP_CREATED, getLocale( ) );
         }
         return redirect( request, viewReturnOk, FormsConstants.PARAMETER_ID_STEP, _step.getId( ) );
@@ -538,6 +542,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
         else
         {
             applyColumnChoiceUnderStepLock( request, findDisplayOfComposite( _step.getIdForm( ), _group.getId( ), CompositeDisplayType.GROUP ) );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "forms.modifyGroup", Map.of( "id_form", _step.getIdForm( ), "id_step", _step.getId( ), "id_group", _group.getId( ) ) );
             addInfo( INFO_GROUP_UPDATED, getLocale( ) );
         }
 
@@ -1167,6 +1172,7 @@ public abstract class AbstractFormQuestionJspBean extends AbstractJspBean
                 throw new FormBuilderException( FormBuilderService.ERROR_DISPLAY_NOT_FOUND );
             }
             _formBuilderService.duplicateQuestion( _step.getIdForm( ), displayToCopy.getId( ), getLocale( ) );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.copyQuestion", Map.of( "id_form", _step.getIdForm( ), "id_step", _step.getId( ), "id_question_source", nIdQuestion ) );
             return true;
         }
         catch( FormBuilderException e )

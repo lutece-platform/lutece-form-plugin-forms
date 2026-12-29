@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.admin;
 
+import fr.paris.lutece.portal.service.security.AccessLoggerConstants;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -445,6 +446,7 @@ public class FormStepJspBean extends AbstractJspBean
 
         StepHome.create( _step );
         _formService.removeBackupsByForm( _step.getIdForm( ) );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.createStep", Map.of( "id_form", _step.getIdForm( ), "id_step", _step.getId( ) ) );
         addInfo( INFO_STEP_CREATED, getLocale( ) );
 
         // The previous step must be a step of the same form
@@ -550,6 +552,7 @@ public class FormStepJspBean extends AbstractJspBean
                     String json = _formJsonService.jsonExportStep( nIdForm, nIdStep );
                     ImportReport report = new ImportReport( getLocale( ) );
                     _formJsonService.jsonImportStep( nIdForm, json, report );
+                    logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.copyStep", Map.of( "id_form", nIdForm, "id_step_source", nIdStep ) );
                     addInfo( INFO_STEP_COPIED, getLocale( ) );
                     report.getMessages( ).forEach( this::addWarning );
                 }
@@ -620,6 +623,7 @@ public class FormStepJspBean extends AbstractJspBean
         _stepService.removeStep( nIdStep );
         FormResponseStepHome.removeByStep( nIdStep );
         _formService.removeBackupsByForm( nIdForm );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_DELETE, "forms.removeStep", Map.of( "id_form", nIdForm, "id_step", nIdStep ) );
 
         addInfo( INFO_STEP_REMOVED, getLocale( ) );
 
@@ -759,6 +763,7 @@ public class FormStepJspBean extends AbstractJspBean
         }
 
         StepHome.update( _step );
+        logAdminAction( AccessLoggerConstants.EVENT_TYPE_MODIFY, "forms.modifyStep", Map.of( "id_form", nIdForm, "id_step", nIdStep ) );
         addInfo( INFO_STEP_UPDATED, getLocale( ) );
 
         return redirect( request, VIEW_MANAGE_STEPS, FormsConstants.PARAMETER_ID_FORM, nIdForm );
@@ -829,6 +834,7 @@ public class FormStepJspBean extends AbstractJspBean
             String content = _formJsonService.jsonExportStep( step.getIdForm( ), step.getId( ) );
             MVCUtils.addDownloadHeaderToResponse( response, FileUtil.normalizeFileName( step.getTitle( ) ) + ".json", "application/json" );
             ResponseBodyWriter.write( response, content );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_READ, "forms.exportStep", Map.of( "id_form", step.getIdForm( ), "id_step", nIdStep ) );
         }
         catch( IOException e )
         {
@@ -851,6 +857,7 @@ public class FormStepJspBean extends AbstractJspBean
             checkWorkgroupPermission(nIdForm, multipartRequest);
             ImportReport report = new ImportReport( getLocale( ) );
             _formJsonService.jsonImportStep( nIdForm, new String( fileItem.get( ), StandardCharsets.UTF_8 ), report );
+            logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.importStep", Map.of( "id_form", nIdForm ) );
             addInfo( INFO_STEP_CREATED, getLocale( ) );
             report.getMessages( ).forEach( this::addWarning );
         }
@@ -885,6 +892,7 @@ public class FormStepJspBean extends AbstractJspBean
             {
                 ImportReport report = new ImportReport( getLocale( ) );
                 _formJsonService.jsonImportStep( nIdForm, template, report );
+                logAdminAction( AccessLoggerConstants.EVENT_TYPE_CREATE, "forms.importStep", Map.of( "id_form", nIdForm, "id_template", nIdTemplate ) );
                 addInfo( INFO_STEP_CREATED, getLocale( ) );
                 report.getMessages( ).forEach( this::addWarning );
             }
