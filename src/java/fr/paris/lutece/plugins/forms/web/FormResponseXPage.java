@@ -287,7 +287,7 @@ public class FormResponseXPage extends MVCApplication
             }
             else
             {
-                LOGGER.error( "Error processing action for id response '{}' - cause : {}", nIdFormResponse, e.getMessage( ), e );
+                LOGGER.error( "Error processing action for id response '{}'", nIdFormResponse, e );
                 addError( MESSAGE_ACTION_ERROR, locale );
             }
         }
