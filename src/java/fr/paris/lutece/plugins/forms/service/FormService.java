@@ -687,7 +687,8 @@ public class FormService
     /**
      * Fires a form response event to the asynchronous observers. While the server stops, its executor refuses new tasks:
      * the observers are then notified in the current thread, so that a response saved during the shutdown is still
-     * indexed and the request does not fail
+     * indexed and the request does not fail. The observers read the response again: the event leaves after the commit of the
+     * transaction in progress on the pool of the plugin, and is dropped if it is rolled back
      *
      * @param event
      *            the event
@@ -696,7 +697,8 @@ public class FormService
      */
     static void fireAsync( Event<FormResponseEvent> event, FormResponseEvent formResponseEvent )
     {
-        AsyncEvents.fire( event, formResponseEvent );
+        // a workflow task may save or duplicate a response inside the transaction of its action
+        TransactionManager.runAfterCommit( FormsPlugin.getPlugin( ), ( ) -> AsyncEvents.fire( event, formResponseEvent ) );
     }
 
     // FORM RESPONSE CREATION

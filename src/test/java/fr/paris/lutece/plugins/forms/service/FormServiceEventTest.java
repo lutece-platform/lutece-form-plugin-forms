@@ -47,6 +47,8 @@ import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.Test;
 
 import fr.paris.lutece.plugins.forms.service.event.FormResponseEvent;
+import fr.paris.lutece.test.LuteceTestCase;
+import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.event.Event;
 import jakarta.enterprise.event.NotificationOptions;
 import jakarta.enterprise.util.TypeLiteral;
@@ -55,7 +57,7 @@ import jakarta.enterprise.util.TypeLiteral;
  * Form response events fired while the server stops: the executor refuses the task, the observers are notified in the
  * current thread
  */
-public class FormServiceEventTest
+public class FormServiceEventTest extends LuteceTestCase
 {
     @Test
     public void testEventFiredWithTheDefaultExecutor( )
@@ -79,6 +81,37 @@ public class FormServiceEventTest
         List<String> listRun = new ArrayList<>( );
         options.getExecutor( ).execute( ( ) -> listRun.add( Thread.currentThread( ).getName( ) ) );
         assertEquals( List.of( Thread.currentThread( ).getName( ) ), listRun );
+    }
+
+    /**
+     * A workflow task duplicates or saves a response inside the transaction of its action: the event leaves after the outermost commit
+     */
+    @Test
+    public void testEventLeavesAfterTheCommit( )
+    {
+        RecordingEvent event = new RecordingEvent( false );
+        TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
+        TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
+        FormService.fireAsync( event, new FormResponseEvent( 1 ) );
+        TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
+        assertEquals( 0, event._listOptions.size( ) );
+
+        TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
+        assertEquals( 1, event._listOptions.size( ) );
+    }
+
+    /**
+     * The response is not saved: there is no event
+     */
+    @Test
+    public void testNoEventAfterARollback( )
+    {
+        RecordingEvent event = new RecordingEvent( false );
+        TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
+        FormService.fireAsync( event, new FormResponseEvent( 1 ) );
+        TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
+
+        assertEquals( 0, event._listOptions.size( ) );
     }
 
     /**
