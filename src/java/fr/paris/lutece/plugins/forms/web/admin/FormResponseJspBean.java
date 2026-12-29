@@ -664,6 +664,13 @@ public class FormResponseJspBean extends AbstractJspBean
 			// The response is not saved: no form action on it
 			return redirectView( request, VIEW_ERROR );
 		}
+        catch ( AppException e )
+        {
+            // The response has been rolled back : tell the user rather than let them believe it was saved
+            LOGGER.error( "Unable to save the response of the form {}. The response has been rolled back.", form.getId( ), e );
+            addError( FormsConstants.MESSAGE_ERROR_SAVING_FORM_RESPONSE, getLocale( ) );
+            return redirectView( request, VIEW_ERROR );
+        }
         
         try
         {

@@ -153,21 +153,33 @@ public class FormService
      *            the form response to save
      * @throws MaxFormResponseException 
      * 			 the MaxFormResponseException Runtime Exception
-     * 
+     *             <p>When the response is not saved, it gets back its identifier and its draft state: the user may send the same object again from the
+     *             session, and it must not be taken for a response already saved.</p>
      */
     public void saveForm( Form form, FormResponse formResponse )
     {
         // A new response, or a draft submitted now, counts in the quotas; the update of a submitted response does not
-        boolean bNewFinalResponse = ( formResponse.getId( ) <= 0 ) || formResponse.isFromSave( );
+        int nIdBefore = formResponse.getId( );
+        boolean bDraftBefore = formResponse.isFromSave( );
+        boolean bNewFinalResponse = ( nIdBefore <= 0 ) || bDraftBefore;
         boolean quotaGuarded = ( form.getMaxNumberResponse( ) != 0 || form.isOneResponseByUser( ) ) && bNewFinalResponse;
 
-        if ( quotaGuarded )
+        try
         {
-            saveFormUnderQuotaLock( form, formResponse );
+            if ( quotaGuarded )
+            {
+                saveFormUnderQuotaLock( form, formResponse );
+            }
+            else
+            {
+                saveFormInTransaction( formResponse );
+            }
         }
-        else
+        catch( RuntimeException e )
         {
-            saveFormInTransaction( formResponse );
+            formResponse.setId( nIdBefore );
+            formResponse.setFromSave( bDraftBefore );
+            throw e;
         }
 
         fireFormResponseEventCreation( formResponse );

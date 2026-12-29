@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.forms.service;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,7 @@ import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormHome;
 import fr.paris.lutece.plugins.forms.business.FormResponse;
 import fr.paris.lutece.plugins.forms.business.FormResponseHome;
+import fr.paris.lutece.plugins.forms.business.FormResponseStep;
 import fr.paris.lutece.plugins.forms.exception.FormResponseAlreadySubmittedException;
 import fr.paris.lutece.plugins.forms.exception.MaxFormResponseException;
 import fr.paris.lutece.test.LuteceTestCase;
@@ -121,6 +123,84 @@ public class FormServiceDraftTest extends LuteceTestCase
         _formService.removeFormBackup( draft );
 
         assertNull( FormResponseHome.loadById( draft.getId( ) ) );
+    }
+
+    /**
+     * A response kept in the session is sent again after a failure: it must be created, not taken for a response already saved
+     */
+    @Test
+    public void testResponseSentAgainAfterAFailure( )
+    {
+        FailingOnceResponse formResponse = new FailingOnceResponse( );
+        formResponse.setFormId( _form.getId( ) );
+        formResponse.setGuid( "guid" );
+        formResponse.setSteps( new ArrayList<>( ) );
+
+        assertThrows( IllegalStateException.class, ( ) -> _formService.saveForm( _form, formResponse ) );
+        assertEquals( 0, formResponse.getId( ) );
+
+        _formService.saveForm( _form, formResponse );
+        assertNotNull( FormResponseHome.loadById( formResponse.getId( ) ) );
+    }
+
+    /**
+     * After a failure, a draft is still a draft in the session as in the database, so that the quota is checked when it is sent again
+     */
+    @Test
+    public void testDraftSentAgainAfterAFailure( )
+    {
+        FormResponse draft = createResponse( true );
+        FailingOnceResponse formResponse = new FailingOnceResponse( );
+        formResponse.setId( draft.getId( ) );
+        formResponse.setFormId( _form.getId( ) );
+        formResponse.setGuid( "guid" );
+        formResponse.setFromSave( true );
+        formResponse.setUpdateStatus( draft.getUpdateStatus( ) );
+        formResponse.setSteps( new ArrayList<>( ) );
+
+        assertThrows( IllegalStateException.class, ( ) -> _formService.saveForm( _form, formResponse ) );
+        assertTrue( formResponse.isFromSave( ) );
+        assertTrue( FormResponseHome.loadById( draft.getId( ) ).isFromSave( ) );
+
+        _form.setMaxNumberResponse( 1 );
+        createResponse( false );
+        assertThrows( MaxFormResponseException.class, ( ) -> _formService.saveForm( _form, formResponse ) );
+    }
+
+    /**
+     * The same object is saved as a draft two times, then submitted, as in a session of the back office
+     */
+    @Test
+    public void testNewDraftSavedTwiceThenSubmitted( )
+    {
+        FormResponse formResponse = new FormResponse( );
+        formResponse.setFormId( _form.getId( ) );
+        formResponse.setGuid( "guid" );
+        formResponse.setSteps( new ArrayList<>( ) );
+
+        _formService.saveFormForBackup( formResponse );
+        _formService.saveFormForBackup( formResponse );
+        assertTrue( FormResponseHome.loadById( formResponse.getId( ) ).isFromSave( ) );
+
+        _formService.saveForm( _form, formResponse );
+        assertFalse( FormResponseHome.loadById( formResponse.getId( ) ).isFromSave( ) );
+    }
+
+    /** Fails once, when its steps are saved after the response itself */
+    private static class FailingOnceResponse extends FormResponse
+    {
+        private static final long serialVersionUID = 1L;
+        private int _nCalls;
+
+        @Override
+        public List<FormResponseStep> getSteps( )
+        {
+            if ( ++_nCalls == 2 )
+            {
+                throw new IllegalStateException( "test" );
+            }
+            return super.getSteps( );
+        }
     }
 
     private FormResponse createResponse( boolean bDraft )
