@@ -11,6 +11,7 @@
 		<@chList class='list-uploaded-files mb-3' id='list_${idName!}' params={"hidden": true, "aria-labelledby": "label_${idName}"}>
 		<#list list_responses as response>
 		<#if response.file?exists>
+			<#assign octetNumber=0 octetUnit='o'>
 			<#if response.file.size??>
 				<#assign fileSize=response.file.size>
 				<#if fileSize lt 1024 >
@@ -25,7 +26,7 @@
 				</#if>
 			</#if>
 			<@chItem id='file_${idName!}_${response.file.title!}'>
-				<@cInline type='small'>${response.file.title} - ${octetNumber?string["0.##"]} ${octetUnit}</@cInline>
+				<@cInline type='small'><#if response.file.title?has_content>${response.file.title} - ${octetNumber?string["0.##"]} ${octetUnit}<#else>#i18n{forms.entry.files.notFound}</#if></@cInline>
 			</@chItem>
 			<#if response.file.mimeType?? && response.file.mimeType?contains('image')>
 				<#assign filesList += ['${idName!}_${response.file.title!}']>
