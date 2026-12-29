@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.forms.web.entrytype;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
 import jakarta.enterprise.inject.spi.CDI;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +68,7 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
  */
 public class EntryTypeDefaultDataService implements IEntryDataService
 {
+    private static final RepeatedErrorLog FILES_WITHOUT_CONTENT = new RepeatedErrorLog( LogManager.getLogger( ) );
     private String _strEntryServiceName = StringUtils.EMPTY;
 
     /**
@@ -146,8 +149,13 @@ public class EntryTypeDefaultDataService implements IEntryDataService
             // error is dropped here. A file whose content is missing is the one thing that cannot be kept : it
             // would be stored as a file that can never be downloaded, and nothing would tell it afterwards. The
             // error is rebuilt rather than reused : getResponseData may have returned null even for such a file.
-            formQuestionResponse.setError(
-                    hasFileWithoutContent( formQuestionResponse ) ? buildFileWithoutContentError( question, error, request.getLocale( ) ) : null );
+            boolean bWithoutContent = hasFileWithoutContent( formQuestionResponse );
+            if ( bWithoutContent )
+            {
+                FILES_WITHOUT_CONTENT.warnWithoutException( String.valueOf( question.getId( ) ), "Question " + question.getId( ) + " of the step " + question.getIdStep( )
+                        + ": an uploaded file has no content, the answer is refused" );
+            }
+            formQuestionResponse.setError( bWithoutContent ? buildFileWithoutContentError( question, error, request.getLocale( ) ) : null );
         }
 
         return formQuestionResponse;

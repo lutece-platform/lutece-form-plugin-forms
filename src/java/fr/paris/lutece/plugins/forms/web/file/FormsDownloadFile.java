@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.web.file;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -74,6 +75,7 @@ import fr.paris.lutece.util.filesystem.FileSystemUtil;
  */
 public final class FormsDownloadFile
 {
+    private static final RepeatedErrorLog MISSING_FILES = new RepeatedErrorLog( LogManager.getLogger( ) );
     private static final Logger LOGGER = LogManager.getLogger( );
 
     // Messages
@@ -153,7 +155,10 @@ public final class FormsDownloadFile
         {
             return AdminMessageService.getMessageUrl( request, Messages.USER_ACCESS_DENIED, AdminMessage.TYPE_STOP );
         }
-		addFileContentToResponse(  response,  nIdFile );
+        if ( !addFileContentToResponse( response, nIdFile ) )
+        {
+            warnMissingFile( nIdFile, nIdResponse );
+        }
         return AdminMessageService.getMessageUrl( request, MESSAGE_ERROR_DURING_DOWNLOAD_FILE, AdminMessage.TYPE_STOP );
     }
     
@@ -186,9 +191,23 @@ public final class FormsDownloadFile
                 {
                     return;
                 }
+                warnMissingFile( nIdFile, formQuestionResponse.getIdFormResponse( ) );
 	        }  
         }
         redirectToDownloadError( request, response );
+    }
+
+    /**
+     * Tells once by file that the content of a file of a response is lost
+     *
+     * @param nIdFile
+     *            the id of the file, already checked: it is a file of the response
+     * @param nIdFormResponse
+     *            the id of the form response
+     */
+    private static void warnMissingFile( int nIdFile, int nIdFormResponse )
+    {
+        MISSING_FILES.warnWithoutException( String.valueOf( nIdFile ), "The file " + nIdFile + " of the form response " + nIdFormResponse + " has no content: it cannot be downloaded" );
     }
 
     /**

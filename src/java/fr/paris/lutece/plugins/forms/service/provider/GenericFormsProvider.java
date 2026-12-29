@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.service.provider;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -79,14 +80,13 @@ import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.file.FileUtil;
 import fr.paris.lutece.util.url.UrlItem;
 
 public abstract class GenericFormsProvider {
-    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog FILE_ERRORS = new RepeatedErrorLog( LogManager.getLogger( ) );
 
 	// PROPERTY
 	private static final String PROPERTY_EXPORT_IMAGES_IN_BASE64 = "forms.export.image.base64";
@@ -187,13 +187,17 @@ public abstract class GenericFormsProvider {
 							{
 								try {
 									IFileStoreServiceProvider fss = CDI.current( ).select( FileService.class ).get( ).getFileStoreServiceProvider( file.getOrigin( ) );
-									file = fss.getFile(file.getFileKey() );
-
-									file.setUrl(fss.getFileDownloadUrlFO( file.getFileKey()));
-
+									File storedFile = fss.getFile( file.getFileKey( ) );
+									if ( storedFile == null )
+									{
+										throw new FileServiceException( "no file", null );
+									}
+									storedFile.setUrl( fss.getFileDownloadUrlFO( storedFile.getFileKey( ) ) );
+									file = storedFile;
 								}
 								catch (FileServiceException e) {
-									LOGGER.error("Error getting file from file store service provider", e);
+									FILE_ERRORS.errorWithoutMessages( String.valueOf( file.getOrigin( ) ), "The file " + file.getFileKey( ) + " of the store '" + file.getOrigin( )
+											+ "' cannot be read (form response " + formQuestionResponse.getIdFormResponse( ) + ")", e );
 								}
 							}
 						}

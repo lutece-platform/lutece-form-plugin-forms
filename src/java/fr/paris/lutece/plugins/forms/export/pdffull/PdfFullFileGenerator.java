@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.forms.export.pdffull;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import fr.paris.lutece.portal.service.i18n.I18nService;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -66,6 +69,12 @@ import fr.paris.lutece.util.html.HtmlTemplate;
 
 public class PdfFullFileGenerator extends AbstractPdfFileGenerator
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final String MISSING_ATTACHMENTS_FILE = "missing-attachments.txt";
+    private static final String MESSAGE_MISSING_ATTACHMENTS = "forms.export.pdffull.missingAttachments";
+    private static final int MAX_IDS = 20;
+    private int _nMissingAttachments;
+    private int _nWrittenAttachments;
     private static final String DEFAULT_ATTACHMENT_NAME = "attachment";
     private boolean _hasMultipleFiles = false;
     
@@ -128,6 +137,16 @@ public class PdfFullFileGenerator extends AbstractPdfFileGenerator
                 _listFormFilter, _sortConfig );
         _hasMultipleFiles = listFormResponseItems.size( ) > 1;
         generateOneFormResponsePerFile(directoryFile, listFormResponseItems);
+        if ( _nMissingAttachments > 0 && _nWrittenAttachments == 0 )
+        {
+            // not a few lost files: the storage of the files does not answer, or was not restored
+            throw exportFailed( directoryFile, listFormResponseItems.stream( ).map( FormResponseItem::getIdFormResponse ).limit( MAX_IDS ).collect( Collectors.toList( ) ),
+                    new IOException( "No attachment found" ) );
+        }
+        if ( _nMissingAttachments > 0 )
+        {
+            LOGGER.warn( "Full PDF export of {} form response(s) generated without {} attachment(s)", listFormResponseItems.size( ), _nMissingAttachments );
+        }
     }
 
     private void generateOneFormResponsePerFile(Path directoryFile, List<FormResponseItem> listFormResponseItems) throws IOException
@@ -180,16 +199,21 @@ public class PdfFullFileGenerator extends AbstractPdfFileGenerator
     {
         List<Response> listResponse = formResponse.getSteps( ).stream( ).flatMap( frs -> frs.getQuestions( ).stream( ) )
                 .flatMap( fqr -> fqr.getEntryResponse( ).stream( ) ).collect( Collectors.toList( ) );
-        List<String> fileNames = new ArrayList<>( );
+        // the name of the list of the missing files is reserved
+        List<String> fileNames = new ArrayList<>( List.of( MISSING_ATTACHMENTS_FILE ) );
+        List<Integer> listMissing = new ArrayList<>( );
         List<Path> listAttachments = new ArrayList<>( );
         for ( Response response : listResponse )
         {
             if ( response.getFile( ) != null )
             {
                 fr.paris.lutece.portal.business.file.File coreFile = FileHome.findByPrimaryKey( response.getFile( ).getIdFile( ) );
-                if (coreFile == null)
+                PhysicalFile physicalFile = ( coreFile == null || coreFile.getPhysicalFile( ) == null ) ? null
+                        : PhysicalFileHome.findByPrimaryKey( coreFile.getPhysicalFile( ).getIdPhysicalFile( ) );
+                if ( physicalFile == null || physicalFile.getValue( ) == null )
                 {
-                	continue;
+                    listMissing.add( response.getFile( ).getIdFile( ) );
+                    continue;
                 }
 
                 // the title of a file may come from the front office (camera question): only a plain name inside the export directory
@@ -209,19 +233,29 @@ public class PdfFullFileGenerator extends AbstractPdfFileGenerator
                 Path attachment = directoryFile.resolve( filename ).normalize( );
                 if ( !directoryFile.normalize( ).equals( attachment.getParent( ) ) )
                 {
+                    listMissing.add( response.getFile( ).getIdFile( ) );
                     continue;
                 }
 
-                PhysicalFile physicalFile = PhysicalFileHome.findByPrimaryKey( coreFile.getPhysicalFile( ).getIdPhysicalFile( ) );
-                if (physicalFile != null)
+                try ( OutputStream outputStream = Files.newOutputStream( attachment ) )
                 {
-                	try ( OutputStream outputStream = Files.newOutputStream( attachment ) )
-                    {
-                        outputStream.write( physicalFile.getValue( ) );
-                    }
-                    listAttachments.add( attachment );
+                    outputStream.write( physicalFile.getValue( ) );
                 }
+                listAttachments.add( attachment );
+                _nWrittenAttachments++;
             }
+        }
+        if ( !listMissing.isEmpty( ) )
+        {
+            // the agent must not take the archive for a complete one
+            _nMissingAttachments += listMissing.size( );
+            LOGGER.warn( "Full PDF export: the files {} of the form response {} have no content, they are listed in {}", listMissing, formResponse.getId( ),
+                    MISSING_ATTACHMENTS_FILE );
+            Path missing = directoryFile.resolve( MISSING_ATTACHMENTS_FILE );
+            Files.writeString( missing, I18nService.getLocalizedString( MESSAGE_MISSING_ATTACHMENTS, new Object [ ] {
+                    String.valueOf( formResponse.getId( ) ), listMissing.stream( ).map( String::valueOf ).collect( Collectors.joining( ", " ) )
+            }, I18nService.getDefaultLocale( ) ) );
+            listAttachments.add( missing );
         }
     	return listAttachments;
     }

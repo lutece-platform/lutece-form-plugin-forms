@@ -104,6 +104,7 @@ import jakarta.enterprise.inject.spi.CDI;
 
 public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final int MAX_LOGGED_IDS = 20;
 	
 	protected static final String CONSTANT_MIME_TYPE_PDF = "application/pdf";
 	protected static final String EXTENSION_PDF = ".pdf";
@@ -540,7 +541,9 @@ public abstract class AbstractPdfFileGenerator extends AbstractFileGenerator {
      */
     protected static IOException exportFailed( Path directoryFile, List<Integer> listIdFormResponse, Exception e )
     {
-        LOGGER.error( "PDF export stopped, form response(s) {} cannot be generated", listIdFormResponse, RepeatedErrorLog.withoutMessages( e ) );
+        // the first ones are enough to find the export: a file may group hundreds of responses
+        LOGGER.error( "PDF export stopped, one of {} form response(s) cannot be generated, the first ones are {}", listIdFormResponse.size( ),
+                listIdFormResponse.stream( ).limit( MAX_LOGGED_IDS ).toList( ), RepeatedErrorLog.withoutMessages( e ) );
         java.io.File [ ] files = directoryFile.toFile( ).listFiles( );
         if ( files != null )
         {

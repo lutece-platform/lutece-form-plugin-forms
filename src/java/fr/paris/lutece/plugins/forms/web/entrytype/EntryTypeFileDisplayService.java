@@ -59,7 +59,7 @@ import fr.paris.lutece.portal.service.file.FileServiceException;
 import fr.paris.lutece.portal.service.file.IFileStoreServiceProvider;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
 
 /**
@@ -67,7 +67,7 @@ import fr.paris.lutece.portal.service.upload.MultipartItem;
  */
 public class EntryTypeFileDisplayService implements IEntryDisplayService
 {
-    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog FILE_ERRORS = new RepeatedErrorLog( LogManager.getLogger( ) );
     protected static final String MARK_UPLOAD_HANDLER = "uploadHandler";
     private String _strEntryServiceName = StringUtils.EMPTY;
     private FileService _fileService = CDI.current( ).select( FileService.class ).get( );
@@ -155,6 +155,7 @@ public class EntryTypeFileDisplayService implements IEntryDisplayService
                     {
                         IFileStoreServiceProvider fss = _fileService.getFileStoreServiceProvider( response.getFile( ).getOrigin( ) );
                         File file = fss.getFile( response.getFile( ).getFileKey( ) );
+                        checkFound( file );
 
                         file.setUrl(displayType.isFront( ) ? fss.getFileDownloadUrlFO( file.getFileKey()) : fss.getFileDownloadUrlBO(file.getFileKey()));
 
@@ -178,7 +179,7 @@ public class EntryTypeFileDisplayService implements IEntryDisplayService
                 }
                 catch (FileServiceException e) 
                 {
-                    LOGGER.error("Error getting file from file store service provider", e);
+                    logUnreadableFile( response, e );
                 }
             }
         }
@@ -217,13 +218,14 @@ public class EntryTypeFileDisplayService implements IEntryDisplayService
                     try {
                         IFileStoreServiceProvider fss = _fileService.getFileStoreServiceProvider( response.getFile().getOrigin() );
                         file = fss.getFile(file.getFileKey() );
+                        checkFound( file );
 
                         file.setUrl(displayType.isFront( ) ? fss.getFileDownloadUrlFO( file.getFileKey()) : fss.getFileDownloadUrlBO(file.getFileKey()));
 
                         response.setFile( file );
                     }
                     catch (FileServiceException e) {
-                        LOGGER.error("Error getting file from file store service provider", e);
+                        logUnreadableFile( response, e );
                     }
                 }
             }
@@ -237,5 +239,27 @@ public class EntryTypeFileDisplayService implements IEntryDisplayService
     public IFormColumn getFormColumn( int nFormColumnPosition, String strColumnTitle )
     {
         return null;
+    }
+
+    private static void checkFound( File file ) throws FileServiceException
+    {
+        if ( file == null )
+        {
+            throw new FileServiceException( "The file store does not have the file" );
+        }
+    }
+
+    /**
+     * Tells that a file cannot be displayed: counted by file store, which is the usual cause
+     *
+     * @param response
+     *            the answer that holds the file
+     * @param e
+     *            the error
+     */
+    private static void logUnreadableFile( Response response, FileServiceException e )
+    {
+        FILE_ERRORS.errorWithoutMessages( String.valueOf( response.getFile( ).getOrigin( ) ), "The file of the answer " + response.getIdResponse( ) + " cannot be read in the store '"
+                + response.getFile( ).getOrigin( ) + "'", e );
     }
 }

@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.forms.util;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
 import java.sql.Date;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -99,6 +101,7 @@ import fr.paris.lutece.util.url.UrlItem;
 
 public class FormsResponseUtils
 {
+    private static final RepeatedErrorLog NO_DATA_SERVICE = new RepeatedErrorLog( LogManager.getLogger( ) );
 	private FormsResponseUtils( )
 	{
 
@@ -379,6 +382,8 @@ public class FormsResponseUtils
             
             if ( entryDataService == null )
             {
+                NO_DATA_SERVICE.errorWithoutException( String.valueOf( question.getId( ) ), "The answer to the question " + question.getId( )
+                        + " is not saved: its entry type '" + question.getEntry( ).getEntryType( ).getBeanName( ) + "' has no data service" );
             	continue;
             }
 
