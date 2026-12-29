@@ -48,6 +48,7 @@ import fr.paris.lutece.plugins.forms.business.FormResponseStep;
 import fr.paris.lutece.plugins.forms.exception.FormResponseAlreadySubmittedException;
 import fr.paris.lutece.plugins.forms.exception.MaxFormResponseException;
 import fr.paris.lutece.test.LuteceTestCase;
+import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.inject.Inject;
 
 /**
@@ -165,6 +166,29 @@ public class FormServiceDraftTest extends LuteceTestCase
         _form.setMaxNumberResponse( 1 );
         createResponse( false );
         assertThrows( MaxFormResponseException.class, ( ) -> _formService.saveForm( _form, formResponse ) );
+    }
+
+    /**
+     * A new draft that is not saved can be saved again, then submitted
+     */
+    @Test
+    public void testNewDraftSavedAgainAfterAFailure( )
+    {
+        // the steps are read once before their save in saveForm, not in the save of a draft
+        FailingOnceResponse formResponse = new FailingOnceResponse( );
+        formResponse.setFormId( _form.getId( ) );
+        formResponse.setGuid( "guid" );
+        formResponse.setSteps( new ArrayList<>( ) );
+        formResponse.getSteps( );
+
+        assertThrows( IllegalStateException.class, ( ) -> _formService.saveFormForBackup( formResponse ) );
+        assertEquals( 0, formResponse.getId( ) );
+        assertNull( TransactionManager.getCurrentTransaction( FormsPlugin.getPlugin( ) ) );
+
+        _formService.saveFormForBackup( formResponse );
+        assertTrue( FormResponseHome.loadById( formResponse.getId( ) ).isFromSave( ) );
+        _formService.saveForm( _form, formResponse );
+        assertFalse( FormResponseHome.loadById( formResponse.getId( ) ).isFromSave( ) );
     }
 
     /**

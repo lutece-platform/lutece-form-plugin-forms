@@ -433,13 +433,33 @@ public class FormService
     }
 
     /**
-     * Saves the specified form for a backup
+     * Saves the specified form for a backup. When it is not saved, the response gets back its identifier and its draft state, as in
+     * {@link #saveForm(Form, FormResponse)}. The transaction is not the one of an annotation, whose commit is done after the end of the method.
      * 
      * @param formResponse
      *            The form response to save
      */
-    @Transactional
     public void saveFormForBackup( FormResponse formResponse )
+    {
+        int nIdBefore = formResponse.getId( );
+        boolean bDraftBefore = formResponse.isFromSave( );
+
+        TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
+        try
+        {
+            saveDraft( formResponse );
+            TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
+        }
+        catch( RuntimeException e )
+        {
+            TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
+            formResponse.setId( nIdBefore );
+            formResponse.setFromSave( bDraftBefore );
+            throw e;
+        }
+    }
+
+    private void saveDraft( FormResponse formResponse )
     {
         formResponse.setFromSave( Boolean.TRUE );
 
