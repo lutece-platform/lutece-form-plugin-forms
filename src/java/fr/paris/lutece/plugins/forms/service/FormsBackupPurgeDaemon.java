@@ -62,35 +62,55 @@ public class FormsBackupPurgeDaemon extends Daemon {
         List<Form> formsList = FormHome.getFormList();
         for ( Form form : formsList)
         {
-            if ( form.getBackupStoragePeriod() >= 0 )
+            if ( form.getBackupStoragePeriod( ) >= 0 )
             {
-                FormResponseFilter formResponseFilter = new FormResponseFilter();
-                formResponseFilter.setIdForm(List.of(form.getId()));
-                formResponseFilter.setFromSave(true);
-                if( form.getBackupStoragePeriod() > 0 )
-                {
-                    formResponseFilter.setAfterDateUpdate(
-                            Timestamp.valueOf(LocalDateTime.now().minusDays(form.getBackupStoragePeriod())));
-                }
-                List<FormResponse> formResponses = FormResponseHome.getFormResponseByFilter(formResponseFilter);
-
-                for (FormResponse formResponse : formResponses)
-                {
-                    _formService.removeFormBackup(formResponse);
-                }
-
-                if( !formResponses.isEmpty() )
-                {
-                    StringBuilder log = new StringBuilder();
-                    log.append( "Purge of " ).append( formResponses.size() ).append( " backup(s) for form " ).append( form.getTitle() );
-                    LOGGER.debug( log );
-                    countHandled( "form backup(s) removed", formResponses.size( ) );
-                    lastRunlog.append( log ).append( "\n" );
-                }
+                purge( form, lastRunlog );
             }
         }
 
         setLastRunLogs( lastRunlog.toString() );
     }
 
+    /**
+     * Removes the backups of a form that are too old. A failure does not stop the purge of the other forms
+     *
+     * @param form
+     *            the form
+     * @param lastRunlog
+     *            the text of the last run
+     */
+    private void purge( Form form, StringBuilder lastRunlog )
+    {
+        int nRemoved = 0;
+        try
+        {
+            FormResponseFilter formResponseFilter = new FormResponseFilter( );
+            formResponseFilter.setIdForm( List.of( form.getId( ) ) );
+            formResponseFilter.setFromSave( true );
+            if ( form.getBackupStoragePeriod( ) > 0 )
+            {
+                formResponseFilter.setAfterDateUpdate( Timestamp.valueOf( LocalDateTime.now( ).minusDays( form.getBackupStoragePeriod( ) ) ) );
+            }
+            for ( FormResponse formResponse : FormResponseHome.getFormResponseByFilter( formResponseFilter ) )
+            {
+                // a response submitted in the meantime is no longer a backup
+                if ( _formService.removeFormBackup( formResponse ) )
+                {
+                    nRemoved++;
+                }
+            }
+        }
+        catch( RuntimeException e )
+        {
+            countFailed( );
+            LOGGER.error( "The purge of the backups of the form {} failed after {} removal(s)", form.getId( ), nRemoved, e );
+        }
+
+        if ( nRemoved > 0 )
+        {
+            countHandled( "form backup(s) removed", nRemoved );
+            LOGGER.info( "{} backup(s) of the form {} removed: not changed for more than {} day(s)", nRemoved, form.getId( ), form.getBackupStoragePeriod( ) );
+            lastRunlog.append( nRemoved ).append( " backup(s) removed for the form " ).append( form.getId( ) ).append( "\n" );
+        }
+    }
 }

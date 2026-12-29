@@ -447,9 +447,10 @@ public class FormService
      * 
      * @param formResponse
      *            The form response to remove
+     * @return true if it was removed, false if it is no longer a draft
      */
     @Transactional
-    public void removeFormBackup( FormResponse formResponse )
+    public boolean removeFormBackup( FormResponse formResponse )
     {
         // The flag of the response in memory may be stale: only a response that is still a draft in the database is removed
         if ( formResponse.getId( ) > 0 && FormResponseHome.removeIfDraft( formResponse.getId( ) ) )
@@ -460,7 +461,9 @@ public class FormService
             }
 
             FormResponseStepHome.removeByFormResponse( formResponse.getId( ) );
+            return true;
         }
+        return false;
     }
 
     /**
@@ -487,6 +490,11 @@ public class FormService
 
             FormResponseStepHome.removeByFormResponse( backup.getId( ) );
             FormResponseHome.remove( backup.getId( ) );
+        }
+
+        if ( !listBackups.isEmpty( ) )
+        {
+            LOGGER.info( "Form {}: its steps have changed, {} form response(s) saved but not submitted are removed", nIdForm, listBackups.size( ) );
         }
     }
 
@@ -541,9 +549,10 @@ public class FormService
      *            The identifier of the form to be deleted
      * @param adminUser
      *            the user
+     * @return the number of responses removed with the form
      */
     @Transactional
-    public void removeForm( int nIdForm, AdminUser adminUser )
+    public int removeForm( int nIdForm, AdminUser adminUser )
     {
         List<Step> listStep = StepHome.getStepsListByForm( nIdForm );
         List<FormResponse> listFormResponse = FormResponseHome.selectAllFormResponsesUncompleteByIdForm( nIdForm );
@@ -581,6 +590,8 @@ public class FormService
         {
             fireFormResponseEventDelete( formResponse );
         }
+
+        return listFormResponse.size( );
     }
 
     /**
