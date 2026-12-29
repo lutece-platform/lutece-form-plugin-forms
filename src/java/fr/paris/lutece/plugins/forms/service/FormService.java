@@ -195,7 +195,7 @@ public class FormService
                 if ( !FormsResponseUtils.checkIfUserResponseForm( form, formResponse.getGuid( ) ) )
                 {
                     throw new MaxFormResponseException(
-                            "The maximum number of response has been reached for this user on the form: " + form.getTitle( ) );
+                            "The maximum number of response has been reached for this user on the form " + form.getId( ) );
                 }
                 saveForm( formResponse );
                 TransactionManager.commitTransaction( FormsPlugin.getPlugin( ) );
