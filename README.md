@@ -108,6 +108,9 @@ The daemon `formsIndexerDaemon` (every 30 seconds by default, `daemon.formsIndex
 * A change made while a full indexing runs keeps its action, for the next incremental indexing.
 * A response that cannot be indexed keeps its action and its former document in the index, and is tried again at the next run. The error is written the 1st, 10th, 100th time and at least every 15 minutes, with the id of the response only.
 * The other responses of the same batch are indexed.
+* At the end of a run, a WARN gives the number of responses not indexed and the ids of the first 20.
+* The former index is deleted only when the new one is in its place. If the new one cannot be moved, the former one is put back.
+* A full indexing that cannot run because another one holds the lock, or that is stopped with the application, stays requested for the next run. A full indexing that fails, or that is too long, must be requested again: the log says so. When each instance has its own index, the first instance that runs the full indexing clears the request for the others.
 
 The events of the responses are asynchronous. An error of one of their observers is written in the log, and does not make the action of the user fail.
 

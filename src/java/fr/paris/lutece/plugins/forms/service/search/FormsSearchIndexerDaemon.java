@@ -33,6 +33,9 @@
  */
 package fr.paris.lutece.plugins.forms.service.search;
 
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.LogManager;
+import java.util.List;
 import fr.paris.lutece.portal.service.daemon.Daemon;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
@@ -41,6 +44,8 @@ import jakarta.enterprise.inject.spi.CDI;
  * FormsSearchIndexerDaemon
  */
 public class FormsSearchIndexerDaemon extends Daemon {
+    private static final Logger LOGGER = LogManager.getLogger( );
+    private static final int MAX_IDS = 20;
 
     public static final String DAEMON_ID = "formsIndexerDaemon";
     public static final String DATASTORE_DAEMON_MODE = "forms.index.full";
@@ -61,13 +66,19 @@ public class FormsSearchIndexerDaemon extends Daemon {
 
         if( bFull )
         {
+            boolean bStillToDo = false;
             try
             {
                 setLastRunLogs( _formSearchIndexer.fullIndexing() );
+                bStillToDo = _formSearchIndexer.isFullIndexingStillToDo( );
             }
             finally
             {
-                DatastoreService.setDataValue(DATASTORE_DAEMON_MODE,DATASTORE_DAEMON_MODE_INCREMENTAL);
+                // a failed indexing is not started again by itself, it would fail at each run
+                if ( !bStillToDo )
+                {
+                    DatastoreService.setDataValue(DATASTORE_DAEMON_MODE,DATASTORE_DAEMON_MODE_INCREMENTAL);
+                }
             }
         }
         else
@@ -76,6 +87,14 @@ public class FormsSearchIndexerDaemon extends Daemon {
         }
 
         countHandled( bFull ? "form response(s) indexed by the full indexing" : "form response(s) indexed", _formSearchIndexer.takeIndexedCount( ) );
+
+        List<Integer> listFailed = _formSearchIndexer.takeFailedResponses( );
+        listFailed.forEach( nId -> countFailed( ) );
+        if ( !listFailed.isEmpty( ) )
+        {
+            LOGGER.warn( "{} form response(s) not indexed, the first ones: {}. {}", listFailed.size( ), listFailed.subList( 0, Math.min( MAX_IDS, listFailed.size( ) ) ),
+                    bFull ? "Those that have no change waiting are not in the index until the next full indexing" : "They are tried again at the next run" );
+        }
 
     }
 }

@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.forms.service.search;
 
+import java.io.UncheckedIOException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -80,6 +81,7 @@ import fr.paris.lutece.portal.service.util.AppPropertiesService;
 @ApplicationScoped
 public class LuceneFormSearchFactory
 {
+    private static final String FORMER_INDEX_SUFFIX = ".former";
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PATH_INDEX = "forms.internalIndexer.lucene.indexPath";
     private static final String PATH_INDEX_IN_WEBAPP = "forms.internalIndexer.lucene.indexInWebapp";
@@ -271,6 +273,11 @@ public class LuceneFormSearchFactory
      * Holds the factory lock for the whole operation so neither writers nor
      * the {@link SearcherManager} observe a partially-moved directory; both
      * are closed before the move and lazily reopened by the next caller.
+     * The former index is set aside first and deleted at the end: if the new
+     * one cannot be moved, the former one is put back.
+     *
+     * @throws UncheckedIOException
+     *             if the new index is not in place
      */
     public void swapIndex( )
     {
@@ -282,15 +289,68 @@ public class LuceneFormSearchFactory
 
             Path mainPath = Paths.get( getPathDirectory( false ) );
             Path tempPath = Paths.get( getPathDirectory( true ) );
-            try
+            moveNewIndex( tempPath, mainPath );
+        }
+    }
+
+    /**
+     * Puts the new index in the place of the former one
+     *
+     * @param tempPath
+     *            the directory of the new index
+     * @param mainPath
+     *            the directory of the index
+     * @throws UncheckedIOException
+     *             if the new index is not in place
+     */
+    static void moveNewIndex( Path tempPath, Path mainPath )
+    {
+        Path formerPath = mainPath.resolveSibling( mainPath.getFileName( ) + FORMER_INDEX_SUFFIX );
+        boolean bSetAside = false;
+        try
+        {
+            if ( Files.exists( mainPath ) )
             {
-                PathUtils.deleteDirectory( mainPath );
-                Files.move( tempPath, mainPath );
+                if ( Files.exists( formerPath ) )
+                {
+                    // left by an instance stopped at the end of a swap
+                    PathUtils.deleteDirectory( formerPath );
+                }
+                Files.move( mainPath, formerPath );
+                bSetAside = true;
             }
-            catch ( IOException e )
+            Files.move( tempPath, mainPath );
+        }
+        catch ( IOException e )
+        {
+            throw new UncheckedIOException( "The new index " + tempPath + " cannot replace the index " + mainPath + ": "
+                    + ( !bSetAside || putBack( formerPath, mainPath ) ? "the former index is kept" : "the index is missing until the next full indexing" ), e );
+        }
+        try
+        {
+            if ( Files.exists( formerPath ) )
             {
-                LOGGER.error( "Unable to swap lucene path", e );
+                PathUtils.deleteDirectory( formerPath );
             }
+        }
+        catch ( IOException e )
+        {
+            // the new index is in place: the next full indexing deletes it
+            LOGGER.warn( "The former index {} cannot be deleted", formerPath, e );
+        }
+    }
+
+    private static boolean putBack( Path formerPath, Path mainPath )
+    {
+        try
+        {
+            Files.move( formerPath, mainPath );
+            return true;
+        }
+        catch ( IOException e )
+        {
+            LOGGER.error( "The former index {} cannot be put back in {}", formerPath, mainPath, e );
+            return false;
         }
     }
 

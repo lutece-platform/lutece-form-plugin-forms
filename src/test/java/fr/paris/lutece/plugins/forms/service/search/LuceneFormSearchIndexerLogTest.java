@@ -53,6 +53,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.plugins.forms.exception.LockException;
 import fr.paris.lutece.plugins.forms.business.Control;
 import fr.paris.lutece.plugins.forms.business.FormQuestionResponse;
 import fr.paris.lutece.plugins.forms.service.lock.LockResult;
@@ -111,6 +112,25 @@ public class LuceneFormSearchIndexerLogTest extends LuteceTestCase
         _listEvents.clear( );
         indexer.incrementalIndexing( );
         assertEquals( 1, _listEvents.size( ) );
+    }
+
+    @Test
+    public void testFullIndexingIsStillToDoOnlyWhenTheLockIsHeld( ) throws Exception
+    {
+        LuceneFormSearchIndexer failing = newIndexer( );
+        failing.fullIndexing( );
+        assertFalse( failing.isFullIndexingStillToDo( ), "a failed indexing is not started again by itself" );
+
+        _listEvents.clear( );
+        LuceneLockManager lockManager = (LuceneLockManager) java.lang.reflect.Proxy.newProxyInstance( LuceneLockManager.class.getClassLoader( ),
+                new Class<?> [ ] { LuceneLockManager.class }, ( proxy, method, args ) -> {
+                    throw new LockException( );
+                } );
+        LuceneFormSearchIndexer locked = new LuceneFormSearchIndexer( lockManager );
+        locked.fullIndexing( );
+        assertTrue( locked.isFullIndexingStillToDo( ) );
+        assertEquals( 1, _listEvents.size( ) );
+        assertEquals( Level.WARN, _listEvents.get( 0 ).getLevel( ) );
     }
 
     @Test

@@ -43,6 +43,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -118,6 +119,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     private static final Logger LOGGER = LogManager.getLogger( );
     private static final RepeatedErrorLog REPEATED_ERRORS = new RepeatedErrorLog( LOGGER );
     private static final String KEY_RESPONSE = "forms.index.response";
+    private static final String KEY_FORM_NOT_FOUND = "forms.index.formNotFound";
+    private static final String KEY_FULL_NOT_RUN = "forms.index.fullNotRun";
     private final AtomicInteger _nIndexed = new AtomicInteger( );
     public static final String BEAN_SERVICE = "forms.luceneFormsSearchIndexer";
     private static final String LOG_FULL = "forms.adminFeature.manageSearchIndexation.log.full";
@@ -209,11 +212,13 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
 
         StringBuilder log = new StringBuilder();
         Plugin plugin = PluginService.getPlugin( FormsPlugin.PLUGIN_NAME );
+        _bFullIndexingStillToDo = false;
 
         try
         {
             LockResult lockResult = _lockManager.acquireLock( LOCKNAME, MS_TIMEOUT_LOCK );
             log.append( localize( LOG_FULL ) );
+            REPEATED_ERRORS.end( KEY_FULL_NOT_RUN );
 
             beginRun( );
             ScheduledExecutorService heartbeat = startLockHeartbeat( lockResult );
@@ -240,6 +245,12 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 if ( shouldAbort( ) )
                 {
                     log.append( "; " ).append( localize( LOG_ABORTED_BEFORE_SWAP, abortReason( ) ) );
+                    // too long: it would be too long at each run
+                    _bFullIndexingStillToDo = !_bMaxDurationExceeded;
+                    if ( _bMaxDurationExceeded )
+                    {
+                        LOGGER.error( "The full indexing of the form responses was stopped because it is too long: the former index is kept, a full indexing is to be requested again" );
+                    }
                 }
                 else
                 {
@@ -251,7 +262,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
             }
             catch (Exception e)
             {
-                LOGGER.error( "The indexing of the form responses failed", e );
+                LOGGER.error( "The full indexing of the form responses failed: a full indexing is to be requested again", e );
                 log.append( "; " ).append( localize( LOG_ERROR ) );
             }
             finally
@@ -265,6 +276,9 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch (LockException e) {
             log.append( localize( LOG_ALREADY_RUNNING ) );
+            _bFullIndexingStillToDo = true;
+            REPEATED_ERRORS.warnWithoutException( KEY_FULL_NOT_RUN,
+                    "Full indexing of the form responses requested but not run: another indexing holds the lock, the request is kept for the next run" );
         }
 
         return log.toString();
@@ -360,11 +374,21 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     /** why the current run is stopped, null when it is not */
     private volatile String _abortReason;
 
+    /** true when the current run is stopped because of its duration */
+    private volatile boolean _bMaxDurationExceeded;
+
+    /** true when the last full indexing did not run, see {@link #isFullIndexingStillToDo()} */
+    private volatile boolean _bFullIndexingStillToDo;
+
+    /** the form responses not indexed since the last call of {@link #takeFailedResponses()} */
+    private final Set<Integer> _setFailedResponses = ConcurrentHashMap.newKeySet( );
+
     /** Marks the start of a run: forgets the stop asked for the former one and starts its maximum duration */
     private void beginRun( )
     {
         _abortCurrentRun.set( false );
         _abortReason = null;
+        _bMaxDurationExceeded = false;
         _runStartTimeMs = System.currentTimeMillis( );
         _bRunInProgress = true;
     }
@@ -395,6 +419,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         if ( _runStartTimeMs > 0L && System.currentTimeMillis( ) - _runStartTimeMs > MS_MAX_INDEXING_DURATION )
         {
+            _bMaxDurationExceeded = true;
             signalAbort( "exceeded max indexing duration of " + MS_MAX_INDEXING_DURATION + "ms" );
             return true;
         }
@@ -691,6 +716,26 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     /**
      * {@inheritDoc}
      */
+    @Override
+    public List<Integer> takeFailedResponses( )
+    {
+        List<Integer> listFailed = _setFailedResponses.stream( ).sorted( ).collect( Collectors.toList( ) );
+        _setFailedResponses.removeAll( listFailed );
+        return listFailed;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isFullIndexingStillToDo( )
+    {
+        return _bFullIndexingStillToDo;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public boolean isIndexerInitialized( )
     {
         try
@@ -728,8 +773,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 Form form = mapForms.get( formResponse.getFormId( ) );
                 if ( form == null )
                 {
-                    LOGGER.error( "Skipping indexation of form response {}: associated form {} not found", formResponse.getId( ),
-                            formResponse.getFormId( ) );
+                    REPEATED_ERRORS.warnWithoutException( KEY_FORM_NOT_FOUND, "The form response " + formResponse.getId( ) + " is not in the index: its form "
+                            + formResponse.getFormId( ) + " no longer exists" );
                     continue;
                 }
 
@@ -752,6 +797,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
                 catch( Exception e )
                 {
                     setFailed.add( formResponse.getId( ) );
+                    _setFailedResponses.add( formResponse.getId( ) );
                     REPEATED_ERRORS.error( KEY_RESPONSE, "The form response " + formResponse.getId( ) + " cannot be indexed", e );
                 }
 
@@ -814,7 +860,8 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( IOException e )
         {
-            LOGGER.error( "Unable to index form response", e );
+            listComputingAction.forEach( action -> _setFailedResponses.add( action.getIdFormResponse( ) ) );
+            LOGGER.error( "{} form response(s) not indexed: the index cannot be written, their changes stay in the queue for the next run", documentList.size( ), e );
         }
         documentList.clear( );
     }
@@ -896,7 +943,9 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
     }
 
     /**
-     * {@inheritDoc }
+     * Empties the new index of a full indexing
+     *
+     * @throws UncheckedIOException if it cannot be emptied: it would hold documents of a former indexing, it must not replace the current index
      */
     private void deleteIndex( )
     {
@@ -906,7 +955,7 @@ public class LuceneFormSearchIndexer implements IFormSearchIndexer
         }
         catch( IOException e )
         {
-            LOGGER.error( "Unable to delete all docs in index ", e );
+            throw new UncheckedIOException( "The new index of the form responses cannot be emptied", e );
         }
     }
 

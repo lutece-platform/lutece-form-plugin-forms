@@ -33,6 +33,8 @@
  */
 package fr.paris.lutece.plugins.forms.service.search;
 
+import java.util.List;
+
 import fr.paris.lutece.portal.service.plugin.Plugin;
 
 /**
@@ -88,6 +90,27 @@ public interface IFormSearchIndexer
     default int takeIndexedCount( )
     {
         return 0;
+    }
+
+    /**
+     * Gives the ids of the form responses that could not be indexed since the last call
+     *
+     * @return the ids, empty if the indexer does not know them
+     */
+    default List<Integer> takeFailedResponses( )
+    {
+        return List.of( );
+    }
+
+    /**
+     * Tells if the last full indexing did not run to its end for a reason that does not come from the indexing itself: another instance is indexing, or
+     * this one stops. The request of a full indexing is then kept for the next run.
+     *
+     * @return true if the full indexing is still to be done
+     */
+    default boolean isFullIndexingStillToDo( )
+    {
+        return false;
     }
 
 }
