@@ -134,6 +134,20 @@ public final class ReferencedFormsResolver
     }
 
     /**
+     * Get the identifiers of the forms of a control: those of the questions it reads and, for a control of a transition, the one of the transition
+     * 
+     * @param control
+     *            the control, saved or not
+     * @return the identifiers of the forms
+     */
+    public static Set<Integer> getFormIds( Control control )
+    {
+        Set<Integer> setIdForm = new HashSet<>( );
+        addFormOfControl( setIdForm, control );
+        return setIdForm;
+    }
+
+    /**
      * Get a positive identifier from a request parameter
      * 
      * @param request
@@ -204,10 +218,14 @@ public final class ReferencedFormsResolver
     private static void addFormOfControl( Set<Integer> setIdForm, int nIdControl )
     {
         Control control = ( nIdControl > 0 ) ? ControlHome.findByPrimaryKey( nIdControl ) : null;
-        if ( control == null )
+        if ( control != null )
         {
-            return;
+            addFormOfControl( setIdForm, control );
         }
+    }
+
+    private static void addFormOfControl( Set<Integer> setIdForm, Control control )
+    {
         if ( control.getListIdQuestion( ) != null )
         {
             for ( int nIdQuestion : control.getListIdQuestion( ) )

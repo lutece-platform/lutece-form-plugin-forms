@@ -51,6 +51,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import fr.paris.lutece.portal.service.admin.AccessDeniedException;
+import fr.paris.lutece.plugins.forms.business.Form;
 import fr.paris.lutece.plugins.forms.business.FormDisplay;
 import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import org.apache.commons.collections.CollectionUtils;
@@ -72,6 +73,7 @@ import fr.paris.lutece.plugins.forms.business.StepHome;
 import fr.paris.lutece.plugins.forms.business.Transition;
 import fr.paris.lutece.plugins.forms.business.TransitionHome;
 import fr.paris.lutece.plugins.forms.service.EntryServiceManager;
+import fr.paris.lutece.plugins.forms.service.FormsResourceIdService;
 import fr.paris.lutece.plugins.forms.service.event.ControlEvent;
 import fr.paris.lutece.plugins.forms.util.FormsConstants;
 import fr.paris.lutece.plugins.forms.validation.IValidator;
@@ -450,8 +452,30 @@ public class FormControlJspBean extends AbstractJspBean
         }
     }
 
+    /**
+     * Check that the user may modify the forms of the step and of the control kept in the session: the request may not name them
+     *
+     * @param request
+     *            the request
+     * @throws AccessDeniedException
+     *             if the user is not allowed to modify one of the forms
+     */
+    private void checkUserPermissionOnCurrentControl( HttpServletRequest request ) throws AccessDeniedException
+    {
+        Set<Integer> setIdForm = ( _control != null ) ? ReferencedFormsResolver.getFormIds( _control ) : new HashSet<>( );
+        if ( _step != null )
+        {
+            setIdForm.add( _step.getIdForm( ) );
+        }
+        for ( int nIdForm : setIdForm )
+        {
+            checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( nIdForm ), FormsResourceIdService.PERMISSION_MODIFY, request, null );
+            checkWorkgroupPermission( nIdForm, request );
+        }
+    }
+
     @View( value = VIEW_MODIFY_CONDITION_CONTROL, securityTokenAction = ACTION_MODIFY_CONTROL )
-    public String getModifyConditionControl( HttpServletRequest request )
+    public String getModifyConditionControl( HttpServletRequest request ) throws AccessDeniedException
     {
         // Entering the creation from the condition list: never reuse a target, step or control left in session by another form
         if ( request.getParameter( FormsConstants.PARAMETER_ID_TARGET ) != null )
@@ -465,6 +489,8 @@ public class FormControlJspBean extends AbstractJspBean
             int nIdStep = NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_STEP ), FormsConstants.DEFAULT_ID_VALUE );
             _step = StepHome.findByPrimaryKey( nIdStep );
         }
+
+        checkUserPermissionOnCurrentControl( request );
 
         if ( _control == null )
         {
@@ -498,9 +524,11 @@ public class FormControlJspBean extends AbstractJspBean
      * @param request
      *            The Http request
      * @return the html code of the control form
+     * @throws AccessDeniedException
+     *             if the user is not allowed to modify the form of the control
      */
     @View( VIEW_MODIFY_CONTROL )
-    public String getModifyControl( HttpServletRequest request )
+    public String getModifyControl( HttpServletRequest request ) throws AccessDeniedException
     {
         // A control named by the request and not the one of the session (a bookmark, another tab): its context is read from the control
         int nIdControl = NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_CONTROL ), FormsConstants.DEFAULT_ID_VALUE );
@@ -524,6 +552,8 @@ public class FormControlJspBean extends AbstractJspBean
             int nIdStep = NumberUtils.toInt( request.getParameter( FormsConstants.PARAMETER_ID_STEP ) );
             _step = StepHome.findByPrimaryKey( nIdStep );
         }
+
+        checkUserPermissionOnCurrentControl( request );
 
         if ( _controlType != ControlType.CONDITIONAL && _control == null )
         {
@@ -695,10 +725,14 @@ public class FormControlJspBean extends AbstractJspBean
      * @param request
      *            The Http Request
      * @return The Jsp URL of the process result
+     * @throws AccessDeniedException
+     *             if the user is not allowed to modify the form of the control
      */
     @Action( ACTION_MODIFY_CONTROL )
-    public String doModifyControl( HttpServletRequest request )
+    public String doModifyControl( HttpServletRequest request ) throws AccessDeniedException
     {
+        checkUserPermissionOnCurrentControl( request );
+
         if ( !populateAndValidateControl( request ) )
         {
             return redirectView( request, VIEW_MODIFY_CONTROL );
