@@ -7,6 +7,7 @@
 		</@formBreadCrumb>
 		</#assign>
 		<@pageHeader title=form.title! breadcrumb=bc />
+		<@messages errors=errors![] infos=infos![] warnings=warnings![] />
 		<@box>
 			<@boxBody class='container'>
 				<!-- #current_step : Add for breadcrumbs -->
