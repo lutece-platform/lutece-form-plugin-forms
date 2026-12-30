@@ -48,6 +48,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import fr.paris.lutece.portal.util.mvc.utils.MVCUtils;
@@ -206,6 +207,8 @@ public class MultiviewFormsJspBean extends AbstractJspBean
     private transient IFormPanelDisplay _formPanelDisplayActive;
     private transient String _strFormSelectedValue = StringUtils.EMPTY;
     private transient List<IFormPanelDisplay> _listAuthorizedFormPanelDisplay;
+    // The user the columns, the filters and the panels were built for
+    private transient int _nIdUser;
     
     @Inject
     @Named( "asynchronous-upload.asynchronousUploadHandler" )
@@ -227,6 +230,15 @@ public class MultiviewFormsJspBean extends AbstractJspBean
     @View( value = VIEW_MULTIVIEW_FORMS, defaultView = true )
     public synchronized String getMultiviewFormsView( HttpServletRequest request )
     {
+        AdminUser user = AdminUserService.getAdminUser( request );
+        if ( _nIdUser != user.getUserId( ) )
+        {
+            // The columns, the filters and the panels depend on the rights of the user: those of another user are not used again
+            _listFormFilterDisplay = null;
+            _formPanelDisplayActive = null;
+            _strFormSelectedValue = StringUtils.EMPTY;
+            _nIdUser = user.getUserId( );
+        }
         boolean bIsSessionLost = isSessionLost( );
         boolean bHasFilterParameters = hasFilterParameters( request );
         boolean bIsChangePanel = Boolean.parseBoolean( request.getParameter( PARAMETER_CHANGE_PANEL ) );
@@ -247,11 +259,10 @@ public class MultiviewFormsJspBean extends AbstractJspBean
             }
         }
         _listAuthorizedFormPanelDisplay = _listFormPanelDisplay.stream( )
-                .filter( fpd -> RBACService.isAuthorized( fpd.getFormPanel( ).getFormPanelConfiguration( ), FormPanelConfigIdService.PERMISSION_VIEW,
-                        (User) AdminUserService.getAdminUser( request ) ) )
+                .filter( fpd -> isAuthorizedPanel( fpd, user ) )
                 .collect( Collectors.toList( ) );
 
-        if ( bIsSessionLost || bIsChangePanel )
+        if ( selectAuthorizedPanel( ) || bIsSessionLost || bIsChangePanel )
         {
             manageSelectedPanel( );
         }
@@ -290,14 +301,9 @@ public class MultiviewFormsJspBean extends AbstractJspBean
         // Retrieve the list of all id of form response of the active FormPanelDisplay
         List<Integer> listIdFormResponse = MultiviewFormUtil.getListIdFormResponseOfFormPanel( _formPanelDisplayActive );
 
-        // Build the model
-        if ( _formPanelDisplayActive == null && CollectionUtils.isNotEmpty( _listAuthorizedFormPanelDisplay ) )
-        {
-            _formPanelDisplayActive = _listAuthorizedFormPanelDisplay.get( 0 );
-            _formPanelDisplayActive.setActive( true );
-        }
-        Models model = getPaginatedListModel( request, AbstractPaginator.PARAMETER_PAGE_INDEX, listIdFormResponse, buildPaginatorUrl( ),
-                _formPanelDisplayActive.getFormPanel( ).getTotalFormResponseItemCount( ) );
+        // Build the model: a user without any authorized panel gets an empty list
+        int nTotalItems = _formPanelDisplayActive != null ? _formPanelDisplayActive.getFormPanel( ).getTotalFormResponseItemCount( ) : 0;
+        Models model = getPaginatedListModel( request, AbstractPaginator.PARAMETER_PAGE_INDEX, listIdFormResponse, buildPaginatorUrl( ), nTotalItems );
 
         // Get the config multiview action if the current admin user is authorized
         GlobalFormsAction multiviewConfigAction = GlobalFormsActionHome.selectGlobalFormActionByCode( FormsConstants.ACTION_FORMS_MANAGE_MULTIVIEW_CONFIG,
@@ -371,6 +377,13 @@ public class MultiviewFormsJspBean extends AbstractJspBean
             throw new AccessDeniedException( UNAUTHORIZED );
         }
 
+        // Nothing to export yet when the columns, the filters and the panels have to be built for the user: the page shows them first
+        if ( isSessionLost( ) || _nIdUser != user.getUserId( ) )
+        {
+            addError( "forms.export.error.filter", getLocale( ) );
+            return getMultiviewFormsView( request );
+        }
+
         boolean filteredByForm = false;
         FormFilterDisplayForms formFilter = (FormFilterDisplayForms) _listFormFilterDisplay.stream( ).filter( f -> f instanceof FormFilterDisplayForms )
                 .findFirst( ).orElse( null );
@@ -400,6 +413,11 @@ public class MultiviewFormsJspBean extends AbstractJspBean
             // The form id comes from the request : check that the user is allowed to view its responses
             checkUserPermission( Form.RESOURCE_TYPE, String.valueOf( form.getId( ) ), FormsResourceIdService.PERMISSION_VIEW_FORM_RESPONSE, request, null );
             checkWorkgroupPermission( form, request );
+            // The panel selects the exported responses
+            if ( _formPanelDisplayActive == null || !isAuthorizedPanel( _formPanelDisplayActive, user ) )
+            {
+                throw new AccessDeniedException( UNAUTHORIZED );
+            }
             // The export runs later, in another thread: it gets a copy of the filters taken now, restricted to the checked form, so that a later
             // change of the filters of the session can not change what it exports
             List<FormFilter> listFormFilter = freezeFilters( _listFormFilterDisplay, form.getId( ) );
@@ -691,6 +709,44 @@ public class MultiviewFormsJspBean extends AbstractJspBean
                 .orElse( -1 );
 
         return new FormItemSortConfig( nColumnPosition, FormResponseSearchItem.FIELD_DATE_UPDATE, false );
+    }
+
+    /**
+     * Check that the user may view a panel
+     *
+     * @param formPanelDisplay
+     *            the panel
+     * @param user
+     *            the user
+     * @return true if the user may view the panel
+     */
+    private static boolean isAuthorizedPanel( IFormPanelDisplay formPanelDisplay, AdminUser user )
+    {
+        return RBACService.isAuthorized( formPanelDisplay.getFormPanel( ).getFormPanelConfiguration( ), FormPanelConfigIdService.PERMISSION_VIEW, (User) user );
+    }
+
+    /**
+     * Replace the active panel by the first authorized one, or by none, when the user may not view it
+     *
+     * @return true if the active panel was replaced
+     */
+    private boolean selectAuthorizedPanel( )
+    {
+        if ( _formPanelDisplayActive != null && _listAuthorizedFormPanelDisplay.stream( )
+                .anyMatch( fpd -> Objects.equals( fpd.getTechnicalCode( ), _formPanelDisplayActive.getTechnicalCode( ) ) ) )
+        {
+            return false;
+        }
+        if ( _formPanelDisplayActive != null )
+        {
+            _formPanelDisplayActive.setActive( false );
+        }
+        _formPanelDisplayActive = _listAuthorizedFormPanelDisplay.stream( ).findFirst( ).orElse( null );
+        if ( _formPanelDisplayActive != null )
+        {
+            _formPanelDisplayActive.setActive( true );
+        }
+        return true;
     }
 
     /**
