@@ -46,6 +46,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.plugins.forms.business.FormQuestionResponseHome;
+import fr.paris.lutece.portal.business.file.FileHome;
 import fr.paris.lutece.test.mocks.MockHttpServletRequest;
 import jakarta.inject.Inject;
 import fr.paris.lutece.plugins.forms.business.Form;
@@ -129,8 +131,51 @@ public class FormServiceTest extends LuteceTestCase {
     	
     	assertEquals( 1, formResponseLoaded.getSteps( ).size( ) );
     }
-    
-    
+
+    /**
+     * After a failure, the response of the session has no identifier nor file key of the save that was rolled back, and it can be sent again with its file
+     */
+    @Test
+    public void testFileSentAgainAfterAFailure( )
+    {
+        createForm( FORM_TITLE );
+        initFormResponse( );
+        FormQuestionResponse questionResponse = _formResponse.getSteps( ).get( 0 ).getQuestions( ).get( 0 );
+        File file = _response.getFile( );
+        FailingOnceStep secondStep = new FailingOnceStep( );
+        secondStep.setStep( _formResponse.getSteps( ).get( 0 ).getStep( ) );
+        secondStep.setOrder( 1 );
+        secondStep.setQuestions( new ArrayList<>( ) );
+        _formResponse.getSteps( ).add( secondStep );
+
+        assertThrows( IllegalStateException.class, ( ) -> _formService.saveForm( _form, _formResponse ) );
+        assertTrue( secondStep._bFailed );
+        assertEquals( FormQuestionResponse.CONSTANT_ID_NEW_RESPONSE, questionResponse.getId( ) );
+        assertNull( file.getFileKey( ) );
+
+        _formService.saveForm( _form, _formResponse );
+        assertEquals( 1, FormQuestionResponseHome.getFormQuestionResponseListByFormResponse( _formResponse.getId( ) ).size( ) );
+        assertNotNull( FileHome.findByPrimaryKey( Integer.parseInt( file.getFileKey( ) ) ) );
+    }
+
+    /** Fails once, when the step before it is saved */
+    private static class FailingOnceStep extends FormResponseStep
+    {
+        private static final long serialVersionUID = 1L;
+        private boolean _bFailed;
+
+        @Override
+        public void setFormResponseId( int nFormResponseId )
+        {
+            if ( !_bFailed )
+            {
+                _bFailed = true;
+                throw new IllegalStateException( "test" );
+            }
+            super.setFormResponseId( nFormResponseId );
+        }
+    }
+
     @Test
     public void testIsFileAccessAuthorized( )
     {

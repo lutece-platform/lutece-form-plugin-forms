@@ -34,7 +34,9 @@
 package fr.paris.lutece.plugins.forms.service;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -45,9 +47,11 @@ import jakarta.inject.Named;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.transaction.Transactional;
 
+import org.apache.commons.collections4.ListUtils;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import fr.paris.lutece.portal.business.file.File;
 import fr.paris.lutece.api.user.User;
 import fr.paris.lutece.plugins.forms.business.FormDisplayHome;
 import fr.paris.lutece.plugins.forms.business.CompositeDisplayType;
@@ -160,9 +164,8 @@ public class FormService
     public void saveForm( Form form, FormResponse formResponse )
     {
         // A new response, or a draft submitted now, counts in the quotas; the update of a submitted response does not
-        int nIdBefore = formResponse.getId( );
-        boolean bDraftBefore = formResponse.isFromSave( );
-        boolean bNewFinalResponse = ( nIdBefore <= 0 ) || bDraftBefore;
+        StateBeforeSave stateBefore = new StateBeforeSave( formResponse );
+        boolean bNewFinalResponse = ( formResponse.getId( ) <= 0 ) || formResponse.isFromSave( );
         boolean quotaGuarded = ( form.getMaxNumberResponse( ) != 0 || form.isOneResponseByUser( ) ) && bNewFinalResponse;
 
         try
@@ -178,8 +181,7 @@ public class FormService
         }
         catch( RuntimeException e )
         {
-            formResponse.setId( nIdBefore );
-            formResponse.setFromSave( bDraftBefore );
+            stateBefore.restore( );
             throw e;
         }
 
@@ -443,8 +445,7 @@ public class FormService
      */
     public void saveFormForBackup( FormResponse formResponse )
     {
-        int nIdBefore = formResponse.getId( );
-        boolean bDraftBefore = formResponse.isFromSave( );
+        StateBeforeSave stateBefore = new StateBeforeSave( formResponse );
 
         TransactionManager.beginTransaction( FormsPlugin.getPlugin( ) );
         try
@@ -455,8 +456,7 @@ public class FormService
         catch( RuntimeException e )
         {
             TransactionManager.rollBack( FormsPlugin.getPlugin( ) );
-            formResponse.setId( nIdBefore );
-            formResponse.setFromSave( bDraftBefore );
+            stateBefore.restore( );
             throw e;
         }
     }
@@ -925,5 +925,61 @@ public class FormService
 		}
     	
     	return existsFilledResponse;
+    }
+
+    /**
+     * What a save changes in a response kept in the session. When the save is rolled back, the identifiers it gave are free again: the response must not
+     * keep them, or the next save could update the row of another response, and the page would look for a file that does not exist any more. The identifiers
+     * of the steps and of the answers are not kept here: a save always creates them again.
+     * <p>
+     * A file store outside the database is not rolled back: the file sent by the failed save stays there, not linked to any response.
+     * </p>
+     */
+    private static final class StateBeforeSave
+    {
+        private final FormResponse _formResponse;
+        private final int _nId;
+        private final boolean _bDraft;
+        private final Map<FormQuestionResponse, Integer> _mapQuestionResponseIds = new IdentityHashMap<>( );
+        private final Map<File, String> _mapFileKeys = new IdentityHashMap<>( );
+
+        /**
+         * Constructor
+         *
+         * @param formResponse
+         *            The response, before its save
+         */
+        StateBeforeSave( FormResponse formResponse )
+        {
+            _formResponse = formResponse;
+            _nId = formResponse.getId( );
+            _bDraft = formResponse.isFromSave( );
+
+            for ( FormResponseStep step : ListUtils.emptyIfNull( formResponse.getSteps( ) ) )
+            {
+                for ( FormQuestionResponse questionResponse : ListUtils.emptyIfNull( step.getQuestions( ) ) )
+                {
+                    _mapQuestionResponseIds.put( questionResponse, questionResponse.getId( ) );
+                    for ( Response response : ListUtils.emptyIfNull( questionResponse.getEntryResponse( ) ) )
+                    {
+                        if ( response.getFile( ) != null )
+                        {
+                            _mapFileKeys.put( response.getFile( ), response.getFile( ).getFileKey( ) );
+                        }
+                    }
+                }
+            }
+        }
+
+        /**
+         * Gives its state back to the response, once the save is rolled back
+         */
+        void restore( )
+        {
+            _formResponse.setId( _nId );
+            _formResponse.setFromSave( _bDraft );
+            _mapQuestionResponseIds.forEach( FormQuestionResponse::setId );
+            _mapFileKeys.forEach( File::setFileKey );
+        }
     }
 }

@@ -174,7 +174,7 @@ public class FormServiceDraftTest extends LuteceTestCase
     @Test
     public void testNewDraftSavedAgainAfterAFailure( )
     {
-        // the steps are read once before their save in saveForm, not in the save of a draft
+        // saveForm reads the steps two times before their save, the save of a draft only once
         FailingOnceResponse formResponse = new FailingOnceResponse( );
         formResponse.setFormId( _form.getId( ) );
         formResponse.setGuid( "guid" );
@@ -219,7 +219,7 @@ public class FormServiceDraftTest extends LuteceTestCase
         @Override
         public List<FormResponseStep> getSteps( )
         {
-            if ( ++_nCalls == 2 )
+            if ( ++_nCalls == 3 )
             {
                 throw new IllegalStateException( "test" );
             }
