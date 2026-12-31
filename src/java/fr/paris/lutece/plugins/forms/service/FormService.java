@@ -811,7 +811,7 @@ public class FormService
     // FORM RESPONSE DELETION
 
     /**
-     * Fire the form response deletion event
+     * Fire the form response deletion event. It means that the response is removed: the observers also drop what is attached to it (index, assignments)
      * 
      * @param formResponse
      *            the form response
@@ -824,7 +824,8 @@ public class FormService
     }
 
     /**
-     * Fire the delete event of all the form responses associated to given form
+     * Fire the delete event of all the form responses associated to given form. Only for responses that are really removed, never to clear an index: see
+     * {@link #fireFormResponseEventDelete(FormResponse)}
      * 
      * @param form
      *            the form
